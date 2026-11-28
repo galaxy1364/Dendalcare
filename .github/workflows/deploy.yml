@@ -84,6 +84,7 @@ jobs:
           VITE_ANDROID_PLAY_STORE_URL: ${{ vars.VITE_ANDROID_PLAY_STORE_URL }}
           VITE_IOS_APP_STORE_URL: ${{ vars.VITE_IOS_APP_STORE_URL }}
         run: |
+          npm run sync:version
           npm run build
           rm -rf dist-check-a
           cp -r dist dist-check-a
