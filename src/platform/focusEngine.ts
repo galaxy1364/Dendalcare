@@ -1,152 +1,144 @@
-import { useEffect, type RefObject } from 'react';
-
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(', ');
-
-// Track stacked modal traps so only the topmost open overlay intercepts Escape/Tab
-const activeModalStack: symbol[] = [];
+import { useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { overlayStack, queryOverlayFocusableElements } from './overlayStack';
 
 export function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
-  if (!container) return [];
-  const nodes = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-  return nodes.filter((el) => {
-    if (el.getAttribute('aria-hidden') === 'true') return false;
-    const style = typeof window !== 'undefined' ? window.getComputedStyle(el) : null;
-    if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
-    return true;
-  });
+  return queryOverlayFocusableElements(container);
 }
 
 export interface FocusTrapOptions {
   onEscape?: () => void;
   initialFocusRef?: RefObject<HTMLElement | null>;
   restoreFocus?: boolean;
+  /** Layer ID returned by useOverlayLayer; delegates 100% to the Single Overlay Controller */
+  layerId?: string;
 }
 
 /**
- * GE-0003 Unified Focus Engine
- * - Traps Tab / Shift+Tab inside active dialogs, sheets, drawers, and command centers
- * - Guarantees topmost overlay handles Escape cleanly without closing parent layers prematurely
- * - Restores keyboard focus to the invoking trigger on unmount/close (WCAG 2.2 AA 2.4.3 / 2.1.2)
+ * P0 Unified Focus Engine Adapter (WCAG 2.2 AA 2.1.2 / 2.4.3 / 2.4.7)
+ * - When `layerId` is provided, binds the containerRef & initialFocusRef directly to the
+ *   Single Overlay Controller (`overlayStack`) with ZERO duplicate global keydown listeners.
+ * - Provides a standalone fallback only for legacy callers without an overlay layerId.
  */
 export function useFocusTrap(
   containerRef: RefObject<HTMLElement | null>,
   active: boolean,
   options: FocusTrapOptions = {}
 ): void {
-  const { onEscape, initialFocusRef, restoreFocus = true } = options;
+  const { onEscape, initialFocusRef, restoreFocus = true, layerId } = options;
 
   useEffect(() => {
     if (!active || typeof document === 'undefined') return;
 
-    const token = Symbol('modal_focus_trap');
-    activeModalStack.push(token);
-    const previouslyFocused = document.activeElement as HTMLElement | null;
+    // Primary path: delegate 100% to Single Overlay Controller (zero duplicate keydown handlers)
+    if (layerId) {
+      overlayStack.update(layerId, {
+        getContainer: () => containerRef.current,
+        getInitialFocus: () => initialFocusRef?.current ?? null,
+        restoreFocus,
+      });
+      overlayStack.refreshDomIsolation(layerId);
+      return;
+    }
 
-    const rafId = requestAnimationFrame(() => {
-      if (initialFocusRef?.current) {
-        initialFocusRef.current.focus({ preventScroll: true });
-        return;
-      }
-      const focusables = getFocusableElements(containerRef.current);
-      if (focusables.length > 0 && !containerRef.current?.contains(document.activeElement)) {
-        focusables[0].focus({ preventScroll: true });
-      }
+    // Legacy standalone fallback when no layerId was passed
+    const fallbackId = `standalone_focus_trap_${Math.random().toString(36).slice(2, 9)}`;
+    return overlayStack.register({
+      id: fallbackId,
+      kind: 'modal',
+      onClose: () => onEscape?.(),
+      closeOnEscape: Boolean(onEscape),
+      closeOnBackdrop: false,
+      closeOnSystemBack: Boolean(onEscape),
+      lockBodyScroll: false,
+      blockEdgeBack: true,
+      clinicalCritical: false,
+      guardUnsavedDraft: false,
+      restoreFocus,
+      getContainer: () => containerRef.current,
+      getInitialFocus: () => initialFocusRef?.current ?? null,
     });
+  }, [active, containerRef, initialFocusRef, onEscape, restoreFocus, layerId]);
+}
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Only topmost modal in stack processes Escape/Tab trapping
-      if (activeModalStack[activeModalStack.length - 1] !== token) return;
-
-      if (e.key === 'Escape' && onEscape) {
-        e.preventDefault();
-        e.stopPropagation();
-        onEscape();
-        return;
-      }
-
-      if (e.key === 'Tab') {
-        const focusables = getFocusableElements(containerRef.current);
-        if (focusables.length === 0) return;
-
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const current = document.activeElement as HTMLElement | null;
-
-        if (e.shiftKey) {
-          if (!current || current === first || !containerRef.current?.contains(current)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else {
-          if (!current || current === last || !containerRef.current?.contains(current)) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown, true);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('keydown', handleKeyDown, true);
-      const idx = activeModalStack.lastIndexOf(token);
-      if (idx !== -1) activeModalStack.splice(idx, 1);
-
-      if (restoreFocus && previouslyFocused && typeof previouslyFocused.focus === 'function') {
-        requestAnimationFrame(() => {
-          if (document.contains(previouslyFocused)) {
-            previouslyFocused.focus({ preventScroll: true });
-          }
-        });
-      }
-    };
-  }, [active, containerRef, initialFocusRef, onEscape, restoreFocus]);
+/**
+ * Computes the next roving index for RTL-aware horizontal toolbars & segmented tablists.
+ */
+export function resolveRovingNextIndex(
+  key: string,
+  currentIdx: number,
+  length: number,
+  isRtl: boolean
+): number | null {
+  if (length <= 1) return null;
+  if (key === 'ArrowRight') {
+    return isRtl ? (currentIdx - 1 + length) % length : (currentIdx + 1) % length;
+  }
+  if (key === 'ArrowLeft') {
+    return isRtl ? (currentIdx + 1) % length : (currentIdx - 1 + length) % length;
+  }
+  if (key === 'Home') return 0;
+  if (key === 'End') return length - 1;
+  return null;
 }
 
 /**
  * RTL-aware keyboard roving focus for horizontal toolbars and segmented tablists.
  */
 export function handleRovingToolbarKeyDown(
-  e: React.KeyboardEvent<HTMLElement>,
+  e: ReactKeyboardEvent<HTMLElement>,
   itemSelector = 'button:not([disabled]), [role="tab"]:not([disabled])'
-): void {
+): number | null {
   const container = e.currentTarget;
   const items = Array.from(container.querySelectorAll<HTMLElement>(itemSelector));
-  if (items.length <= 1) return;
+  if (items.length <= 1) return null;
 
   const isRtl =
     container.dir === 'rtl' ||
     (typeof document !== 'undefined' && document.documentElement.dir === 'rtl');
 
   const currentIdx = items.indexOf(document.activeElement as HTMLElement);
-  if (currentIdx === -1) return;
+  if (currentIdx === -1) return null;
 
-  let nextIdx = currentIdx;
-  if (e.key === 'ArrowRight') {
-    nextIdx = isRtl
-      ? (currentIdx - 1 + items.length) % items.length
-      : (currentIdx + 1) % items.length;
-  } else if (e.key === 'ArrowLeft') {
-    nextIdx = isRtl
-      ? (currentIdx + 1) % items.length
-      : (currentIdx - 1 + items.length) % items.length;
-  } else if (e.key === 'Home') {
-    nextIdx = 0;
-  } else if (e.key === 'End') {
-    nextIdx = items.length - 1;
-  } else {
-    return;
-  }
+  const nextIdx = resolveRovingNextIndex(e.key, currentIdx, items.length, isRtl);
+  if (nextIdx === null) return null;
 
   e.preventDefault();
   items[nextIdx]?.focus();
+  return nextIdx;
+}
+
+/**
+ * Genuine WAI-ARIA Roving Tabindex hook (0 on active item, -1 on siblings).
+ */
+export function useRovingTabIndex(itemCount: number, initialIndex = 0) {
+  const [activeIndex, setActiveIndex] = useState(() =>
+    itemCount > 0 ? Math.min(Math.max(0, initialIndex), itemCount - 1) : 0
+  );
+
+  const safeActiveIndex = itemCount > 0 ? Math.min(activeIndex, itemCount - 1) : 0;
+
+  const onContainerKeyDown = useCallback(
+    (
+      e: ReactKeyboardEvent<HTMLElement>,
+      itemSelector = 'button:not([disabled]), [role="tab"]:not([disabled])'
+    ) => {
+      const next = handleRovingToolbarKeyDown(e, itemSelector);
+      if (next !== null) {
+        setActiveIndex(next);
+      }
+    },
+    []
+  );
+
+  const getTabIndex = useCallback(
+    (index: number): 0 | -1 => (index === safeActiveIndex ? 0 : -1),
+    [safeActiveIndex]
+  );
+
+  return {
+    activeIndex: safeActiveIndex,
+    setActiveIndex,
+    getTabIndex,
+    onContainerKeyDown,
+  };
 }

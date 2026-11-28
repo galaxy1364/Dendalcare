@@ -1,0 +1,25 @@
+
+Running 15 tests using 1 worker
+
+  ✓  1 [webkit] › tests/e2e/ge0029-stabilization.spec.ts:180:3 › GE-0029 — Enterprise Foundation Final Stabilization Gate › 1. 9-Viewport Matrix (320..1920px): zero horizontal overflow (<= 1px), SectionStatusBanner & SmartBrief unrounded >= 48px touch targets (10.4s)
+  ✓  2 [webkit] › tests/e2e/ge0029-stabilization.spec.ts:297:3 › GE-0029 — Enterprise Foundation Final Stabilization Gate › 2. Real Settings UI: Dark Mode, 200% Text Scale, Reduced Motion, RTL & Safe Area + Zero Title/Dock Truncation at 320px & 200% + Visual Regression After Screenshots (8.5s)
+  ✓  3 [webkit] › tests/e2e/ge0029-stabilization.spec.ts:467:3 › GE-0029 — Enterprise Foundation Final Stabilization Gate › 3. Automated WCAG 2.2 AA axe-core Audit & Accessibility Tree Snapshot (0 critical/serious violations) (9.7s)
+  ✓  4 [webkit] › tests/e2e/ge0029-stabilization.spec.ts:514:3 › GE-0029 — Enterprise Foundation Final Stabilization Gate › 4. Protected AES-GCM 256 Clinical Draft Recovery across abrupt reload & fail-closed cryptographic purge on sign-out (3.4s)
+  ✓  5 [webkit] › tests/e2e/ge0029-stabilization.spec.ts:652:3 › GE-0029 — Enterprise Foundation Final Stabilization Gate › 5. Server-Side RPC Idempotency E2E: mid-flight disconnect on book_or_update_appointment_v14 followed by retry reuses exact clientRequestId and commits once (2.5s)
+  ✓  6 [webkit] › tests/e2e/ge0029-stabilization.spec.ts:737:3 › GE-0029 — Enterprise Foundation Final Stabilization Gate › 6. Performance & Bundle Budget Profiling: all emitted JS chunks < 500 kB, fast FCP/DOMContentLoaded & bounded memory (2.7s)
+  ✓  7 [webkit] › tests/e2e/ge0029-stabilization.spec.ts:778:3 › GE-0029 — Enterprise Foundation Final Stabilization Gate › 7. Patients Table Authorization Matrix (42501 Fail-Closed Unauthorized vs Verified Authorized Read) & Clean Jalali/TopBar Rendering (4.0s)
+  ✓  8 [webkit] › tests/e2e/ge0029-stabilization.spec.ts:821:3 › GE-0029 — Enterprise Foundation Final Stabilization Gate › 8. GE-0034 Multi-Tab Fail-Closed Vault: simultaneous IndexedDB + LocalStorage failure on Tab 2 sign-out revokes Tab 1 immediately and blocks recovery on Tab 3 reopen (7.5s)
+  ✓  9 [webkit] › tests/e2e/p0-enterprise-foundation.spec.ts:34:5 › P0 Enterprise Foundation (GE-0028) — Deterministic Real-Browser Matrix › Viewport 320px-narrow-mobile: exact unrounded 48px touch targets, zero overflow-hidden clipping, RTL & overlay inert (4.7s)
+  ✓  10 [webkit] › tests/e2e/p0-enterprise-foundation.spec.ts:34:5 › P0 Enterprise Foundation (GE-0028) — Deterministic Real-Browser Matrix › Viewport 390px-iphone: exact unrounded 48px touch targets, zero overflow-hidden clipping, RTL & overlay inert (5.4s)
+  ✓  11 [webkit] › tests/e2e/p0-enterprise-foundation.spec.ts:34:5 › P0 Enterprise Foundation (GE-0028) — Deterministic Real-Browser Matrix › Viewport 768px-tablet: exact unrounded 48px touch targets, zero overflow-hidden clipping, RTL & overlay inert (6.6s)
+  ✓  12 [webkit] › tests/e2e/p0-enterprise-foundation.spec.ts:34:5 › P0 Enterprise Foundation (GE-0028) — Deterministic Real-Browser Matrix › Viewport 1280px-desktop: exact unrounded 48px touch targets, zero overflow-hidden clipping, RTL & overlay inert (7.1s)
+  ✓  13 [webkit] › tests/e2e/p0-enterprise-foundation.spec.ts:107:3 › P0 Enterprise Foundation (GE-0028) — Deterministic Real-Browser Matrix › Real Settings UI drives Dark Mode (with reload persistence), 200% Text Scale & Reduced Motion with zero overflow (11.8s)
+  ✓  14 [webkit] › tests/e2e/p0-enterprise-foundation.spec.ts:167:3 › P0 Enterprise Foundation (GE-0028) — Deterministic Real-Browser Matrix › Deterministic 3-layer nested overlays (L1 Patient Sheet -> L2 PatientGalleryModal -> L3 Fullscreen Preview): inert cascade, Tab trap, LIFO Escape & zero Web Storage PHI (9.7s)
+  ✓  15 [webkit] › tests/e2e/p0-enterprise-foundation.spec.ts:368:3 › P0 Enterprise Foundation (GE-0028) — Deterministic Real-Browser Matrix › Zero clinical drafts or patient radiographs leak into browser Web Storage (localStorage / sessionStorage) (5.2s)
+
+  15 passed (1.8m)
+
+To open last HTML report run:
+
+  npx playwright show-report
+

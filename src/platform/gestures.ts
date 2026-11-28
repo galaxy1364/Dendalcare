@@ -1,4 +1,5 @@
 import type { TouchEvent } from 'react';
+import { hasActiveModalOverlay } from './overlayStack';
 
 export interface EdgeBackTracker {
   active: boolean;
@@ -14,10 +15,11 @@ export interface RtlEdgeSwipeOptions {
 }
 
 export function hasActiveDomGestureGuard(): boolean {
+  if (hasActiveModalOverlay()) return true;
   if (typeof document === 'undefined') return false;
   return Boolean(
     document.querySelector(
-      '[data-unsaved-draft="true"], [data-gesture-lock="true"], [role="dialog"][aria-modal="true"]'
+      '[data-unsaved-draft="true"], [data-gesture-lock="true"], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]'
     )
   );
 }

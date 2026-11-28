@@ -29,6 +29,7 @@ try {
   const ge0006Mod = await server.ssrLoadModule('/tests/ge0006-release-recovery.test.ts');
   const ge0007Mod = await server.ssrLoadModule('/tests/ge0007-universal-install.test.ts');
   const ge0008Mod = await server.ssrLoadModule('/tests/ge0008-edge-mascot-release.test.ts');
+  const p0Mod = await server.ssrLoadModule('/tests/p0-architecture-accessibility.test.ts');
 
   const v4Results = await v4Mod.runAllV4ProductionTests();
   const v5Results = await v5Mod.runAllV5ReliabilityTests();
@@ -50,6 +51,7 @@ try {
   const ge0006Results = await ge0006Mod.runAllGe0006ReleaseRecoveryTests();
   const ge0007Results = await ge0007Mod.runAllGe0007UniversalInstallTests();
   const ge0008Results = await ge0008Mod.runAllGe0008EdgeMascotReleaseTests();
+  const p0Results = await p0Mod.runAllP0ArchitectureAccessibilityTests();
   const allResults = [
     ...v4Results,
     ...v5Results,
@@ -71,6 +73,7 @@ try {
     ...ge0006Results,
     ...ge0007Results,
     ...ge0008Results,
+    ...p0Results,
   ];
 
   let passed = 0;
@@ -87,7 +90,7 @@ try {
   }
 
   console.log(
-    `\nProduction-Import Tests (V4..V16 + GE-0002..GE-0008): ${passed} passed, ${failed} failed (total ${allResults.length})`
+    `\nProduction-Import Tests (V4..V16 + GE-0002..GE-0008 + P0): ${passed} passed, ${failed} failed (total ${allResults.length})`
   );
   if (failed > 0) {
     exitCode = 1;

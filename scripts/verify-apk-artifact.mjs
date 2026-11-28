@@ -35,6 +35,16 @@ const DEFAULT_ROOT = path.resolve(__dirname, '..');
 
 export const MIN_VALID_APK_BYTES = 100 * 1024;
 export const EXPECTED_APPLICATION_ID = 'com.aistudio.auditpro.kxmfzq';
+export const OFFICIAL_RELEASE_SIGNING_CERT_SHA256 =
+  'bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a';
+
+export function normalizeCertSha256(value) {
+  const cleaned = String(value || '')
+    .replace(/:/g, '')
+    .trim()
+    .toLowerCase();
+  return /^[0-9a-f]{64}$/.test(cleaned) ? cleaned : null;
+}
 
 export function hasApkZipMagicBytes(buffer) {
   if (!buffer || buffer.length < 4) return false;
@@ -406,6 +416,7 @@ export function writeVerificationBuildReport(reportPath, report) {
       `| APK SHA-256 | \`${report.sha256 || 'n/a'}\` |`,
       `| apksigner Schemes | \`${schemesList}\` |`,
       `| Signer Cert SHA-256 | \`${report.signature?.signerCertSha256 || report.keytool?.certSha256 || 'n/a'}\` |`,
+      `| Official Cert Pinned | ${report.certFingerprintPinned ? `VERIFIED (\`${report.expectedCertSha256}\`)` : 'not pinned'} |`,
       `| Keytool Owner DN | \`${report.keytool?.owner || report.signature?.signerDn || 'n/a'}\` |`,
       `| Debug Signing Detected | ${report.isDebugSigned ? 'YES (non-stable)' : 'NO (production key)'} |`,
       `| Embedded Web Bundle | \`${report.structure?.embeddedWebVersion?.releaseId || 'n/a'}\` (#${report.structure?.embeddedWebVersion?.releaseSequence || 'n/a'}) |`,
@@ -429,6 +440,7 @@ export function verifyApkArtifact(options) {
     requireApksigner = false,
     requireKeytool = false,
     forbidDebugSigning = false,
+    expectedCertSha256 = null,
     requireWebBundle = true,
     minBytes = MIN_VALID_APK_BYTES,
   } = options;
@@ -498,6 +510,30 @@ export function verifyApkArtifact(options) {
     );
   }
 
+  let expectedNormalizedCert = null;
+  if (expectedCertSha256 !== null && expectedCertSha256 !== undefined && String(expectedCertSha256).trim() !== '') {
+    expectedNormalizedCert = normalizeCertSha256(expectedCertSha256);
+    if (!expectedNormalizedCert) {
+      throw new Error(`Invalid --expected-cert-sha256 format (must be 64 hex chars): ${String(expectedCertSha256)}`);
+    }
+    const actualCert = signature.signerCertSha256 || keytool.certSha256;
+    if (!actualCert) {
+      throw new Error(
+        `Cannot verify pinned signing certificate (${expectedNormalizedCert}): neither apksigner nor keytool extracted a signer SHA-256 digest`
+      );
+    }
+    if (actualCert.toLowerCase() !== expectedNormalizedCert) {
+      throw new Error(
+        `APK signing certificate SHA-256 mismatch! actual=${actualCert.toLowerCase()} expected=${expectedNormalizedCert}`
+      );
+    }
+    if (keytool.certSha256 && keytool.certSha256.toLowerCase() !== expectedNormalizedCert) {
+      throw new Error(
+        `APK keytool certificate SHA-256 mismatch! actual=${keytool.certSha256.toLowerCase()} expected=${expectedNormalizedCert}`
+      );
+    }
+  }
+
   let metadataVerified = false;
   if (metadataPath) {
     const resolvedMeta = path.resolve(metadataPath);
@@ -507,6 +543,11 @@ export function verifyApkArtifact(options) {
     const metadata = JSON.parse(fs.readFileSync(resolvedMeta, 'utf8'));
     if (forbidDebugSigning && String(metadata.signingMode || '').includes('debug')) {
       throw new Error(`Metadata signingMode (${metadata.signingMode}) is prohibited for stable releases`);
+    }
+    if (expectedNormalizedCert && normalizeCertSha256(metadata.signingCertSha256) !== expectedNormalizedCert) {
+      throw new Error(
+        `Metadata signingCertSha256 (${metadata.signingCertSha256}) does not match pinned official certificate (${expectedNormalizedCert})`
+      );
     }
     verifyApkMetadataCrossCheck({ metadata, sha256, sizeBytes, signature, baseline });
     if (
@@ -530,6 +571,8 @@ export function verifyApkArtifact(options) {
     verifiedAt: new Date().toISOString(),
     installableOnAndroid,
     isDebugSigned,
+    expectedCertSha256: expectedNormalizedCert,
+    certFingerprintPinned: Boolean(expectedNormalizedCert),
     apkPath: resolvedApk,
     sizeBytes,
     sha256,
@@ -555,6 +598,7 @@ function parseCliArgs(argv) {
     requireApksigner: false,
     requireKeytool: false,
     forbidDebugSigning: false,
+    expectedCertSha256: null,
     requireWebBundle: true,
     json: false,
   };
@@ -566,6 +610,8 @@ function parseCliArgs(argv) {
       args.metadataPath = argv[++i];
     } else if (token === '--report' && argv[i + 1]) {
       args.reportPath = argv[++i];
+    } else if (token === '--expected-cert-sha256' && argv[i + 1]) {
+      args.expectedCertSha256 = argv[++i];
     } else if (token === '--require-apksigner') {
       args.requireApksigner = true;
     } else if (token === '--require-keytool') {
@@ -599,6 +645,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
       requireApksigner: parsed.requireApksigner,
       requireKeytool: parsed.requireKeytool,
       forbidDebugSigning: parsed.forbidDebugSigning,
+      expectedCertSha256: parsed.expectedCertSha256,
       requireWebBundle: parsed.requireWebBundle,
     });
     if (parsed.json) {

@@ -1,0 +1,62 @@
+GE-0033 RELEASE CANDIDATE BUILD & DIFF IDENTITY
+===============================================
+Timestamp UTC:       2026-11-28T13:16:53Z
+Canonical Target:    galaxy1364/Dendalcare · feat/ge0019-adaptive-shell · PR #17 · HEAD ecd58331af5d6d5f0264169afa9f475172c1189e
+Official Build:      v4.18.0 #308
+RC Release Sequence: v4.18.0 #309 (> #308)
+Android versionCode: 309 (app/build.gradle.kts — signingConfigs & buildTypes 100% UNTOUCHED)
+Web Build ID:        v4.18.0-ee6e10e01f
+Content Digest:      ee6e10e01fa3f145b6a93f944de960c9f97c58c6417dec3f7112ad06a4149898
+Local git diff:      NOT RUN (no .git directory in sandbox; exact diff against verified GE-0032 baseline provided in artifacts-ge0033/ge0032-to-ge0033.diff)
+Live Supabase Auth:  NOT RUN (Local PG 15.20 auth.* JWT shim executed on clean & V12-upgraded DBs)
+supabase test db:    NOT RUN (Docker/CLI absent in sandbox)
+
+ANDROID VERSION & SIGNING VERIFICATION (app/build.gradle.kts lines 16-63):
+  defaultConfig {
+    applicationId = "com.aistudio.auditpro.kxmfzq"
+    minSdk = 24
+    targetSdk = 36
+    val baseVersionCode = 309
+    val ciReleaseSequence = System.getenv("MINA_RELEASE_SEQUENCE")?.trim()?.toIntOrNull()?.takeIf { it >= baseVersionCode }
+    versionCode = 309
+    if (ciReleaseSequence != null) {
+      versionCode = ciReleaseSequence
+    }
+    versionName = "4.18.0"
+
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  // Do not remove or modify these signingConfigs. They are necessary for building, installing,
+  // and updating Android apps in AI Studio.
+  signingConfigs {
+    create("release") {
+      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
+      storeFile = file(keystorePath)
+      storePassword = System.getenv("STORE_PASSWORD")
+      keyAlias = "upload"
+      keyPassword = System.getenv("KEY_PASSWORD")
+    }
+    create("debugConfig") {
+      storeFile = file("${rootDir}/debug.keystore")
+      storePassword = "android"
+      keyAlias = "androiddebugkey"
+      keyPassword = "android"
+    }
+  }
+
+  buildTypes {
+    release {
+      isCrunchPngs = false
+      isMinifyEnabled = false
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
+      // AI Studio.
+      signingConfig = signingConfigs.getByName("release")
+    }
+    debug {
+      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
+      // AI Studio.
+      signingConfig = signingConfigs.getByName("debugConfig")
+    }
+  }

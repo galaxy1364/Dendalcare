@@ -103,7 +103,7 @@ export function DashboardPage() {
   return (
     <div
       ref={shellRef}
-      className="no-scroll-home-shell pb-1 animate-fade-in-up"
+      className={`no-scroll-home-shell animate-fade-in-up ${fitsViewport ? 'pb-1' : 'pb-6'}`}
       data-testid="no_scroll_home_viewport"
       data-home-cap-services="4"
       data-home-quick-actions="5"

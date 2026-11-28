@@ -1,0 +1,54 @@
+=== GE-0034 BUILD & DIFF IDENTITY ===
+Timestamp UTC: 2026-11-28T18:40:34Z
+Canonical Repo: galaxy1364/Dendalcare
+Canonical Branch: feat/ge0019-adaptive-shell (PR #17)
+Canonical Last Verified HEAD: ecd58331af5d6d5f0264169afa9f475172c1189e
+Local .git directory: ABSENT (AI Studio isolated workspace)
+
+--- Unified Build Identity (dist/version.json) ---
+{
+  "schemaVersion": 2,
+  "version": "4.18.0",
+  "semver": "4.18.0",
+  "build": 309,
+  "releaseSequence": 309,
+  "androidVersionCode": 309,
+  "androidVersionName": "4.18.0",
+  "buildId": "v4.18.0-2cf227d18d",
+  "releaseId": "v4.18.0-2cf227d18d",
+  "contentDigest": "2cf227d18d3d6bad17253f4b3944cdb430a74c73b56059edbf6d4957eaa6229c",
+  "packageVersion": "4.18.0",
+  "channel": "stable",
+  "publishedAt": "2026-11-28T18:22:46.827Z",
+  "releaseNotes": "نسخه v4.18.0 (انتشار #224) — رفع دائمی خطای کش CDN و Service Worker در آپدیت خودکار، طراحی لبه به لبه (Edge-to-Edge)، لوگوی سه‌بعدی بدون کادر ۷-حالته، و یکپارچه‌سازی کامل انتشار وب و APK امضاشده (GE-0008)",
+  "entryScripts": [
+    "./assets/index-DSFtoMYj.js"
+  ],
+  "entryStyles": [
+    "./assets/index-j-dh0Iaf.css"
+  ]
+}
+
+--- SHA-256 of GE-0034 Modified / Added Source, CI, Test & Doc Files ---
+095eefa0c7eb92890d0111b08ee5201de9a8db19c5827d567b730eaaf6e7ba26  src/services/security/clinicalDraftScope.ts
+659abde673602a0db80c7e2400baf058d197c7e2cdc3b7a72ec5e3a0226c5635  src/services/security/clinicalDraftVault.ts
+71e8161c5af6ee310efd1364a7d436e1c7194018854962503b755ac4d2e89874  src/services/authentication/authService.ts
+2e3a9141e765e7836b0a195b6ab96bdb2969d4c6ff5fbcf2c99807e8536908f9  src/design-system/primitives/FormEngine.tsx
+14b6753726869e3883ca5af4343739c32137c58a67b36439f15478d4ca12fdde  .github/workflows/deploy.yml
+d51405f617d1d9a4926101c1d658a01c2df4bda560d47d84f9c74bc9be92d02d  .github/workflows/android-apk.yml
+a117c842b9a1763387746b5600f9a843ca7ab1e13a92629ba0c2510367a5e403  .github/workflows/release.yml
+e5dbee573125d4ad59361895945d5ab3a2a93f83ebf38747d165585b60507478  .github/workflows/ci.yml
+449ca5433cb89b2a9a25af857f92cfe9efe5ff2c39a928968c281160bb1f79f2  docs/architecture/CI-CD-BRANCH-PROTECTION-AND-RELEASE-APPROVAL.md
+d81e18fce492cc768ae71d3269ea74c20bca2fecba2820d686f6f16c0c912462  docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md
+bdb44655cf68030b3554cebbcf92f59dcf9a5a4f293ad7148a52862d3a516177  tests/p0-architecture-accessibility.test.ts
+7683c55196a993490dcdaecc9825e660455af559b594e186d28974b7de9d1881  tests/e2e/ge0029-stabilization.spec.ts
+84486a78d717e64bedfef314cbf9b60d3ac84ffa7c252921703462c7b208e7ed  app/build.gradle.kts
+a7f14abd7ff2e5eb11c67404577efc2ded1c3c6a476a9dd74415d437d88ecac5  PROJECT_STATE.md
+8020b7a11e2b76fa2aa588107b2f9f52b48555df9a44f445a1cd57c930578d4a  HANDOVER.md
+62254435f0879b99d6ffad4c22ada5564c79e803bd6cf99a34daf6a066848c4f  QUALITY_GATES.md
+8117bdefa9ed404e36abc36c7a99fa8cc0436a849d59ef90332957ee9d52e4a8  AUDIT_LOG.md
+e8f03cd97a0b91b883f1d427166b01ded3773eae4d2cc513d8d4a86aa4c95a08  KNOWN_ISSUES.md
+
+--- Preserved Historical Root Archives Integrity ---
+a6895339a70561cd906a38f547bdd8b296489156de76553415c772bb9720faa5  minadental-ge0029-enterprise-stabilization.zip
+77225280699da53b81e0ea9fc6d3ebfb214123c321a2f813e178657ce8de1b9e  minadental-ge0031-full-source-snapshot.zip

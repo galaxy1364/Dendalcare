@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS public.service_charges (
   due_date date,
   posted_at timestamptz,
   version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
-  created_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
+  created_by uuid NOT NULL DEFAULT auth.uid(),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id) ON DELETE RESTRICT
@@ -162,7 +162,8 @@ ALTER TABLE public.payments
   ADD COLUMN IF NOT EXISTS idempotency_key text,
   ADD COLUMN IF NOT EXISTS provider_staff_id uuid,
   ADD COLUMN IF NOT EXISTS financial_account_id uuid,
-  ADD COLUMN IF NOT EXISTS reversal_reason text;
+  ADD COLUMN IF NOT EXISTS reversal_reason text,
+  ADD COLUMN IF NOT EXISTS created_by uuid;
 
 ALTER TABLE public.finance_transactions
   ADD COLUMN IF NOT EXISTS posting_status text NOT NULL DEFAULT 'posted'
@@ -171,7 +172,8 @@ ALTER TABLE public.finance_transactions
   ADD COLUMN IF NOT EXISTS journal_entry_id uuid,
   ADD COLUMN IF NOT EXISTS currency_unit text NOT NULL DEFAULT 'IRR_TOMAN',
   ADD COLUMN IF NOT EXISTS source_account_id uuid,
-  ADD COLUMN IF NOT EXISTS destination_account_id uuid;
+  ADD COLUMN IF NOT EXISTS destination_account_id uuid,
+  ADD COLUMN IF NOT EXISTS created_by uuid;
 
 ALTER TABLE public.checks
   ADD COLUMN IF NOT EXISTS instrument_purpose text NOT NULL DEFAULT 'collectible'
@@ -235,7 +237,7 @@ CREATE TABLE IF NOT EXISTS public.payment_allocations (
   allocation_kind text NOT NULL DEFAULT 'payment' CHECK (allocation_kind IN ('payment', 'credit_apply', 'reversal')),
   reversal_of_allocation_id uuid REFERENCES public.payment_allocations(id) ON DELETE RESTRICT,
   stable_key text NOT NULL,
-  created_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
+  created_by uuid NOT NULL DEFAULT auth.uid(),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, branch_id, stable_key),
   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id) ON DELETE RESTRICT
@@ -269,7 +271,7 @@ CREATE TABLE IF NOT EXISTS public.journal_entries (
   currency_unit text NOT NULL DEFAULT 'IRR_TOMAN' CHECK (currency_unit = 'IRR_TOMAN'),
   status text NOT NULL DEFAULT 'posted' CHECK (status IN ('posted', 'reversed')),
   memo text,
-  created_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
+  created_by uuid NOT NULL DEFAULT auth.uid(),
   posted_at timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id) ON DELETE RESTRICT
 );
@@ -429,7 +431,7 @@ CREATE TABLE IF NOT EXISTS public.financial_audit_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id text NOT NULL,
   branch_id text NOT NULL,
-  actor_user_id uuid NOT NULL DEFAULT (SELECT auth.uid()),
+  actor_user_id uuid NOT NULL DEFAULT auth.uid(),
   actor_role text NOT NULL,
   operation text NOT NULL,
   entity_type text NOT NULL,
@@ -593,6 +595,11 @@ BEGIN
     'hex'
   );
 
+  -- Serialize concurrent callers sharing the same idempotency_key within scope
+  PERFORM pg_advisory_xact_lock(
+    hashtext('mina_fin_idemp:' || p_tenant_id || ':' || p_branch_id || ':post_patient_payment_v16:' || btrim(p_idempotency_key))
+  );
+
   SELECT * INTO v_existing
   FROM public.finance_command_idempotency
   WHERE tenant_id = p_tenant_id
@@ -661,7 +668,7 @@ BEGIN
         GREATEST(0, ROUND(COALESCE(t.total_cost, 0))::bigint),
         GREATEST(0, ROUND(COALESCE(t.discount, 0))::bigint),
         GREATEST(0, ROUND(COALESCE(t.paid_amount, 0))::bigint),
-        t.performed_at, now(), v_actor
+        t.performed_at::date, now(), v_actor
       FROM public.treatments t
       WHERE t.id = v_charge_id
         AND t.tenant_id = p_tenant_id

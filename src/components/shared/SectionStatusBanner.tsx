@@ -10,6 +10,12 @@ interface SectionStatusBannerProps {
   onRetry?: () => void;
 }
 
+const BANNER_CONTAINER_LAYOUT =
+  'rounded-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs font-bold';
+const BANNER_TEXT_COL = 'flex items-start gap-2 min-w-[min(100%,13rem)] flex-1';
+const BANNER_BTN_BASE =
+  'min-h-[var(--md-touch-min)] min-w-[var(--md-touch-min)] px-3.5 py-2 rounded-btn font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors active:scale-95';
+
 export function SectionStatusBanner({
   status,
   isStale = false,
@@ -28,8 +34,11 @@ export function SectionStatusBanner({
         data-testid="section_status_loading"
         className="rounded-card px-3.5 py-2.5 bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] flex items-center gap-2.5 text-xs font-semibold text-[#526779] dark:text-[#9FB1C1]"
       >
-        <span className="w-4 h-4 rounded-full border-2 border-[#087C76] border-t-transparent animate-spin shrink-0" />
-        <span>در حال دریافت اطلاعات به‌روز از سرور کلینیک...</span>
+        <span
+          aria-hidden="true"
+          className="w-[16px] h-[16px] rounded-full border-2 border-[#087C76] border-t-transparent animate-spin shrink-0"
+        />
+        <span className="leading-relaxed">در حال دریافت اطلاعات به‌روز از سرور کلینیک...</span>
       </div>
     );
   }
@@ -43,11 +52,11 @@ export function SectionStatusBanner({
       <div
         role="alert"
         data-testid="section_status_migration_required"
-        className="rounded-card px-3.5 py-2.5 bg-[#FFF1F2] dark:bg-[#2A1218] border border-[#FECDD3] dark:border-[#7F1D1D] flex items-center justify-between gap-2 text-xs font-bold text-[#AD293C] dark:text-[#FDA4AF]"
+        className={`${BANNER_CONTAINER_LAYOUT} bg-[#FFF1F2] dark:bg-[#2A1218] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF]`}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <Database size={16} className="shrink-0" />
-          <span className="leading-snug">
+        <div className={BANNER_TEXT_COL}>
+          <Database size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <span className="leading-relaxed">
             {errorMessage ||
               `به‌روزرسانی ساختار دیتابیس (Migration امنیتی tenant_id/branch_id) پیش از نمایش آمار الزامی است${tablesText}.`}
           </span>
@@ -56,9 +65,10 @@ export function SectionStatusBanner({
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-[40px] px-3 py-1 rounded-btn bg-white dark:bg-[#11202E] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF] font-bold flex items-center gap-1 shrink-0"
+            data-testid="section_status_migration_retry"
+            className={`${BANNER_BTN_BASE} bg-white dark:bg-[#11202E] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF]`}
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={14} aria-hidden="true" />
             <span>بررسی مجدد</span>
           </button>
         )}
@@ -73,24 +83,24 @@ export function SectionStatusBanner({
       <div
         role="alert"
         data-testid="section_status_unauthorized"
-        className="rounded-card px-3.5 py-2.5 bg-[#FFF1F2] dark:bg-[#2A1218] border border-[#FECDD3] dark:border-[#7F1D1D] flex flex-wrap items-center justify-between gap-2.5 text-xs font-bold text-[#AD293C] dark:text-[#FDA4AF]"
+        className={`${BANNER_CONTAINER_LAYOUT} bg-[#FFF1F2] dark:bg-[#2A1218] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF]`}
       >
-        <div className="flex items-start gap-2 min-w-0 flex-1">
-          <Lock size={16} className="shrink-0 mt-0.5" />
-          <div className="min-w-0 space-y-0.5">
+        <div className={BANNER_TEXT_COL}>
+          <Lock size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="min-w-0 space-y-0.5 flex-1">
             <p className="leading-relaxed">
               {isPermissionDenied
                 ? 'دسترسی ناشناس به پرونده بیماران برای امنیت داده‌ها مسدود است. لطفاً با حساب کاربری مجاز کلینیک وارد شوید.'
                 : rawMsg || 'دسترسی این نقش به اطلاعات این بخش محدود است. لطفاً با حساب مجاز وارد شوید.'}
             </p>
             {isPermissionDenied && rawMsg && (
-              <p dir="ltr" className="text-[11px] font-mono opacity-80 break-words">
+              <p dir="ltr" className="text-[11px] font-mono opacity-85 break-words">
                 {rawMsg}
               </p>
             )}
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <button
             type="button"
             data-testid="section_status_open_auth_btn"
@@ -99,9 +109,9 @@ export function SectionStatusBanner({
                 window.dispatchEvent(new CustomEvent('minadental-open-auth-modal'));
               }
             }}
-            className="min-h-[40px] px-3 py-1 rounded-btn bg-[#AD293C] hover:bg-[#931E30] text-white font-bold flex items-center gap-1 shrink-0 transition-colors"
+            className={`${BANNER_BTN_BASE} bg-[#AD293C] hover:bg-[#931E30] text-white`}
           >
-            <Lock size={13} />
+            <Lock size={14} aria-hidden="true" />
             <span>ورود با حساب کلینیک</span>
           </button>
           {onRetry && (
@@ -109,9 +119,9 @@ export function SectionStatusBanner({
               type="button"
               onClick={onRetry}
               data-testid="section_status_unauthorized_retry"
-              className="min-h-[40px] px-3 py-1 rounded-btn bg-white dark:bg-[#11202E] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF] font-bold flex items-center gap-1 shrink-0"
+              className={`${BANNER_BTN_BASE} bg-white dark:bg-[#11202E] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF]`}
             >
-              <RefreshCw size={13} />
+              <RefreshCw size={14} aria-hidden="true" />
               <span>بررسی مجدد</span>
             </button>
           )}
@@ -125,11 +135,11 @@ export function SectionStatusBanner({
       <div
         role="alert"
         data-testid="section_status_locked_offline"
-        className="rounded-card px-3.5 py-2.5 bg-[#FFF1F2] dark:bg-[#2A1218] border border-[#FECDD3] dark:border-[#7F1D1D] flex items-center justify-between gap-2 text-xs font-bold text-[#AD293C] dark:text-[#FDA4AF]"
+        className={`${BANNER_CONTAINER_LAYOUT} bg-[#FFF1F2] dark:bg-[#2A1218] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF]`}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <Lock size={16} className="shrink-0" />
-          <span className="leading-snug">
+        <div className={BANNER_TEXT_COL}>
+          <Lock size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <span className="leading-relaxed">
             {errorMessage ||
               'حافظه رمزنگاری‌شده آفلاین پس از بارگذاری مجدد قفل شده است. برای مشاهده داده‌ها به اینترنت متصل شوید.'}
           </span>
@@ -138,9 +148,10 @@ export function SectionStatusBanner({
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-[40px] px-3 py-1 rounded-btn bg-white dark:bg-[#11202E] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF] font-bold flex items-center gap-1 shrink-0"
+            data-testid="section_status_locked_offline_retry"
+            className={`${BANNER_BTN_BASE} bg-white dark:bg-[#11202E] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF]`}
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={14} aria-hidden="true" />
             <span>اتصال مجدد</span>
           </button>
         )}
@@ -153,11 +164,11 @@ export function SectionStatusBanner({
       <div
         role="status"
         data-testid="section_status_partial"
-        className="rounded-card px-3.5 py-2.5 bg-[#FFFBEB] dark:bg-[#291E0B] border border-[#FDE68A] dark:border-[#78350F] flex items-center justify-between gap-2 text-xs font-bold text-[#92510C] dark:text-[#FCD34D]"
+        className={`${BANNER_CONTAINER_LAYOUT} bg-[#FFFBEB] dark:bg-[#291E0B] border border-[#FDE68A] dark:border-[#78350F] text-[#92510C] dark:text-[#FCD34D]`}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <Database size={16} className="shrink-0" />
-          <span className="leading-snug">
+        <div className={BANNER_TEXT_COL}>
+          <Database size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <span className="leading-relaxed">
             {errorMessage ||
               'داده‌های نمایشی بخشی از رکوردها هستند (Partial). شاخص‌های مالی تا تکمیل همگام‌سازی سرور به‌صورت ناقص علامت‌گذاری شده‌اند.'}
           </span>
@@ -166,9 +177,10 @@ export function SectionStatusBanner({
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-[40px] px-3 py-1 rounded-btn bg-white dark:bg-[#11202E] border border-[#FDE68A] text-[#92510C] font-bold flex items-center gap-1 shrink-0"
+            data-testid="section_status_partial_retry"
+            className={`${BANNER_BTN_BASE} bg-white dark:bg-[#11202E] border border-[#FDE68A] dark:border-[#78350F] text-[#92510C] dark:text-[#FCD34D]`}
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={14} aria-hidden="true" />
             <span>تلاش مجدد</span>
           </button>
         )}
@@ -181,10 +193,10 @@ export function SectionStatusBanner({
       <div
         role="status"
         data-testid="section_status_offline"
-        className="rounded-card px-3.5 py-2.5 bg-[#FFFBEB] dark:bg-[#291E0B] border border-[#FDE68A] dark:border-[#78350F] flex items-center justify-between gap-2 text-xs font-bold text-[#92510C] dark:text-[#FCD34D]"
+        className={`${BANNER_CONTAINER_LAYOUT} bg-[#FFFBEB] dark:bg-[#291E0B] border border-[#FDE68A] dark:border-[#78350F] text-[#92510C] dark:text-[#FCD34D]`}
       >
-        <div className="flex items-start gap-2 min-w-0 flex-1">
-          <WifiOff size={16} className="shrink-0 mt-0.5" />
+        <div className={BANNER_TEXT_COL}>
+          <WifiOff size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
           <span className="leading-relaxed">
             حالت آفلاین — نمایش نسخه رمزنگاری‌شده محلی (داده‌ها ممکن است به‌روز نباشند)
           </span>
@@ -193,9 +205,11 @@ export function SectionStatusBanner({
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-[40px] px-3 py-1 rounded-btn bg-white dark:bg-[#11202E] border border-[#FDE68A] text-[#92510C] font-bold shrink-0"
+            data-testid="section_status_offline_retry"
+            className={`${BANNER_BTN_BASE} bg-white dark:bg-[#11202E] border border-[#FDE68A] dark:border-[#78350F] text-[#92510C] dark:text-[#FCD34D]`}
           >
-            تلاش مجدد
+            <RefreshCw size={14} aria-hidden="true" />
+            <span>تلاش مجدد</span>
           </button>
         )}
       </div>
@@ -207,11 +221,11 @@ export function SectionStatusBanner({
       <div
         role="alert"
         data-testid="section_status_timeout"
-        className="rounded-card px-3.5 py-2.5 bg-[#FFFBEB] dark:bg-[#291E0B] border border-[#FDE68A] dark:border-[#78350F] flex items-center justify-between gap-2 text-xs font-bold text-[#92510C] dark:text-[#FCD34D]"
+        className={`${BANNER_CONTAINER_LAYOUT} bg-[#FFFBEB] dark:bg-[#291E0B] border border-[#FDE68A] dark:border-[#78350F] text-[#92510C] dark:text-[#FCD34D]`}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <Clock size={16} className="shrink-0" />
-          <span className="leading-snug">
+        <div className={BANNER_TEXT_COL}>
+          <Clock size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <span className="leading-relaxed">
             {errorMessage || 'پاسخ سرور در زمان مجاز دریافت نشد (Timeout). لطفاً دوباره تلاش کنید.'}
           </span>
         </div>
@@ -220,9 +234,9 @@ export function SectionStatusBanner({
             type="button"
             onClick={onRetry}
             data-testid="section_status_timeout_retry"
-            className="min-h-[40px] px-3 py-1 rounded-btn bg-white dark:bg-[#11202E] border border-[#FDE68A] text-[#92510C] font-bold flex items-center gap-1 shrink-0"
+            className={`${BANNER_BTN_BASE} bg-white dark:bg-[#11202E] border border-[#FDE68A] dark:border-[#78350F] text-[#92510C] dark:text-[#FCD34D]`}
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={14} aria-hidden="true" />
             <span>تلاش مجدد</span>
           </button>
         )}
@@ -235,10 +249,10 @@ export function SectionStatusBanner({
       <div
         role="alert"
         data-testid="section_status_error"
-        className="rounded-card px-3.5 py-2.5 bg-[#FFF1F2] dark:bg-[#2A1218] border border-[#FECDD3] dark:border-[#7F1D1D] flex items-center justify-between gap-2 text-xs font-bold text-[#AD293C] dark:text-[#FDA4AF]"
+        className={`${BANNER_CONTAINER_LAYOUT} bg-[#FFF1F2] dark:bg-[#2A1218] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF]`}
       >
-        <div className="flex items-start gap-2 min-w-0 flex-1">
-          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+        <div className={BANNER_TEXT_COL}>
+          <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
           <span className="leading-relaxed">
             {errorMessage || 'خطا در ارتباط با سرور کلینیک. داده‌های نمایش‌داده‌شده ممکن است ناقص باشند.'}
           </span>
@@ -247,9 +261,10 @@ export function SectionStatusBanner({
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-[40px] px-3 py-1 rounded-btn bg-white dark:bg-[#11202E] border border-[#FECDD3] text-[#AD293C] font-bold flex items-center gap-1 shrink-0"
+            data-testid="section_status_error_retry"
+            className={`${BANNER_BTN_BASE} bg-white dark:bg-[#11202E] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF]`}
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={14} aria-hidden="true" />
             <span>تلاش مجدد</span>
           </button>
         )}
@@ -264,8 +279,8 @@ export function SectionStatusBanner({
         data-testid="section_status_empty"
         className="rounded-card px-3.5 py-3 bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] flex items-center gap-2.5 text-xs font-semibold text-[#526779] dark:text-[#9FB1C1]"
       >
-        <Inbox size={16} className="shrink-0 text-[#087C76]" />
-        <span>{emptyText}</span>
+        <Inbox size={16} className="shrink-0 text-[#087C76] dark:text-[#5EEAD4]" aria-hidden="true" />
+        <span className="leading-relaxed">{emptyText}</span>
       </div>
     );
   }

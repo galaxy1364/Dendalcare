@@ -1,0 +1,123 @@
+=== GE-0034 FAST-TRACK READ-ONLY LIVE VERIFICATION ===
+Timestamp UTC: 2026-11-28T18:53:26Z
+
+--- [A] Local Git / GH / Keystore Capability Check (no secrets printed) ---
+.git dir exists: NO
+gh CLI installed: NO
+GITHUB_TOKEN set: NO
+my-upload-key.jks present: NO
+ANDROID_KEYSTORE_BASE64 set: NO
+STORE_PASSWORD set: NO
+KEY_PASSWORD set: NO
+adb installed: /opt/android/sdk/platform-tools/adb
+
+--- [B] GitHub Canonical Repo & Branch HEAD Check (Read-Only API) ---
+{
+  "name": "main",
+  "commit": {
+    "sha": "ce63cb6b9ae2108bcc4dcb7bbc0f4a98e00c009e",
+    "node_id": "C_kwDOVqb4BtoAKGNlNjNjYjZiOWFlMjEwOGJjYzRkY2I3YmJjMGY0YTk4ZTAwYzAwOWU",
+    "commit": {
+      "author": {
+        "name": "onspacegalaxy.mehdi.m",
+        "email": "galaxy.mehdi1364@gmail.com",
+        "date": "2026-11-27T11:57:33Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-11-27T11:57:33Z"
+      },
+      "message": "Merge pull request #10 from galaxy1364/fix/ge0015-clinical-rtl-stepper\n\nGE-0015: shared Persian RTL clinical journey stepper",
+      "tree": {
+        "sha": "8cc4fef0cc0e81f3ef27ce3bb626f5d597d6054d",
+        "url": "https://api.github.com/repos/galaxy1364/Dendalcare/git/trees/8cc4fef0cc0e81f3ef27
+{
+  "name": "feat/ge0019-adaptive-shell",
+  "commit": {
+    "sha": "ecd58331af5d6d5f0264169afa9f475172c1189e",
+    "node_id": "C_kwDOVqb4BtoAKGVjZDU4MzMxYWY1ZDZkNWYwMjY0MTY5YWZhOWY0NzUxNzJjMTE4OWU",
+    "commit": {
+      "author": {
+        "name": "onspacegalaxy.mehdi.m",
+        "email": "galaxy.mehdi1364@gmail.com",
+        "date": "2026-11-27T20:28:36Z"
+      },
+      "committer": {
+        "name": "onspacegalaxy.mehdi.m",
+        "email": "galaxy.mehdi1364@gmail.com",
+        "date": "2026-11-27T20:28:36Z"
+      },
+      "message": "test(shell): verify modal keyboard focus wrapping and restoration in real browsers",
+      "tree": {
+        "sha": "47fd657033f03e92fe5a663b30c80a90938bf228",
+        "url": "https://api.github.com/repos/galaxy1364/Dendalcare/git/trees/47fd657033f03e92fe5
+--- [C] GitHub Latest Releases / Tags (Version 309 vs Official Live) ---
+{"tag_name":"android-v4.18.0-308","name":"MinaDental Android 4.18.0 — #308","prerelease":false,"published_at":"2026-11-27T12:03:35Z","assets":[{"name":"apk-release.json","size":966,"updated_at":"2026-11-27T12:03:32Z"},{"name":"apk-verification-report.json","size":2479,"updated_at":"2026-11-27T12:03:32Z"},{"name":"DentalCare.apk","size":24104178,"updated_at":"2026-11-27T12:03:34Z"},{"name":"MinaDental-android.apk","size":24104178,"updated_at":"2026-11-27T12:03:34Z"},{"name":"MinaDental-android.apk.sha256","size":89,"updated_at":"2026-11-27T12:03:32Z"}]}
+{"tag_name":"android-v4.18.0-307","name":"MinaDental Android 4.18.0 — #307","prerelease":false,"published_at":"2026-11-27T10:57:42Z","assets":[{"name":"apk-release.json","size":966,"updated_at":"2026-11-27T10:57:40Z"},{"name":"apk-verification-report.json","size":2479,"updated_at":"2026-11-27T10:57:40Z"},{"name":"DentalCare.apk","size":24100982,"updated_at":"2026-11-27T10:57:42Z"},{"name":"MinaDental-android.apk","size":24100982,"updated_at":"2026-11-27T10:57:41Z"},{"name":"MinaDental-android.apk.sha256","size":89,"updated_at":"2026-11-27T10:57:40Z"}]}
+{"tag_name":"android-v4.18.0-306","name":"MinaDental Android 4.18.0 — #306","prerelease":false,"published_at":"2026-11-27T10:57:37Z","assets":[{"name":"apk-release.json","size":966,"updated_at":"2026-11-27T10:57:34Z"},{"name":"apk-verification-report.json","size":2479,"updated_at":"2026-11-27T10:57:34Z"},{"name":"DentalCare.apk","size":24101134,"updated_at":"2026-11-27T10:57:36Z"},{"name":"MinaDental-android.apk","size":24101134,"updated_at":"2026-11-27T10:57:36Z"},{"name":"MinaDental-android.apk.sha256","size":89,"updated_at":"2026-11-27T10:57:34Z"}]}
+{"tag_name":"android-latest","name":"MinaDental Android 4.18.0 — #308 (android-latest)","prerelease":false,"published_at":"2026-11-27T10:36:37Z","assets":[{"name":"apk-release.json","size":951,"updated_at":"2026-11-27T12:03:39Z"},{"name":"apk-verification-report.json","size":2479,"updated_at":"2026-11-27T12:03:40Z"},{"name":"DentalCare.apk","size":24104178,"updated_at":"2026-11-27T12:03:41Z"},{"name":"MinaDental-android.apk","size":24104178,"updated_at":"2026-11-27T12:03:41Z"},{"name":"MinaDental-android.apk.sha256","size":89,"updated_at":"2026-11-27T12:03:39Z"}]}
+HTTP=200
+
+--- [D] Live GitHub Pages Mobile OTA Update Engine Pointers (Read-Only) ---
+1) https://galaxy1364.github.io/Dendalcare/version.json:
+{
+  "schemaVersion": 2,
+  "version": "4.18.0",
+  "semver": "4.18.0",
+  "build": 308,
+  "releaseSequence": 308,
+  "androidVersionCode": 308,
+  "androidVersionName": "4.18.0",
+  "buildId": "v4.18.0-4e739ac1c2",
+  "releaseId": "v4.18.0-4e739ac1c2",
+  "contentDigest": "4e739ac1c266223444cc302a545466429151587e18c081732999362b56623961",
+  "packageVersion": "4.18.0",
+  "channel": "stable",
+  "publishedAt": "2026-11-27T11:58:21.301Z",
+  "releaseNotes": "نسخه v4.18.0 (انتشار #224) — رفع دائمی خطای کش CDN و Service Worker در آپدیت خودکار، طراحی لبه به لبه (Edge-to-Edge)، لوگوی سه‌بعدی بدون کادر ۷-حالته، و یکپارچه‌سازی کامل انتشار وب و APK امضاشده (GE-0008)",
+  "entryScripts": [
+    "./assets/index-C1Yq5pSc.js"
+  ],
+  "entryStyles": [
+    "./assets/index-YBH-yqRK.css"
+  ]
+}
+
+HTTP=200
+
+2) https://galaxy1364.github.io/Dendalcare/apk-release.json:
+{
+  "schemaVersion": 1,
+  "appName": "MinaDental",
+  "applicationId": "com.aistudio.auditpro.kxmfzq",
+  "versionName": "4.18.0",
+  "versionCode": 308,
+  "releaseSequence": 308,
+  "releaseId": "v4.18.0-4e739ac1c2",
+  "gitCommit": "ce63cb6b9ae2108bcc4dcb7bbc0f4a98e00c009e",
+  "ciRunId": "45994676390",
+  "fileName": "MinaDental-android.apk",
+  "sizeBytes": 24104178,
+  "sha256": "2c5fe6d4ed53ac03a50d754322b0ccf0a757b8398641a916f1ddeae275d2415b",
+  "signingMode": "release_upload_keystore",
+  "signingCertSha256": "bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a",
+  "downloadUrl": "https://github.com/galaxy1364/Dendalcare/releases/download/android-latest/MinaDental-android.apk",
+  "compatDownloadUrl": "https://github.com/galaxy1364/Dendalcare/releases/download/android-latest/DentalCare.apk",
+  "releasePageUrl": "https://github.com/galaxy1364/Dendalcare/releases/tag/android-latest",
+  "publishedAt": "2026-11-27T12:03:22.124Z"
+}
+
+HTTP=200
+
+3) https://galaxy1364.github.io/Dendalcare/sw.js (first 8 lines):
+// MinaDental Unified Service Worker (V10 Resilient Foundation)
+// Single source of truth: stamped with deterministic content-derived BUILD_ID during Vite build.
+// NOTE: Structural HTML checks below prevent cache poisoning & raw-TSX contamination;
+// they are NOT a substitute for cryptographic ECDSA manifest signature verification.
+const BUILD_ID = "v4.18.0-4e739ac1c2";
+const RESOLVED_BUILD_ID = BUILD_ID.startsWith('__') ? 'dev-local' : BUILD_ID;
+const RELEASE_SEQ_RAW = "308";
+const RESOLVED_RELEASE_SEQ = /^\d+$/.test(RELEASE_SEQ_RAW) ? Number(RELEASE_SEQ_RAW) : 0;
+
+--- [E] Local RC #309 Auto-Update Engine Config Verification ---

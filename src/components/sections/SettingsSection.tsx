@@ -516,12 +516,13 @@ function ClinicSettingsTab({
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={active}
                   data-testid={`appearance_theme_${id}`}
                   onClick={() => {
                     HapticEngine.selection();
                     setThemeMode(id);
                   }}
-                  className={`py-2 px-2 rounded-2xl border text-[12px] font-black flex items-center justify-center gap-1 min-h-[44px] min-w-0 transition-all ${
+                  className={`py-2 px-2 rounded-2xl border text-[12px] font-black flex items-center justify-center gap-1 min-h-[var(--md-touch-min)] min-w-0 transition-all ${
                     active
                       ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                       : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
@@ -554,12 +555,13 @@ function ClinicSettingsTab({
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={active}
                   data-testid={`appearance_font_${id}`}
                   onClick={() => {
                     HapticEngine.selection();
                     setFontScaleMode(id);
                   }}
-                  className={`py-2 px-1.5 rounded-xl border text-[11px] font-extrabold min-h-[42px] transition-all ${
+                  className={`py-2 px-1.5 rounded-xl border text-[11px] font-extrabold min-h-[var(--md-touch-min)] transition-all ${
                     active
                       ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                       : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
@@ -589,12 +591,13 @@ function ClinicSettingsTab({
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={active}
                   data-testid={`appearance_motion_${id}`}
                   onClick={() => {
                     HapticEngine.selection();
                     setMotionMode(id);
                   }}
-                  className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold min-h-[42px] transition-all ${
+                  className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold min-h-[var(--md-touch-min)] transition-all ${
                     active
                       ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
                       : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
@@ -624,12 +627,13 @@ function ClinicSettingsTab({
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={active}
                   data-testid={`appearance_aurora_${id}`}
                   onClick={() => {
                     HapticEngine.selection();
                     setAuroraBackdropMode(id);
                   }}
-                  className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold min-h-[42px] transition-all ${
+                  className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold min-h-[var(--md-touch-min)] transition-all ${
                     active
                       ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
                       : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
@@ -659,12 +663,13 @@ function ClinicSettingsTab({
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={active}
                   data-testid={`appearance_density_${id}`}
                   onClick={() => {
                     HapticEngine.selection();
                     setDensityMode(id);
                   }}
-                  className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold min-h-[42px] transition-all ${
+                  className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold min-h-[var(--md-touch-min)] transition-all ${
                     active
                       ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                       : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
@@ -695,12 +700,13 @@ function ClinicSettingsTab({
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={active}
                   data-testid={`appearance_platform_${id}`}
                   onClick={() => {
                     HapticEngine.selection();
                     setPlatformDesignLanguage(id);
                   }}
-                  className={`py-2 px-1.5 rounded-xl border text-[10.5px] font-extrabold min-h-[42px] transition-all ${
+                  className={`py-2 px-1.5 rounded-xl border text-[10.5px] font-extrabold min-h-[var(--md-touch-min)] transition-all ${
                     active
                       ? 'bg-slate-900 dark:bg-indigo-600 text-white border-slate-900 dark:border-indigo-500 shadow-sm'
                       : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'

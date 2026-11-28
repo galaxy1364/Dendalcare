@@ -98,14 +98,24 @@ REVOKE ALL ON FUNCTION public.app_resolve_verified_role(text, text) FROM PUBLIC,
 GRANT EXECUTE ON FUNCTION public.app_resolve_verified_role(text, text) TO authenticated;
 
 -- ----------------------------------------------------------------------------
--- 2. Authoritative Domain/Operation RBAC Matrix (Full Manager Access in Scope)
+-- 2. Authoritative Domain/Operation RBAC Matrix (Reconciled with Approved V12 Policy)
+--    Preserves exact V12 parameter names (table_category, record_owner_user_id)
+--    for clean PostgreSQL 15 CREATE OR REPLACE compatibility.
+--    Approved Policy (v12_empty_clinic_foundation + accessControl.ts):
+--      - patients:   SELECT all; INSERT/UPDATE manager,dentist,secretary (assistant DENIED); DELETE manager
+--      - clinical:   SELECT all; INSERT/UPDATE manager,dentist (secretary & assistant DENIED); DELETE manager
+--      - operations: SELECT all; INSERT/UPDATE manager,dentist,secretary,assistant; DELETE manager
+--      - billing:    manager full; secretary SELECT/INSERT only (UPDATE/DELETE DENIED); dentist/assistant DENIED
+--      - ledger:     manager ONLY (dentist/secretary/assistant DENIED)
+--      - payroll:    manager full; dentist own SELECT only (record_owner_user_id = auth.uid())
+--      - admin:      SELECT all; INSERT/UPDATE/DELETE manager ONLY
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.app_authorize_clinic_op(
   target_tenant text,
   target_branch text,
-  domain text,
+  table_category text,
   op text,
-  record_owner uuid DEFAULT NULL
+  record_owner_user_id uuid DEFAULT NULL
 )
 RETURNS boolean
 LANGUAGE plpgsql
@@ -117,51 +127,38 @@ DECLARE
   v_role text;
 BEGIN
   v_role := public.app_resolve_verified_role(target_tenant, target_branch);
-  IF v_role IS NULL THEN
+  IF v_role IS NULL OR op NOT IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE') THEN
     RETURN false;
   END IF;
 
   -- Verified manager has complete scoped authority within (target_tenant, target_branch)
   IF v_role = 'manager' THEN
-    RETURN domain IN ('clinical', 'admin', 'billing', 'ledger', 'payroll')
-       AND op IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE');
+    RETURN table_category IN ('patients', 'clinical', 'operations', 'billing', 'ledger', 'payroll', 'admin');
   END IF;
 
-  IF domain = 'clinical' THEN
-    IF op = 'SELECT' THEN
-      RETURN v_role IN ('dentist', 'secretary', 'assistant');
-    ELSIF op IN ('INSERT', 'UPDATE') THEN
-      RETURN v_role IN ('dentist', 'secretary', 'assistant');
-    ELSIF op = 'DELETE' THEN
-      RETURN false;
-    END IF;
-  ELSIF domain = 'billing' THEN
-    IF op IN ('SELECT', 'INSERT', 'UPDATE') THEN
-      RETURN v_role = 'secretary';
-    ELSIF op = 'DELETE' THEN
-      RETURN false;
-    END IF;
-  ELSIF domain = 'ledger' THEN
-    IF op IN ('SELECT', 'INSERT') THEN
-      RETURN v_role = 'secretary';
+  RETURN CASE table_category
+    WHEN 'ledger' THEN
+      false
+    WHEN 'payroll' THEN
+      v_role = 'dentist'
+      AND op = 'SELECT'
+      AND record_owner_user_id IS NOT NULL
+      AND record_owner_user_id = auth.uid()
+    WHEN 'billing' THEN
+      v_role = 'secretary' AND op IN ('SELECT', 'INSERT')
+    WHEN 'admin' THEN
+      op = 'SELECT' AND v_role IN ('dentist', 'secretary', 'assistant')
+    WHEN 'clinical' THEN
+      (op = 'SELECT' AND v_role IN ('dentist', 'secretary', 'assistant'))
+      OR (op IN ('INSERT', 'UPDATE') AND v_role = 'dentist')
+    WHEN 'operations' THEN
+      op IN ('SELECT', 'INSERT', 'UPDATE') AND v_role IN ('dentist', 'secretary', 'assistant')
+    WHEN 'patients' THEN
+      (op = 'SELECT' AND v_role IN ('dentist', 'secretary', 'assistant'))
+      OR (op IN ('INSERT', 'UPDATE') AND v_role IN ('dentist', 'secretary'))
     ELSE
-      RETURN false;
-    END IF;
-  ELSIF domain = 'payroll' THEN
-    IF op = 'SELECT' THEN
-      RETURN v_role = 'dentist' AND record_owner IS NOT NULL AND record_owner = auth.uid();
-    ELSE
-      RETURN false;
-    END IF;
-  ELSIF domain = 'admin' THEN
-    IF op = 'SELECT' THEN
-      RETURN v_role IN ('dentist', 'secretary', 'assistant');
-    ELSE
-      RETURN false;
-    END IF;
-  END IF;
-
-  RETURN false;
+      false
+  END;
 END;
 $$;
 
@@ -169,21 +166,52 @@ REVOKE ALL ON FUNCTION public.app_authorize_clinic_op(text, text, text, text, uu
 GRANT EXECUTE ON FUNCTION public.app_authorize_clinic_op(text, text, text, text, uuid) TO authenticated;
 
 -- ----------------------------------------------------------------------------
--- 3. Remove Legacy JWT Fallback from Tenants Select Policy
+-- 3. Remove Legacy JWT Fallback from Tenants Select Policy (V11 tenants & V12 clinic_tenants)
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "tenants_member_select" ON public.tenants;
-CREATE POLICY "tenants_member_select" ON public.tenants
-  FOR SELECT TO authenticated
-  USING (
-    auth.uid() IS NOT NULL
-    AND EXISTS (
-      SELECT 1
-      FROM public.clinic_memberships cm
-      WHERE cm.user_id = auth.uid()
-        AND cm.active = true
-        AND cm.tenant_id = tenants.id
-    )
-  );
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'tenants'
+  ) THEN
+    EXECUTE 'DROP POLICY IF EXISTS "tenants_member_select" ON public.tenants';
+    EXECUTE $pol$
+      CREATE POLICY "tenants_member_select" ON public.tenants
+        FOR SELECT TO authenticated
+        USING (
+          auth.uid() IS NOT NULL
+          AND EXISTS (
+            SELECT 1
+            FROM public.clinic_memberships cm
+            WHERE cm.user_id = auth.uid()
+              AND cm.active = true
+              AND cm.tenant_id = tenants.id
+          )
+        )
+    $pol$;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'clinic_tenants'
+  ) THEN
+    EXECUTE 'DROP POLICY IF EXISTS "tenant_members" ON public.clinic_tenants';
+    EXECUTE $pol$
+      CREATE POLICY "tenant_members" ON public.clinic_tenants
+        FOR SELECT TO authenticated
+        USING (
+          auth.uid() IS NOT NULL
+          AND EXISTS (
+            SELECT 1
+            FROM public.clinic_memberships cm
+            WHERE cm.user_id = auth.uid()
+              AND cm.active = true
+              AND cm.tenant_id = clinic_tenants.id
+          )
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- ----------------------------------------------------------------------------
 -- 4. Tighten Scope-Stamping Trigger (Membership-Only, Zero JWT Fallback)

@@ -4,26 +4,48 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: 'Release channel (stable strictly requires upload keystore; debug-preview is QA only)'
+        description: 'Release channel (candidate-only builds signed APK artifact for 308->309 test; stable promotes after approval; debug-preview is QA only)'
         required: true
         default: 'stable'
         type: choice
         options:
           - stable
+          - candidate-only
           - debug-preview
 
 permissions:
   contents: write
 
 concurrency:
-  group: "minadental-production-release"
+  group: "android-apk-release"
   cancel-in-progress: false
 
 jobs:
-  build_and_publish_apk:
-    name: Build, Sign, Verify (apksigner + keytool) & Publish MinaDental Android APK
+  build_candidate_apk:
+    name: 1. Build, Sign & Verify Candidate Android APK Artifact (Pinned Official Cert)
     runs-on: ubuntu-24.04
+    environment:
+      name: candidate-signing
+    outputs:
+      release_sequence: ${{ steps.seq.outputs.value }}
+      signing_mode: ${{ steps.sign_mode.outputs.mode }}
+      release_tag: ${{ steps.sign_mode.outputs.release_tag }}
+      prerelease_flag: ${{ steps.sign_mode.outputs.prerelease_flag }}
+      forbid_debug_flag: ${{ steps.sign_mode.outputs.forbid_debug_flag }}
+      expected_cert_flag: ${{ steps.sign_mode.outputs.expected_cert_flag }}
+      apk_sha256: ${{ steps.verify_apk.outputs.sha256 }}
+      size_bytes: ${{ steps.verify_apk.outputs.size_bytes }}
+      cert_sha256: ${{ steps.verify_apk.outputs.cert_sha256 }}
     steps:
+      - name: Enforce protected main branch for stable channel
+        env:
+          TARGET_CHANNEL: ${{ inputs.channel || 'stable' }}
+        run: |
+          if [ "$TARGET_CHANNEL" = "stable" ] && [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: Stable Android APK release is strictly restricted to protected branch refs/heads/main (got ${GITHUB_REF})."
+            exit 1
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -41,13 +63,11 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '8.13'
 
       - name: Install lockfile dependencies, sync-check versions & typecheck
         run: |
@@ -58,9 +78,9 @@ jobs:
       - name: Compute strict monotonic Web & Android release sequence (aligned with deploy.yml)
         id: seq
         env:
-          MINA_BASE_SEQUENCE: '230'
+          MINA_BASE_SEQUENCE: '309'
         run: |
-          node scripts/ci-release-gate.mjs --compute-sequence --remote-pointer https://galaxy1364.github.io/Dendalcare/release-pointer.json --require-remote-pointer --allow-legacy-root-migration
+          node scripts/ci-release-gate.mjs --compute-sequence --remote-pointer https://galaxy1364.github.io/Dendalcare/release-pointer.json --allow-legacy-root-migration
 
       - name: Build bundled WebView assets & verify release parity
         env:
@@ -68,26 +88,31 @@ jobs:
           MINA_RELEASE_CHANNEL: 'stable'
           MINA_GIT_COMMIT: ${{ github.sha }}
         run: |
-          npm run sync:version
           npm run build
           node scripts/ci-release-gate.mjs --verify-local dist --require-ci-origin --verify-parity
           npm run verify:assets
 
-      - name: Prepare signing keystore (stable PROHIBITS debug signing)
+      - name: Prepare signing keystore (stable PROHIBITS debug signing — fail-closed)
         id: sign_mode
         env:
-          TARGET_CHANNEL: ${{ inputs.channel || 'debug-preview' }}
+          TARGET_CHANNEL: ${{ inputs.channel || 'stable' }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+          if [ "$TARGET_CHANNEL" = "stable" ] || [ "$TARGET_CHANNEL" = "candidate-only" ]; then
+            if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+              echo "ERROR: Signed Release Android APK requires ANDROID_KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD secrets. Debug signing is strictly prohibited."
+              exit 1
+            fi
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${GITHUB_WORKSPACE}/my-upload-key.jks"
             echo "mode=release_upload_keystore" >> "$GITHUB_OUTPUT"
             echo "gradle_task=:app:assembleRelease" >> "$GITHUB_OUTPUT"
             echo "apk_path=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
             echo "forbid_debug_flag=--forbid-debug-signing" >> "$GITHUB_OUTPUT"
+            echo "expected_cert_flag=--expected-cert-sha256 bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a" >> "$GITHUB_OUTPUT"
             echo "release_tag=android-latest" >> "$GITHUB_OUTPUT"
+            echo "prerelease_flag=" >> "$GITHUB_OUTPUT"
           elif [ "$TARGET_CHANNEL" = "debug-preview" ]; then
             if [ ! -f "${GITHUB_WORKSPACE}/debug.keystore" ]; then
               keytool -genkeypair -v \
@@ -104,9 +129,11 @@ jobs:
             echo "gradle_task=:app:assembleDebug" >> "$GITHUB_OUTPUT"
             echo "apk_path=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
             echo "forbid_debug_flag=" >> "$GITHUB_OUTPUT"
+            echo "expected_cert_flag=" >> "$GITHUB_OUTPUT"
             echo "release_tag=android-debug-preview" >> "$GITHUB_OUTPUT"
+            echo "prerelease_flag=--prerelease" >> "$GITHUB_OUTPUT"
           else
-            echo "ERROR: Stable Android release requires ANDROID_KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD secrets. Debug signing is prohibited in stable releases."
+            echo "ERROR: Unknown channel '$TARGET_CHANNEL'."
             exit 1
           fi
 
@@ -126,6 +153,7 @@ jobs:
           SIGNING_MODE: ${{ steps.sign_mode.outputs.mode }}
           RELEASE_TAG: ${{ steps.sign_mode.outputs.release_tag }}
           FORBID_DEBUG_FLAG: ${{ steps.sign_mode.outputs.forbid_debug_flag }}
+          EXPECTED_CERT_FLAG: ${{ steps.sign_mode.outputs.expected_cert_flag }}
           MINA_RELEASE_SEQUENCE: ${{ steps.seq.outputs.value }}
           GIT_SHA: ${{ github.sha }}
           GITHUB_RUN_ID_VAL: ${{ github.run_id }}
@@ -142,8 +170,14 @@ jobs:
           test -n "$APKSIGNER"
 
           VERIFY_OUT=$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH")
-          CERT_SHA256=$(printf '%s\n' "$VERIFY_OUT" | node --input-type=module -e 'import { readFileSync } from "node:fs"; import { parseApksignerOutput } from "./scripts/verify-apk-artifact.mjs"; const p = parseApksignerOutput(readFileSync(0, "utf8")); if (!p.verified || !p.signerCertSha256) process.exit(1); console.log(p.signerCertSha256);')
+          CERT_SHA256=$(echo "$VERIFY_OUT" | grep -i "SHA-256 digest:" | head -n 1 | awk '{print $NF}' | tr 'A-F' 'a-f')
           test -n "$CERT_SHA256"
+
+          OFFICIAL_CERT_SHA256="bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a"
+          if [ "$SIGNING_MODE" = "release_upload_keystore" ] && [ "$CERT_SHA256" != "$OFFICIAL_CERT_SHA256" ]; then
+            echo "ERROR: APK signing certificate SHA-256 mismatch! Got '${CERT_SHA256}', expected official certificate '${OFFICIAL_CERT_SHA256}'."
+            exit 1
+          fi
 
           mkdir -p release-apk
           cp "$APK_PATH" release-apk/MinaDental-android.apk
@@ -191,52 +225,109 @@ jobs:
             --require-apksigner \
             --require-keytool \
             $FORBID_DEBUG_FLAG \
+            $EXPECTED_CERT_FLAG \
             --report release-apk/apk-verification-report.json
 
           echo "sha256=${APK_SHA256}" >> "$GITHUB_OUTPUT"
           echo "size_bytes=${APK_SIZE}" >> "$GITHUB_OUTPUT"
           echo "cert_sha256=${CERT_SHA256}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload signed APK & verification report workflow artifact
+      - name: Upload signed Candidate APK & verification report workflow artifact (for 308->309 test)
         uses: actions/upload-artifact@v4
         with:
-          name: minadental-signed-android-apk
+          name: minadental-candidate-android-apk
           path: |
             release-apk/MinaDental-android.apk
+            release-apk/DentalCare.apk
             release-apk/MinaDental-android.apk.sha256
             release-apk/apk-release.json
             release-apk/apk-verification-report.json
           retention-days: 30
 
+  publish_verified_apk_release:
+    name: 2. Promote Tested Candidate APK to GitHub Release (Approval Gate)
+    runs-on: ubuntu-24.04
+    needs: build_candidate_apk
+    if: inputs.channel != 'candidate-only'
+    environment:
+      name: ${{ inputs.channel == 'debug-preview' && 'qa-preview' || 'production-release' }}
+    steps:
+      - name: Enforce protected main branch for stable promotion
+        env:
+          TARGET_CHANNEL: ${{ inputs.channel || 'stable' }}
+        run: |
+          if [ "$TARGET_CHANNEL" = "stable" ] && [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: Stable Android APK promotion is strictly restricted to protected branch refs/heads/main (got ${GITHUB_REF})."
+            exit 1
+          fi
+
+      - name: Checkout verification scripts
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Download exact verified Candidate APK Artifact from Job 1
+        uses: actions/download-artifact@v4
+        with:
+          name: minadental-candidate-android-apk
+          path: release-apk
+
+      - name: Re-verify Candidate APK SHA-256 & Pinned Official Certificate before publish
+        env:
+          EXPECTED_APK_SHA256: ${{ needs.build_candidate_apk.outputs.apk_sha256 }}
+          FORBID_DEBUG_FLAG: ${{ needs.build_candidate_apk.outputs.forbid_debug_flag }}
+          EXPECTED_CERT_FLAG: ${{ needs.build_candidate_apk.outputs.expected_cert_flag }}
+        run: |
+          set -euo pipefail
+          ACTUAL_SHA256=$(sha256sum release-apk/MinaDental-android.apk | awk '{print $1}')
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_APK_SHA256" ]; then
+            echo "ERROR: Candidate APK SHA-256 drift detected!"
+            exit 1
+          fi
+          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -z "$APKSIGNER" ]; then
+            yes | sdkmanager "build-tools;35.0.0" >/dev/null || true
+          fi
+          node scripts/verify-apk-artifact.mjs \
+            --apk release-apk/MinaDental-android.apk \
+            --metadata release-apk/apk-release.json \
+            --require-apksigner \
+            --require-keytool \
+            $FORBID_DEBUG_FLAG \
+            $EXPECTED_CERT_FLAG \
+            --report release-apk/apk-verification-report.json
+
       - name: Publish signed APK & verification report to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ steps.sign_mode.outputs.release_tag }}
+          RELEASE_TAG: ${{ needs.build_candidate_apk.outputs.release_tag }}
+          PRERELEASE_FLAG: ${{ needs.build_candidate_apk.outputs.prerelease_flag }}
         run: |
           set -euo pipefail
-          NOTES="MinaDental Signed Android APK (Release #${{ steps.seq.outputs.value }})
+          NOTES="MinaDental Signed Android APK (Release #${{ needs.build_candidate_apk.outputs.release_sequence }})
 
-          - Signing mode: ${{ steps.sign_mode.outputs.mode }}
-          - Release Sequence / versionCode: #${{ steps.seq.outputs.value }}
-          - APK SHA-256: \`${{ steps.verify_apk.outputs.sha256 }}\`
-          - Signing Certificate SHA-256: \`${{ steps.verify_apk.outputs.cert_sha256 }}\`
-          - Size: ${{ steps.verify_apk.outputs.size_bytes }} bytes
+          - Signing mode: ${{ needs.build_candidate_apk.outputs.signing_mode }}
+          - Release Sequence / versionCode: #${{ needs.build_candidate_apk.outputs.release_sequence }}
+          - APK SHA-256: \`${{ needs.build_candidate_apk.outputs.apk_sha256 }}\`
+          - Signing Certificate SHA-256: \`${{ needs.build_candidate_apk.outputs.cert_sha256 }}\`
+          - Size: ${{ needs.build_candidate_apk.outputs.size_bytes }} bytes
           - Commit: ${{ github.sha }}
           - CI Run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
-          # Preserve the prior stable APK and publish a permanent version tag before updating the alias.
-          if [ "$RELEASE_TAG" = "android-latest" ]; then
-            node scripts/archive-android-release.mjs
-          fi
-          VERSION_TITLE=$(node -e 'const m=require("./release-apk/apk-release.json"); console.log("MinaDental Android "+m.versionName+" — #"+m.releaseSequence+" ("+process.env.RELEASE_TAG+")")')
-          NOTES="${NOTES}
-
-          [Download APK / دانلود مستقیم](https://github.com/galaxy1364/Dendalcare/releases/download/${RELEASE_TAG}/MinaDental-android.apk)
-
-          [All versions / تمام نسخه‌ها](https://github.com/galaxy1364/Dendalcare/releases)"
-
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" --title "$VERSION_TITLE" --notes "$NOTES"
+            gh release edit "$RELEASE_TAG" $PRERELEASE_FLAG --title "MinaDental Android APK (${RELEASE_TAG})" --notes "$NOTES"
             gh release upload "$RELEASE_TAG" \
               release-apk/MinaDental-android.apk \
               release-apk/DentalCare.apk \
@@ -245,12 +336,12 @@ jobs:
               release-apk/apk-verification-report.json \
               --clobber
           else
-            gh release create "$RELEASE_TAG" \
+            gh release create "$RELEASE_TAG" $PRERELEASE_FLAG \
               release-apk/MinaDental-android.apk \
               release-apk/DentalCare.apk \
               release-apk/MinaDental-android.apk.sha256 \
               release-apk/apk-release.json \
               release-apk/apk-verification-report.json \
-              --title "$VERSION_TITLE" \
+              --title "MinaDental Android APK (${RELEASE_TAG})" \
               --notes "$NOTES"
           fi

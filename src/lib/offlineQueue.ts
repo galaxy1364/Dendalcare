@@ -8,6 +8,7 @@ import { getRuntimeAuthStatus } from '@/services/authentication/authService';
 export interface OfflineMutationItem {
   id: string;
   projectRef?: string;
+  clientRequestId?: string;
   table: string;
   type: 'INSERT' | 'UPDATE' | 'DELETE';
   payload: any;
@@ -73,12 +74,44 @@ export function saveOfflineQueue(queue: OfflineMutationItem[]): void {
 export function enqueueOfflineMutation(
   table: string,
   type: 'INSERT' | 'UPDATE' | 'DELETE',
-  payload: any
+  payload: any,
+  clientRequestId?: string
 ): OfflineMutationItem {
   const queue = getOfflineQueue();
+  const payloadStr = (() => {
+    try {
+      return JSON.stringify(payload ?? null);
+    } catch {
+      return '';
+    }
+  })();
+
+  const existingIdx = queue.findIndex((item) => {
+    if (item.status !== 'pending' || item.table !== table || item.type !== type) return false;
+    if (clientRequestId && item.clientRequestId === clientRequestId) return true;
+    try {
+      return payloadStr !== '' && JSON.stringify(item.payload ?? null) === payloadStr;
+    } catch {
+      return false;
+    }
+  });
+
+  if (existingIdx >= 0) {
+    const updated: OfflineMutationItem = {
+      ...queue[existingIdx],
+      payload,
+      ...(clientRequestId ? { clientRequestId } : {}),
+      timestamp: Date.now(),
+    };
+    queue[existingIdx] = updated;
+    saveOfflineQueue(queue);
+    return updated;
+  }
+
   const newItem: OfflineMutationItem = {
     id: `off_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     projectRef: SUPABASE_PROJECT_REF,
+    ...(clientRequestId ? { clientRequestId } : {}),
     table,
     type,
     payload,

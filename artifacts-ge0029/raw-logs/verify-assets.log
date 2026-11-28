@@ -1,0 +1,9 @@
+
+> minadental-clinic-platform@4.18.0 verify:assets
+> node tests/verify-asset-graph.mjs
+
+✔ [dist @ /] Asset graph + 4 inline script(s) + 45 SHA-256 manifest assets verified: 51 local URLs HTTP 200 (BUILD_ID=v4.18.0-8414a26cb1, seq=#230)
+✔ [dist @ /Dendalcare/] Asset graph + 4 inline script(s) + 45 SHA-256 manifest assets verified: 51 local URLs HTTP 200 (BUILD_ID=v4.18.0-8414a26cb1, seq=#230)
+✔ [gh-pages-dist @ /] Asset graph + 4 inline script(s) + 45 SHA-256 manifest assets verified: 51 local URLs HTTP 200 (BUILD_ID=v4.18.0-8414a26cb1, seq=#230)
+✔ [gh-pages-dist @ /Dendalcare/] Asset graph + 4 inline script(s) + 45 SHA-256 manifest assets verified: 51 local URLs HTTP 200 (BUILD_ID=v4.18.0-8414a26cb1, seq=#230)
+✔ [android-www @ /] Asset graph + 4 inline script(s) + 45 SHA-256 manifest assets verified: 51 local URLs HTTP 200 (BUILD_ID=v4.18.0-8414a26cb1, seq=#230)

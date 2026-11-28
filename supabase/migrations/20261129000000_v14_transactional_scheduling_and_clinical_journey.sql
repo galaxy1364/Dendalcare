@@ -17,6 +17,9 @@
 
 BEGIN;
 
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
+
 -- 1. Persistent Idempotency Ledger for Transactional Scheduling Commands
 CREATE TABLE IF NOT EXISTS public.appointment_command_idempotency (
   tenant_id text NOT NULL,
@@ -338,13 +341,15 @@ CREATE OR REPLACE FUNCTION public.book_or_update_appointment_v14(
 RETURNS jsonb
 LANGUAGE plpgsql
 VOLATILE
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
   v_actor_id uuid := (SELECT auth.uid());
   v_role text;
   v_payload_hash text;
+  v_payload_hash_legacy text;
+  v_legacy_payload_matches boolean;
   v_existing_idem record;
   v_saved public.appointments%ROWTYPE;
   v_affected integer := 0;
@@ -363,22 +368,50 @@ BEGIN
     RAISE EXCEPTION 'MINA_APPT_MISSING_REQUEST_ID: client_request_id is required for idempotent scheduling' USING ERRCODE = '22023';
   END IF;
 
+  IF p_patient_id IS NOT NULL THEN
+    PERFORM 1 FROM public.patients
+    WHERE id = p_patient_id
+      AND tenant_id = p_tenant_id
+      AND branch_id = p_branch_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'MINA_APPT_SCOPE_MISMATCH: Patient % does not belong to tenant % branch %',
+        p_patient_id, p_tenant_id, p_branch_id
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
   PERFORM set_config('mina.in_appointment_rpc', 'true', true);
 
   PERFORM pg_advisory_xact_lock(
     hashtext('mina_appt_idemp:' || p_tenant_id || ':' || p_branch_id || ':' || btrim(p_client_request_id))
   );
 
-  v_payload_hash := md5(
-    COALESCE(p_appointment_id::text, 'new') || '|' ||
-    COALESCE(p_patient_id::text, '') || '|' ||
-    COALESCE(p_staff_id::text, '') || '|' ||
-    COALESCE(p_appointment_date::text, '') || '|' ||
-    COALESCE(p_appointment_time::text, '') || '|' ||
-    COALESCE(p_duration_min::text, '') || '|' ||
-    COALESCE(p_type, '') || '|' ||
-    COALESCE(p_status, '') || '|' ||
-    COALESCE(p_room, '')
+  -- Structured, unambiguous canonical SHA-256 payload hash covering ALL effective parameters
+  -- (including p_title and p_notes). Uses jsonb_build_object so field boundaries, escaping,
+  -- and NULL vs empty string cannot collide.
+  v_payload_hash := 'v2:' || encode(
+    extensions.digest(
+      convert_to(
+        jsonb_build_object(
+          'tenant_id', p_tenant_id,
+          'branch_id', p_branch_id,
+          'appointment_id', p_appointment_id,
+          'patient_id', p_patient_id,
+          'staff_id', p_staff_id,
+          'title', p_title,
+          'appointment_date', p_appointment_date,
+          'appointment_time', p_appointment_time,
+          'duration_min', p_duration_min,
+          'type', p_type,
+          'status', p_status,
+          'room', p_room,
+          'notes', p_notes
+        )::text,
+        'UTF8'
+      ),
+      'sha256'
+    ),
+    'hex'
   );
 
   SELECT appointment_id, actor_id, payload_hash, response_payload
@@ -394,10 +427,39 @@ BEGIN
         p_client_request_id
         USING ERRCODE = '42501';
     END IF;
-    IF v_existing_idem.payload_hash <> v_payload_hash THEN
-      RAISE EXCEPTION 'MINA_APPT_IDEMPOTENCY_CONFLICT: client_request_id % was already used with different parameters',
-        p_client_request_id
-        USING ERRCODE = '23505';
+    IF v_existing_idem.payload_hash LIKE 'v2:%' THEN
+      IF v_existing_idem.payload_hash <> v_payload_hash THEN
+        RAISE EXCEPTION 'MINA_APPT_IDEMPOTENCY_CONFLICT: client_request_id % was already used with different parameters',
+          p_client_request_id
+          USING ERRCODE = '23505';
+      END IF;
+    ELSE
+      -- Backward compatibility for pre-existing legacy V1 (MD5 pipe-delimited) idempotency records:
+      -- match legacy hash AND verify p_title / p_notes against the stored canonical appointment snapshot.
+      v_payload_hash_legacy := md5(
+        COALESCE(p_appointment_id::text, 'new') || '|' ||
+        COALESCE(p_patient_id::text, '') || '|' ||
+        COALESCE(p_staff_id::text, '') || '|' ||
+        COALESCE(p_appointment_date::text, '') || '|' ||
+        COALESCE(p_appointment_time::text, '') || '|' ||
+        COALESCE(p_duration_min::text, '') || '|' ||
+        COALESCE(p_type, '') || '|' ||
+        COALESCE(p_status, '') || '|' ||
+        COALESCE(p_room, '')
+      );
+      v_legacy_payload_matches := (v_existing_idem.payload_hash = v_payload_hash_legacy)
+        AND (
+          NOT (v_existing_idem.response_payload ? 'appointment')
+          OR (
+            (v_existing_idem.response_payload->'appointment'->>'title') IS NOT DISTINCT FROM p_title
+            AND (v_existing_idem.response_payload->'appointment'->>'notes') IS NOT DISTINCT FROM p_notes
+          )
+        );
+      IF NOT v_legacy_payload_matches THEN
+        RAISE EXCEPTION 'MINA_APPT_IDEMPOTENCY_CONFLICT: client_request_id % was already used with different parameters',
+          p_client_request_id
+          USING ERRCODE = '23505';
+      END IF;
     END IF;
     RETURN v_existing_idem.response_payload || jsonb_build_object('idempotentReplay', true);
   END IF;

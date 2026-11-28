@@ -742,11 +742,6 @@ export function useRealtimeTable<T extends { id: string }>(
       setScopeVersion((v) => v + 1);
     };
 
-    window.addEventListener('minadental-sync-event', handleSyncEvent);
-    window.addEventListener('minadental-user-changed', handleScopeSwitch);
-    window.addEventListener('minadental-branch-changed', handleScopeSwitch);
-    window.addEventListener('minadental-auth-changed', handleScopeSwitch);
-
     const activeScope = resolveCurrentScope(table, filter);
     const unsubscribeRealtime = subscribeToTableRealtime<T>(table, {
       filter,
@@ -790,6 +785,18 @@ export function useRealtimeTable<T extends { id: string }>(
       },
     });
 
+    const handlePageHide = () => {
+      mountedRef.current = false;
+      parentAbortRef.current?.abort();
+      unsubscribeRealtime();
+    };
+
+    window.addEventListener('minadental-sync-event', handleSyncEvent);
+    window.addEventListener('minadental-user-changed', handleScopeSwitch);
+    window.addEventListener('minadental-branch-changed', handleScopeSwitch);
+    window.addEventListener('minadental-auth-changed', handleScopeSwitch);
+    window.addEventListener('pagehide', handlePageHide);
+
     return () => {
       mountedRef.current = false;
       parentAbortRef.current?.abort();
@@ -797,6 +804,7 @@ export function useRealtimeTable<T extends { id: string }>(
       window.removeEventListener('minadental-user-changed', handleScopeSwitch);
       window.removeEventListener('minadental-branch-changed', handleScopeSwitch);
       window.removeEventListener('minadental-auth-changed', handleScopeSwitch);
+      window.removeEventListener('pagehide', handlePageHide);
       unsubscribeRealtime();
     };
   }, [table, select, filter?.column, filter?.value, scopeVersion, fetchData, persistLocalMirror]);

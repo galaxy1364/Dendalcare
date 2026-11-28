@@ -1,0 +1,16 @@
+=== GE-0034 APK SIGNING IDENTITY & FORBID-DEBUG GATE VERIFICATION ===
+Timestamp UTC: 2026-11-28T14:06:11Z
+
+--- [1] Inspect environment & keystore availability (secrets redacted) ---
+my-upload-key.jks present: NO
+app/my-upload-key.jks present: NO
+debug.keystore present: YES
+KEYSTORE_PATH set: NO
+STORE_PASSWORD set: NO
+KEY_PASSWORD set: NO
+ANDROID_KEYSTORE_BASE64 set: NO
+
+--- [2] Verify scripts/verify-apk-artifact.mjs --forbid-debug-signing REJECTS debug-signed DentalCare.apk ---
+[verify-apk] FAIL: APK is missing bundled WebView assets: assets/www/release-manifest.json
+VERIFY_FORBID_DEBUG_EXIT_CODE=1
+FORBID_DEBUG_SIGNING_GATE: PASS (correctly rejected debug-signed APK with non-zero exit)

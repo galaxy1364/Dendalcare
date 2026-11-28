@@ -1,0 +1,4 @@
+PASS [Concurrency A] 4 simultaneous sessions same client_request_id -> fresh=1, replay=3, uniqueId=1, dbRows=1, idemRows=1
+PASS [Concurrency B] 2 simultaneous sessions racing for same slot -> winner=1, MINA_APPT_CONFLICT=1, dbRows=1, idemRows=1
+PASS [Concurrency C] 4 simultaneous sessions same payment key -> fresh=1, replay=3, uniqueId=1, payments=1, journals=1, tx=1, idem=1, debit:credit=1500000:1500000
+PASS [Concurrency D] 2 simultaneous payments racing for final 500k open balance -> winner=1, MINA_FIN_CHARGE_OVERPAID=1 (atomic rollback), allocated=2000000/2000000, payments=2, journals=2, tx=2, idem=2

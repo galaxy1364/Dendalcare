@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS public.clinical_encounters (
   walk_in_reason text,
   started_at timestamptz NOT NULL DEFAULT now(),
   ended_at timestamptz,
-  created_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
+  created_by uuid NOT NULL DEFAULT auth.uid(),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id)
@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS public.patient_allergy_reviews (
   certainty text NOT NULL DEFAULT 'unconfirmed'
     CHECK (certainty IN ('unconfirmed', 'suspected', 'confirmed_by_clinician')),
   source_statement text,
-  reviewed_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
+  reviewed_by uuid NOT NULL DEFAULT auth.uid(),
   reviewer_role text NOT NULL,
   reviewed_at timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id)
@@ -193,7 +193,7 @@ CREATE TABLE IF NOT EXISTS public.odontogram_observations (
   provenance_source text NOT NULL DEFAULT 'clinician_direct'
     CHECK (provenance_source IN ('clinician_direct', 'legacy_reconciled', 'assistant_draft')),
   notes text,
-  authored_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
+  authored_by uuid NOT NULL DEFAULT auth.uid(),
   authored_role text NOT NULL,
   recorded_at timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id)
@@ -263,7 +263,7 @@ CREATE TABLE IF NOT EXISTS public.clinical_notes (
   version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
   parent_note_id uuid REFERENCES public.clinical_notes(id) ON DELETE RESTRICT,
   amendment_reason text,
-  authored_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
+  authored_by uuid NOT NULL DEFAULT auth.uid(),
   signed_by uuid,
   signer_role text,
   signed_at timestamptz,
@@ -319,11 +319,12 @@ AS $$
 DECLARE
   v_role text;
 BEGIN
-  v_role := public.app_resolve_verified_role(NEW.tenant_id, NEW.branch_id);
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'MINA_CLINICAL_NOTE_IMMUTABLE: Clinical notes cannot be deleted'
       USING ERRCODE = '42501';
   END IF;
+
+  v_role := public.app_resolve_verified_role(NEW.tenant_id, NEW.branch_id);
 
   IF NEW.note_status IN ('signed', 'amended') AND (v_role IS NULL OR v_role NOT IN ('manager', 'dentist')) THEN
     RAISE EXCEPTION 'MINA_CLINICAL_SIGN_FORBIDDEN: Only verified dentist or manager may sign or amend clinical notes'
@@ -374,7 +375,7 @@ CREATE TABLE IF NOT EXISTS public.patient_consents (
   signed_at timestamptz,
   withdrawn_at timestamptz,
   withdrawal_reason text,
-  created_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
+  created_by uuid NOT NULL DEFAULT auth.uid(),
   created_at timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id)
 );

@@ -72,8 +72,15 @@ function queuePaymentDraft(params: {
   allocations: ChargeAllocationInput[];
 }) {
   const drafts = getQueuedFinanceDrafts();
-  drafts.push({
-    id: `fin_draft_${Date.now()}`,
+  const existingIdx = drafts.findIndex(
+    (d) =>
+      d.tenantId === params.tenantId &&
+      d.branchId === params.branchId &&
+      d.commandName === 'post_patient_payment_v16' &&
+      d.idempotencyKey === params.idempotencyKey
+  );
+  const nextEntry: QueuedFinanceCommandDraft = {
+    id: existingIdx >= 0 ? drafts[existingIdx].id : `fin_draft_${Date.now()}`,
     projectRef: SUPABASE_PROJECT_REF,
     tenantId: params.tenantId,
     branchId: params.branchId,
@@ -87,8 +94,13 @@ function queuePaymentDraft(params: {
       businessDate: params.businessDate,
       allocations: params.allocations,
     },
-    createdAt: new Date().toISOString(),
-  });
+    createdAt: existingIdx >= 0 ? drafts[existingIdx].createdAt : new Date().toISOString(),
+  };
+  if (existingIdx >= 0) {
+    drafts[existingIdx] = nextEntry;
+  } else {
+    drafts.push(nextEntry);
+  }
   saveQueuedFinanceDrafts(drafts);
 }
 

@@ -36,15 +36,17 @@ DO $$
 DECLARE
   tbl text;
   all_clinic_tables text[] := ARRAY[
-    'tenants', 'branches', 'clinic_memberships', 'clinical_audit_events',
+    'tenants', 'branches', 'clinic_tenants', 'clinic_branches',
+    'clinic_memberships', 'clinical_audit_events',
     'rls_migration_audit_log',
     'patients', 'appointments', 'treatments', 'treatment_services',
     'lab_orders', 'implants', 'tooth_conditions', 'payments',
     'finance_transactions', 'installments', 'checks', 'safteh',
     'inventory', 'reminders', 'staff', 'staff_salaries', 'staff_shares',
     'messages', 'advertisements', 'clinic_settings',
-    'patient_allergies', 'patient_consents', 'clinical_notes',
-    'odontogram_observations', 'scheduling_idempotency_ledger',
+    'clinical_encounters', 'patient_allergies', 'patient_allergy_reviews',
+    'patient_consents', 'clinical_notes', 'odontogram_observations',
+    'scheduling_idempotency_ledger', 'appointment_command_idempotency',
     'financial_accounts', 'chart_of_accounts', 'service_charges',
     'payment_allocations', 'journal_entries', 'journal_lines',
     'finance_command_idempotency', 'financial_audit_events', 'daily_close_sessions'
@@ -55,9 +57,7 @@ DECLARE
     'finance_transactions', 'installments', 'checks', 'safteh',
     'inventory', 'reminders', 'staff', 'staff_salaries', 'staff_shares',
     'messages', 'advertisements', 'clinic_settings',
-    'clinic_memberships', 'clinical_audit_events',
-    'patient_allergies', 'patient_consents', 'clinical_notes',
-    'odontogram_observations'
+    'clinical_audit_events', 'patient_allergies'
   ];
 BEGIN
   FOREACH tbl IN ARRAY all_clinic_tables LOOP
@@ -95,27 +95,31 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 2. Re-Verify Explicit Authenticated RLS Policies on public.patients
+--    Bound strictly to approved V12 'patients' category:
+--      SELECT: manager, dentist, secretary, assistant
+--      INSERT/UPDATE: manager, dentist, secretary (assistant DENIED)
+--      DELETE: manager ONLY
 -- ----------------------------------------------------------------------------
 DROP POLICY IF EXISTS "patients_select" ON public.patients;
 CREATE POLICY "patients_select" ON public.patients
   FOR SELECT TO authenticated
-  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'clinical', 'SELECT'));
+  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'patients', 'SELECT'));
 
 DROP POLICY IF EXISTS "patients_insert" ON public.patients;
 CREATE POLICY "patients_insert" ON public.patients
   FOR INSERT TO authenticated
-  WITH CHECK (public.app_authorize_clinic_op(tenant_id, branch_id, 'clinical', 'INSERT'));
+  WITH CHECK (public.app_authorize_clinic_op(tenant_id, branch_id, 'patients', 'INSERT'));
 
 DROP POLICY IF EXISTS "patients_update" ON public.patients;
 CREATE POLICY "patients_update" ON public.patients
   FOR UPDATE TO authenticated
-  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'clinical', 'UPDATE'))
-  WITH CHECK (public.app_authorize_clinic_op(tenant_id, branch_id, 'clinical', 'UPDATE'));
+  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'patients', 'UPDATE'))
+  WITH CHECK (public.app_authorize_clinic_op(tenant_id, branch_id, 'patients', 'UPDATE'));
 
 DROP POLICY IF EXISTS "patients_delete" ON public.patients;
 CREATE POLICY "patients_delete" ON public.patients
   FOR DELETE TO authenticated
-  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'clinical', 'DELETE'));
+  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'patients', 'DELETE'));
 
 -- ----------------------------------------------------------------------------
 -- 3. Live Diagnostic RPC (SECURITY INVOKER — Authenticated Only, Never Anon)

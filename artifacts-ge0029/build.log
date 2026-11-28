@@ -1,0 +1,67 @@
+
+> minadental-clinic-platform@4.18.0 build
+> node scripts/sync-version.mjs --check && vite build
+
+[sync-version] CHECK PASS | version=4.18.0 | sequence=#230
+vite v8.3.8 building client environment for production...
+transforming...
+
+../fonts/vazirmatn-latin-ext.woff2 referenced in ../fonts/vazirmatn-latin-ext.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+../fonts/vazirmatn-latin.woff2 referenced in ../fonts/vazirmatn-latin.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+../fonts/vazirmatn-arabic.woff2 referenced in ../fonts/vazirmatn-arabic.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+../fonts/vazirmatn.ttf referenced in ../fonts/vazirmatn.ttf didn't resolve at build time, it will remain unchanged to be resolved at runtime
+✓ 1764 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assets/favicon-BZotrQQN.svg                   1.99 kB │ gzip:   0.75 kB
+dist/assets/manifest-Clka3gfO.json                 2.91 kB │ gzip:   0.90 kB
+dist/index.html                                   25.13 kB │ gzip:   7.46 kB
+dist/assets/apple-touch-icon-Du1UqEvw.png         42.86 kB
+dist/assets/icon-192-6zbfWRWW.png                 48.13 kB
+dist/assets/index-CR2u3N_S.css                   142.11 kB │ gzip:  24.11 kB
+dist/assets/globalFocus-OX-APH-_.js                0.15 kB │ gzip:   0.13 kB
+dist/assets/rolldown-runtime-WkwZ5CU-.js           0.59 kB │ gzip:   0.36 kB
+dist/assets/focusEngine-BsgqVQk3.js                1.66 kB │ gzip:   0.89 kB
+dist/assets/JalaliDatePicker-BW9iMkW0.js           4.04 kB │ gzip:   1.48 kB
+dist/assets/CustomizeServicesPage-IZvmSgsn.js      4.30 kB │ gzip:   1.72 kB
+dist/assets/clinicDefinitions-4vhkHl85.js          4.38 kB │ gzip:   1.70 kB
+dist/assets/ContextMenu-CS34dVLq.js                5.04 kB │ gzip:   2.32 kB
+dist/assets/AllServicesScreen-DaKVTOQl.js          6.29 kB │ gzip:   2.67 kB
+dist/assets/AppointmentForm-HmkP1cBR.js            8.76 kB │ gzip:   3.27 kB
+dist/assets/useDashboard-Dd2zrhLr.js               8.92 kB │ gzip:   3.08 kB
+dist/assets/ClinicDefinitionsModal-QCc0KSZC.js    14.63 kB │ gzip:   3.33 kB
+dist/assets/Messages-Bd-5IUdC.js                  15.20 kB │ gzip:   4.90 kB
+dist/assets/Lab-D0_7HsRs.js                       15.42 kB │ gzip:   4.91 kB
+dist/assets/dashboard.metrics-CGEyapTs.js         15.77 kB │ gzip:   5.55 kB
+dist/assets/Inventory-CGIzxU9o.js                 16.34 kB │ gzip:   4.76 kB
+dist/assets/Implants-CTqLVP8V.js                  17.36 kB │ gzip:   5.31 kB
+dist/assets/DashboardPage-BIJimN8D.js             17.83 kB │ gzip:   5.21 kB
+dist/assets/ReportsPage-Di0cHDlU.js               22.62 kB │ gzip:   4.71 kB
+dist/assets/OperationalFormRoutes-Ba00pevu.js     23.21 kB │ gzip:   5.75 kB
+dist/assets/Appointments-DqojoSrH.js              24.06 kB │ gzip:   6.72 kB
+dist/assets/CalendarSection-D7RBZoFd.js           24.75 kB │ gzip:   6.83 kB
+dist/assets/PalmerChart-UdP5xA95.js               28.10 kB │ gzip:   8.76 kB
+dist/assets/financialCommandService-BHW8n718.js   28.10 kB │ gzip:   9.25 kB
+dist/assets/Treatments-DKgBXDCT.js                28.64 kB │ gzip:   7.84 kB
+dist/assets/Reminders-BREB6-iz.js                 33.06 kB │ gzip:   8.84 kB
+dist/assets/vendor-icons-DtKlUqE5.js              41.49 kB │ gzip:  13.42 kB
+dist/assets/StaffSection-MUMKMB1L.js              42.33 kB │ gzip:  10.62 kB
+dist/assets/Finance-BcNSq-xv.js                  101.21 kB │ gzip:  22.24 kB
+dist/assets/SettingsSection-BvUe4IYC.js          117.67 kB │ gzip:  26.67 kB
+dist/assets/vendor-react-4kI7Yln5.js             133.36 kB │ gzip:  43.30 kB
+dist/assets/Patients-BTaJ0hOp.js                 136.88 kB │ gzip:  30.81 kB
+dist/assets/useRealtimeTable-CGfsgdQ0.js         181.87 kB │ gzip:  52.84 kB
+dist/assets/vendor-supabase-D_8df79H.js          216.00 kB │ gzip:  55.68 kB
+dist/assets/index--kEyBCmk.js                    429.78 kB │ gzip: 117.36 kB
+
+✓ built in 3.68s
+[vite-sync] Atomic V9 release v4.18.0-3317740e5c (seq #230, digest=3317740e5c6f..., origin=local_unreleased) synced to dist/, gh-pages-dist/ & android-www (38 assets, 45 hashed manifest entries, immutable releases/v4.18.0-3317740e5c/ staged)
+[33m[PLUGIN_TIMINGS] [0mJavaScript callbacks ran for 3.5s of this 3.6s build (96%).
+The slowest callbacks, timed inside each callback (the wait before a callback starts is excluded, the time it awaits is included):
+  - plugin vite:css transform (88%, 3.2s, 2 calls)
+Additional callback time came from callbacks under 1s.
+See https://rolldown.rs/reference/InputOptions.checks#bundlertimings for more details.
+

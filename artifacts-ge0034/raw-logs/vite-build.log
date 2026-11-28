@@ -1,0 +1,61 @@
+
+> minadental-clinic-platform@4.18.0 build
+> node scripts/sync-version.mjs --check && vite build
+
+[sync-version] CHECK PASS | version=4.18.0 | sequence=#309
+vite v8.3.8 building client environment for production...
+transforming...
+
+../fonts/vazirmatn-latin-ext.woff2 referenced in ../fonts/vazirmatn-latin-ext.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+../fonts/vazirmatn-latin.woff2 referenced in ../fonts/vazirmatn-latin.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+../fonts/vazirmatn-arabic.woff2 referenced in ../fonts/vazirmatn-arabic.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+../fonts/vazirmatn.ttf referenced in ../fonts/vazirmatn.ttf didn't resolve at build time, it will remain unchanged to be resolved at runtime
+✓ 1764 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assets/favicon-BZotrQQN.svg                   1.99 kB │ gzip:   0.75 kB
+dist/assets/manifest-Clka3gfO.json                 2.91 kB │ gzip:   0.90 kB
+dist/index.html                                   25.13 kB │ gzip:   7.46 kB
+dist/assets/apple-touch-icon-Du1UqEvw.png         42.86 kB
+dist/assets/icon-192-6zbfWRWW.png                 48.13 kB
+dist/assets/index-j-dh0Iaf.css                   142.60 kB │ gzip:  24.19 kB
+dist/assets/globalFocus-DbRw45Hp.js                0.15 kB │ gzip:   0.13 kB
+dist/assets/rolldown-runtime-WkwZ5CU-.js           0.59 kB │ gzip:   0.36 kB
+dist/assets/focusEngine-DEErL40I.js                1.66 kB │ gzip:   0.89 kB
+dist/assets/JalaliDatePicker-DtLY75go.js           4.04 kB │ gzip:   1.48 kB
+dist/assets/CustomizeServicesPage-DLXVxXkE.js      4.30 kB │ gzip:   1.73 kB
+dist/assets/clinicDefinitions-4vhkHl85.js          4.38 kB │ gzip:   1.70 kB
+dist/assets/ContextMenu-aYMh-UoL.js                5.04 kB │ gzip:   2.32 kB
+dist/assets/AllServicesScreen-BEmlrsuG.js          6.29 kB │ gzip:   2.67 kB
+dist/assets/AppointmentForm-S8DuK649.js            8.76 kB │ gzip:   3.27 kB
+dist/assets/useDashboard-CrXI26f4.js               8.92 kB │ gzip:   3.09 kB
+dist/assets/ClinicDefinitionsModal-CyYK4jhl.js    14.63 kB │ gzip:   3.33 kB
+dist/assets/Messages-D3zxmq3Q.js                  15.20 kB │ gzip:   4.90 kB
+dist/assets/Lab-CjyaUq3H.js                       15.42 kB │ gzip:   4.91 kB
+dist/assets/dashboard.metrics-D1_AZ3BX.js         15.77 kB │ gzip:   5.55 kB
+dist/assets/Inventory-Ca5WV4Fs.js                 16.34 kB │ gzip:   4.76 kB
+dist/assets/Implants-D_L8_id1.js                  17.36 kB │ gzip:   5.31 kB
+dist/assets/DashboardPage-DImVgBIy.js             17.83 kB │ gzip:   5.21 kB
+dist/assets/ReportsPage-Cjzd6xhA.js               22.62 kB │ gzip:   4.71 kB
+dist/assets/Appointments-DL3xZNgG.js              24.06 kB │ gzip:   6.71 kB
+dist/assets/CalendarSection-DBZXfg_C.js           24.74 kB │ gzip:   6.83 kB
+dist/assets/OperationalFormRoutes-hvQq2pq9.js     24.77 kB │ gzip:   5.99 kB
+dist/assets/PalmerChart-BbNmd4-V.js               28.10 kB │ gzip:   8.76 kB
+dist/assets/financialCommandService-Dyd9ypGw.js   28.10 kB │ gzip:   9.26 kB
+dist/assets/Treatments-Br8Lg4Vh.js                28.64 kB │ gzip:   7.83 kB
+dist/assets/Reminders-ev0DfZgo.js                 33.06 kB │ gzip:   8.84 kB
+dist/assets/vendor-icons-DtKlUqE5.js              41.49 kB │ gzip:  13.42 kB
+dist/assets/StaffSection-D_m1I8eO.js              42.33 kB │ gzip:  10.62 kB
+dist/assets/Finance-D0LheVRO.js                  101.20 kB │ gzip:  22.24 kB
+dist/assets/SettingsSection-DXYb4Qjc.js          117.68 kB │ gzip:  26.67 kB
+dist/assets/vendor-react-4kI7Yln5.js             133.36 kB │ gzip:  43.30 kB
+dist/assets/Patients-l3qpm0uK.js                 136.89 kB │ gzip:  30.83 kB
+dist/assets/useRealtimeTable-D-wXkKDj.js         193.14 kB │ gzip:  56.15 kB
+dist/assets/vendor-supabase-D_8df79H.js          216.00 kB │ gzip:  55.68 kB
+dist/assets/index-DSFtoMYj.js                    429.98 kB │ gzip: 117.43 kB
+
+✓ built in 3.89s
+[vite-sync] Atomic V9 release v4.18.0-2cf227d18d (seq #309, digest=2cf227d18d3d..., origin=local_unreleased) synced to dist/, gh-pages-dist/ & android-www (38 assets, 45 hashed manifest entries, immutable releases/v4.18.0-2cf227d18d/ staged)

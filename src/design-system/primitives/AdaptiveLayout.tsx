@@ -9,7 +9,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { MascotTooth, type MascotMood } from '@/components/ui/MascotTooth';
-import { handleRovingToolbarKeyDown } from '@/platform/focusEngine';
+import { useRovingTabIndex } from '@/platform/focusEngine';
 
 export interface AdaptiveGridProps {
   children: ReactNode;
@@ -180,6 +180,7 @@ export function ContextualToolbar({
   actions,
   onOpenSyncStatus,
 }: ContextualToolbarProps) {
+  const roving = useRovingTabIndex(actions.length + 1, 0);
   if (actions.length === 0) return null;
 
   return (
@@ -187,19 +188,24 @@ export function ContextualToolbar({
       role="toolbar"
       aria-label={`ابزارهای سریع ${sectionLabel}`}
       data-testid="smart_contextual_toolbar"
-      onKeyDown={(e) => handleRovingToolbarKeyDown(e)}
-      className="rounded-[18px] bg-white/95 dark:bg-[#11202E]/95 border border-[#D8E2EA] dark:border-[#25394D] px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-xs"
+      onKeyDown={(e) => roving.onContainerKeyDown(e)}
+      className="rounded-[var(--radius-card,18px)] bg-white/95 dark:bg-[#11202E]/95 border border-[#D8E2EA] dark:border-[#25394D] px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-xs"
     >
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 py-0.5">
-        {actions.map((action) => (
+        {actions.map((action, idx) => (
           <button
             key={action.id}
             type="button"
+            tabIndex={roving.getTabIndex(idx)}
             data-testid={`contextual_action_${action.id}`}
-            onClick={action.onClick}
-            className="min-h-[36px] px-2.5 py-1 rounded-[12px] bg-[#F4F7F9] dark:bg-[#162738] hover:bg-[#E7EFF5] dark:hover:bg-[#1E3348] border border-[#D8E2EA] dark:border-[#25394D] text-[#14283B] dark:text-[#F1F5F9] text-[11px] font-extrabold whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 transition-colors active:scale-95"
+            onClick={() => {
+              roving.setActiveIndex(idx);
+              action.onClick();
+            }}
+            className="min-h-[48px] px-3 py-1.5 rounded-[var(--radius-btn,12px)] bg-[#F4F7F9] dark:bg-[#162738] hover:bg-[#E7EFF5] dark:hover:bg-[#1E3348] border border-[#D8E2EA] dark:border-[#25394D] text-[#14283B] dark:text-[#F1F5F9] text-xs font-extrabold whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 transition-colors active:scale-95"
           >
             <span
+              aria-hidden="true"
               className="w-5 h-5 rounded-lg flex items-center justify-center shrink-0"
               style={{
                 background: action.accent ? `${action.accent}18` : 'rgba(8,124,118,0.12)',
@@ -215,7 +221,11 @@ export function ContextualToolbar({
 
       <button
         type="button"
-        onClick={onOpenSyncStatus}
+        tabIndex={roving.getTabIndex(actions.length)}
+        onClick={() => {
+          roving.setActiveIndex(actions.length);
+          onOpenSyncStatus?.();
+        }}
         data-testid="unified_sync_status_pill"
         aria-label={
           !isOnline
@@ -224,32 +234,32 @@ export function ContextualToolbar({
             ? `${offlineQueueCount} مورد در صف همگام‌سازی`
             : 'همگام‌سازی ابری متصل'
         }
-        className={`min-h-[34px] px-2.5 py-1 rounded-full text-[10px] font-black inline-flex items-center gap-1 shrink-0 border transition-colors ${
+        className={`min-h-[48px] min-w-[48px] px-3 py-1.5 rounded-full text-xs font-black inline-flex items-center justify-center gap-1 shrink-0 border transition-colors ${
           !isOnline
             ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300'
             : offlineQueueCount > 0
-            ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-300'
+            ? 'bg-[#E2F5F3] dark:bg-[#0E2A2B] border-[#B8E5E1] dark:border-[#1D4E4F] text-[#065A56] dark:text-[#5EEAD4]'
             : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
         }`}
       >
         {!isOnline ? (
           <>
-            <CloudOff size={12} />
+            <CloudOff size={14} aria-hidden="true" />
             <span className="hidden sm:inline">آفلاین</span>
           </>
         ) : offlineQueueCount > 0 ? (
           <>
-            <UploadCloud size={12} />
+            <UploadCloud size={14} aria-hidden="true" />
             <span className="tabular-nums">{offlineQueueCount.toLocaleString('fa-IR')}</span>
           </>
         ) : syncPulse ? (
           <>
-            <Sparkles size={12} className="animate-pulse" />
+            <Sparkles size={14} className="animate-pulse" aria-hidden="true" />
             <span className="hidden sm:inline">در حال همگام‌سازی</span>
           </>
         ) : (
           <>
-            <Cloud size={12} />
+            <Cloud size={14} aria-hidden="true" />
             <span className="hidden sm:inline">متصل</span>
           </>
         )}

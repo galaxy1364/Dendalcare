@@ -110,17 +110,17 @@ function RouteSkeleton({ onGoHome }: { onGoHome: () => void }) {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-[12px] bg-[#087C76] text-white text-xs font-bold"
+            className="flex items-center gap-1.5 px-3.5 py-2 min-h-[var(--md-touch-min)] min-w-[var(--md-touch-min)] rounded-[12px] bg-[#087C76] text-white text-xs font-bold"
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={13} aria-hidden="true" />
             بارگذاری مجدد
           </button>
           <button
             type="button"
             onClick={onGoHome}
-            className="flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-[12px] bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] text-[#14283B] dark:text-[#F1F5F9] text-xs font-bold"
+            className="flex items-center gap-1.5 px-3.5 py-2 min-h-[var(--md-touch-min)] min-w-[var(--md-touch-min)] rounded-[12px] bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] text-[#14283B] dark:text-[#F1F5F9] text-xs font-bold"
           >
-            <Home size={13} />
+            <Home size={13} aria-hidden="true" />
             بازگشت به خانه
           </button>
         </div>

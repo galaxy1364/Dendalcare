@@ -43,6 +43,7 @@ import { QBankTile } from '@/components/ui/QBankTile';
 import { DuotoneCallerIdIcon, ModuleDuotoneIcon } from '@/design-system/icons/DentalDuotoneIcons';
 import { RoadmapAuditModal } from '@/components/ui/RoadmapAuditModal';
 import { Sheet } from '@/components/ui/Sheet';
+import { ModalDialog } from '@/design-system/primitives/ModalDialog';
 import { useClinicShell } from './AppProviders';
 import { QBankFoldersOverlay } from './QBankFoldersOverlay';
 
@@ -138,75 +139,60 @@ export function OverlayManager() {
 
   return (
     <>
-      {/* Keyboard Shortcuts Panel */}
-      {shortcutsOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-[#142E43]/45"
-          onClick={() => setShortcutsOpen(false)}
-        >
-          <div
-            className="w-full max-w-lg bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] shadow-2xl rounded-[20px] p-4 animate-scale-in text-[#14283B] dark:text-[#F1F5F9]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Keyboard size={17} className="text-[#087C76]" />
-                <h3 className="text-sm font-bold">کلیدهای میانبر سریع کلینیک</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShortcutsOpen(false)}
-                aria-label="بستن راهنمای کلیدها"
-                className="w-10 h-10 rounded-[12px] bg-[#EEF3F7] dark:bg-[#162738] border border-[#D8E2EA] dark:border-[#25394D] flex items-center justify-center"
-              >
-                <X size={16} />
-              </button>
+      {/* Keyboard Shortcuts Panel — P0 Accessible ModalDialog with LIFO OverlayStack & FocusTrap */}
+      <ModalDialog
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+        title="کلیدهای میانبر سریع کلینیک"
+        headerIcon={<Keyboard size={18} className="text-[#087C76] dark:text-[#2DD4BF]" aria-hidden="true" />}
+        align="top"
+        testId="keyboard_shortcuts_modal"
+        closeLabel="بستن راهنمای کلیدها"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          {[
+            { key: 'Ctrl+K', desc: 'مرکز جستجو و فرمان' },
+            { key: 'Alt+H', desc: 'داشبورد مدیریتی' },
+            { key: 'F1', desc: 'راهنمای کلیدها' },
+            { key: 'F2', desc: 'پرونده بیماران' },
+            { key: 'F3', desc: 'سیستم نوبت‌دهی' },
+            { key: 'F4', desc: 'طرح‌های درمانی' },
+            { key: 'F6', desc: 'امور مالی و شخصی' },
+            { key: 'F7', desc: 'پرونده ایمپلنت' },
+            { key: 'F8', desc: 'سفارشات لابراتوار' },
+            { key: 'F9', desc: 'تقویم دائمی فارسی' },
+            { key: 'Esc', desc: 'بستن پنجره بالایی' },
+          ].map((sc) => (
+            <div
+              key={sc.key}
+              className="flex items-center justify-between bg-[#F4F7F9] dark:bg-[#162738] rounded-[12px] px-3 py-2.5 border border-[#D8E2EA] dark:border-[#25394D]"
+            >
+              <span className="font-bold text-xs">{sc.desc}</span>
+              <kbd className="font-mono font-bold text-[#065A56] dark:text-[#2DD4BF] bg-[#E2F5F3] dark:bg-[#0D1B2A] px-2 py-0.5 rounded text-xs border border-[#B8E5E1] dark:border-[#25394D]">
+                {sc.key}
+              </kbd>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              {[
-                { key: 'F1', desc: 'راهنمای کلیدها' },
-                { key: 'F2', desc: 'پرونده بیماران' },
-                { key: 'F3', desc: 'سیستم نوبت‌دهی' },
-                { key: 'F4', desc: 'طرح‌های درمانی' },
-                { key: 'F5', desc: 'داشبورد مدیریتی' },
-                { key: 'F6', desc: 'امور مالی و شخصی' },
-                { key: 'F7', desc: 'پرونده ایمپلنت' },
-                { key: 'F8', desc: 'سفارشات لابراتوار' },
-                { key: 'F9', desc: 'تقویم دائمی فارسی' },
-                { key: 'Esc', desc: 'بستن پنجره‌ها' },
-              ].map((sc) => (
-                <div
-                  key={sc.key}
-                  className="flex items-center justify-between bg-[#F4F7F9] dark:bg-[#162738] rounded-[12px] px-2.5 py-2 border border-[#D8E2EA] dark:border-[#25394D]"
-                >
-                  <span className="font-bold text-[11px]">{sc.desc}</span>
-                  <span className="font-mono font-bold text-[#087C76] dark:text-[#2DD4BF] bg-[#E2F5F3] dark:bg-[#0D1B2A] px-2 py-0.5 rounded text-[10px] border border-[#B8E5E1] dark:border-[#25394D]">
-                    {sc.key}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="pt-3 border-t border-[#D8E2EA] dark:border-[#25394D] mt-3">
-              <button
-                type="button"
-                onClick={() => {
-                  exportClinicBackupToJson(`MinaDental_Backup_${todayGregorian()}`, {
-                    reminders,
-                    messages,
-                    exportedAt: new Date().toISOString(),
-                    app: 'MinaDental',
-                    version: CURRENT_APP_VERSION,
-                  });
-                }}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-[12px] bg-[#087C76] hover:bg-[#065A56] text-white text-xs font-bold shadow-sm active:scale-95"
-              >
-                <Download size={15} />
-                دانلود فایل پشتیبان آفلاین کلینیک (JSON)
-              </button>
-            </div>
-          </div>
+          ))}
         </div>
-      )}
+        <div className="pt-3 border-t border-[#D8E2EA] dark:border-[#25394D] mt-3">
+          <button
+            type="button"
+            onClick={() => {
+              exportClinicBackupToJson(`MinaDental_Backup_${todayGregorian()}`, {
+                reminders,
+                messages,
+                exportedAt: new Date().toISOString(),
+                app: 'MinaDental',
+                version: CURRENT_APP_VERSION,
+              });
+            }}
+            className="w-full min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-[var(--radius-btn,12px)] bg-[#087C76] hover:bg-[#065A56] text-white text-xs font-bold shadow-sm active:scale-95"
+          >
+            <Download size={16} aria-hidden="true" />
+            دانلود فایل پشتیبان یادآوری و پیام‌ها (JSON)
+          </button>
+        </div>
+      </ModalDialog>
 
       {/* User Account, Server Session, Branch Switcher & Role Access Modal */}
       <Sheet
@@ -265,7 +251,7 @@ export function OverlayManager() {
                     key={branch.id}
                     type="button"
                     onClick={() => switchBranch(branch.id)}
-                    className={`min-h-[44px] px-3 py-2 rounded-[12px] border text-xs font-bold transition-colors ${
+                    className={`min-h-[var(--md-touch-min)] px-3 py-2 rounded-[12px] border text-xs font-bold transition-colors ${
                       isActiveBranch
                         ? 'bg-[#E2F5F3] border-[#087C76] text-[#065A56]'
                         : 'bg-[#F4F7F9] dark:bg-[#162738] border-[#D8E2EA] dark:border-[#25394D] text-[#526779] dark:text-[#9FB1C1]'
@@ -299,35 +285,42 @@ export function OverlayManager() {
                 type="button"
                 disabled={authBusy}
                 onClick={signOutSupabase}
-                className="w-full min-h-[44px] py-2 px-3 rounded-[12px] bg-[#FFF1F2] border border-[#FECDD3] text-[#AD293C] text-xs font-bold flex items-center justify-center gap-1.5"
+                className="w-full min-h-[48px] py-2 px-3 rounded-[var(--radius-btn,12px)] bg-[#FFF1F2] dark:bg-[#2A1218] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF] text-xs font-bold flex items-center justify-center gap-1.5"
               >
-                <LogOut size={14} />
+                <LogOut size={15} aria-hidden="true" />
                 خروج از نشست سرور و پاکسازی کش
               </button>
             ) : (
-              <div className="space-y-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <Input
-                    value={authEmail}
-                    onChange={(e) => setAuthEmail(e.target.value)}
-                    placeholder="ایمیل حساب Supabase"
-                    dir="ltr"
-                    className="text-left"
-                  />
-                  <Input
-                    type="password"
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    placeholder="رمز عبور سرور"
-                    dir="ltr"
-                    className="text-left"
-                  />
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <Field label="ایمیل حساب سرور">
+                    <Input
+                      type="email"
+                      autoComplete="email"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      placeholder="doctor@clinic.ir"
+                      dir="ltr"
+                      className="text-left"
+                    />
+                  </Field>
+                  <Field label="رمز عبور سرور">
+                    <Input
+                      type="password"
+                      autoComplete="current-password"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      placeholder="••••••••"
+                      dir="ltr"
+                      className="text-left"
+                    />
+                  </Field>
                 </div>
                 <button
                   type="button"
                   disabled={authBusy || !authEmail.trim() || !authPassword.trim()}
                   onClick={() => signInSupabase(authEmail.trim(), authPassword)}
-                  className="w-full min-h-[44px] py-2 px-3 rounded-[12px] bg-[#142E43] text-white text-xs font-bold disabled:opacity-50"
+                  className="w-full min-h-[48px] py-2 px-3 rounded-[var(--radius-btn,12px)] bg-[#142E43] text-white text-xs font-bold disabled:opacity-50"
                 >
                   {authBusy ? 'در حال بررسی...' : 'ورود تاییدشده به نشست سرور'}
                 </button>
@@ -336,10 +329,12 @@ export function OverlayManager() {
 
             {authFeedback && (
               <p
-                className={`text-[11px] font-bold px-2.5 py-1.5 rounded-[10px] ${
+                role="alert"
+                aria-live="polite"
+                className={`text-xs font-bold px-3 py-2 rounded-[10px] ${
                   authFeedback.ok
-                    ? 'bg-[#ECFDF5] text-[#176B52] border border-[#B7E4CE]'
-                    : 'bg-[#FFF1F2] text-[#AD293C] border border-[#FECDD3]'
+                    ? 'bg-[#ECFDF5] dark:bg-[#0D2B22] text-[#176B52] dark:text-[#34D399] border border-[#B7E4CE] dark:border-[#1E5641]'
+                    : 'bg-[#FFF1F2] dark:bg-[#2A1218] text-[#AD293C] dark:text-[#FDA4AF] border border-[#FECDD3] dark:border-[#7F1D1D]'
                 }`}
               >
                 {authFeedback.text}
@@ -355,27 +350,27 @@ export function OverlayManager() {
                 await activateCloudSqlAndGoogleDrive(currentUser.email || 'mehdi.amiri19851364@gmail.com');
                 showSyncToast('کلود SQL و گوگل درایو همگام‌سازی شدند', 3500);
               }}
-              className="w-full min-h-[44px] py-2.5 px-3 rounded-[12px] bg-[#176B52] hover:bg-[#0F4B39] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
+              className="w-full min-h-[48px] py-2.5 px-3 rounded-[var(--radius-btn,12px)] bg-[#176B52] hover:bg-[#0F4B39] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
             >
-              <Cloud size={15} />
+              <Cloud size={16} aria-hidden="true" />
               سینک فوری کلود SQL و آرشیو گوگل درایو
             </button>
           )}
 
           {/* Switch Clinic Account */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h4 className="text-xs font-bold text-[#14283B] dark:text-[#F1F5F9] flex items-center gap-1.5">
-                <ShieldCheck size={15} className="text-[#087C76]" />
+                <ShieldCheck size={15} className="text-[#087C76] dark:text-[#2DD4BF]" aria-hidden="true" />
                 تغییر کاربر کلینیک
               </h4>
               {currentUser.role === 'manager' && (
                 <button
                   type="button"
                   onClick={() => setAddingNewUser(!addingNewUser)}
-                  className="min-h-[38px] px-2.5 py-1.5 rounded-[10px] bg-[#E2F5F3] text-[#065A56] text-[11px] font-bold flex items-center gap-1"
+                  className="min-h-[48px] px-3 py-1.5 rounded-[var(--radius-btn,12px)] bg-[#E2F5F3] dark:bg-[#162738] border border-[#B8E5E1] dark:border-[#25394D] text-[#065A56] dark:text-[#2DD4BF] text-xs font-bold flex items-center gap-1"
                 >
-                  <Plus size={13} /> افزودن کاربر جدید
+                  <Plus size={14} aria-hidden="true" /> افزودن کاربر جدید
                 </button>
               )}
             </div>
@@ -626,7 +621,7 @@ export function OverlayManager() {
                     })
                   );
                 }}
-                className="min-h-[44px] py-2 px-3 rounded-[12px] bg-[#E2F5F3] text-[#065A56] border border-[#B8E5E1] text-[11px] font-bold active:scale-95"
+                className="min-h-[var(--md-touch-min)] py-2 px-3 rounded-[12px] bg-[#E2F5F3] text-[#065A56] border border-[#B8E5E1] text-xs font-bold active:scale-95"
               >
                 پاپ‌آپ ثبت نوبت
               </button>
@@ -657,7 +652,7 @@ export function OverlayManager() {
                     })
                   );
                 }}
-                className="min-h-[44px] py-2 px-3 rounded-[12px] bg-[#F2FBF7] text-[#176B52] border border-[#B7E4CE] text-[11px] font-bold active:scale-95"
+                className="min-h-[var(--md-touch-min)] py-2 px-3 rounded-[12px] bg-[#F2FBF7] text-[#176B52] border border-[#B7E4CE] text-xs font-bold active:scale-95"
               >
                 پاپ‌آپ ثبت درمان
               </button>
@@ -676,7 +671,7 @@ export function OverlayManager() {
                   toggleHaptics();
                   if (!hapticsOn) PlatformHapticAdapter.selection();
                 }}
-                className={`min-h-[44px] p-2.5 rounded-[12px] border text-xs font-bold flex items-center justify-center gap-1.5 ${
+                className={`min-h-[var(--md-touch-min)] p-2.5 rounded-[12px] border text-xs font-bold flex items-center justify-center gap-1.5 ${
                   hapticsOn
                     ? 'bg-[#087C76] text-white border-[#087C76]'
                     : 'bg-white dark:bg-[#162738] text-[#526779] border-[#D8E2EA]'
@@ -691,7 +686,7 @@ export function OverlayManager() {
                 onClick={() => {
                   toggleSound();
                 }}
-                className={`min-h-[44px] p-2.5 rounded-[12px] border text-xs font-bold flex items-center justify-center gap-1.5 ${
+                className={`min-h-[var(--md-touch-min)] p-2.5 rounded-[12px] border text-xs font-bold flex items-center justify-center gap-1.5 ${
                   soundOn
                     ? 'bg-[#142E43] text-white border-[#142E43]'
                     : 'bg-white dark:bg-[#162738] text-[#526779] border-[#D8E2EA]'
@@ -854,7 +849,7 @@ export function OverlayManager() {
                       key={p.id}
                       type="button"
                       onClick={() => setIncomingPhone(p.phone || '')}
-                      className="min-h-[36px] px-2.5 py-1 rounded-[10px] bg-[#EEF3F7] hover:bg-[#DFF5EA] text-[10px] font-bold text-[#14283B] whitespace-nowrap shrink-0"
+                      className="min-h-[var(--md-touch-min)] px-3 py-2 rounded-[10px] bg-[#EEF3F7] hover:bg-[#DFF5EA] text-xs font-bold text-[#14283B] whitespace-nowrap shrink-0"
                     >
                       {p.first_name} {p.last_name} ({p.phone || 'بدون شماره'})
                     </button>
@@ -884,7 +879,7 @@ export function OverlayManager() {
                       type="button"
                       disabled={callerBookingBusy}
                       onClick={() => handleQuickBookExisting(matchedPatient)}
-                      className="min-h-[44px] py-2 px-3 rounded-[12px] bg-white text-[#0F4B39] font-bold text-xs"
+                      className="min-h-[var(--md-touch-min)] py-2 px-3 rounded-[12px] bg-white text-[#0F4B39] font-bold text-xs"
                     >
                       {callerBookingBusy ? 'در حال ثبت...' : `ثبت نوبت فوری (${callerApptTime})`}
                     </button>
@@ -894,7 +889,7 @@ export function OverlayManager() {
                         setCallerIdOpen(false);
                         navigate('patients', { recordId: matchedPatient.id });
                       }}
-                      className="min-h-[44px] py-2 px-3 rounded-[12px] bg-white/20 text-white font-bold text-xs"
+                      className="min-h-[var(--md-touch-min)] py-2 px-3 rounded-[12px] bg-white/20 text-white font-bold text-xs"
                     >
                       مشاهده پرونده کامل
                     </button>
@@ -977,166 +972,153 @@ export function OverlayManager() {
         onApplyUpdate={() => void applyUpdate()}
       />
 
-      {/* Smart Cross-Role Real-Time Workflow Popup */}
-      {smartWorkflowPopup && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#142E43]/60 animate-fade-in"
-          data-testid="smart_workflow_popup"
-        >
-          <div className="w-full max-w-md rounded-[24px] bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] shadow-2xl overflow-hidden animate-scale-in">
-            <div
-              className="p-4 text-white flex items-start justify-between gap-3"
-              style={{
-                background:
-                  smartWorkflowPopup.type === 'appointment_booked' ? '#142E43' : '#087C76',
-              }}
-            >
-              <div className="space-y-1 min-w-0">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold">
-                  <BellRing size={11} />
-                  {smartWorkflowPopup.targetRolesLabel}
+      {/* Smart Cross-Role Real-Time Workflow Popup — P0 Accessible ModalDialog */}
+      <ModalDialog
+        open={Boolean(smartWorkflowPopup)}
+        onClose={() => setSmartWorkflowPopup(null)}
+        title={smartWorkflowPopup?.title ?? ''}
+        subtitle={smartWorkflowPopup?.subtitle}
+        headerBg={
+          smartWorkflowPopup?.type === 'appointment_booked' ? '#142E43' : '#087C76'
+        }
+        headerBadge={
+          smartWorkflowPopup ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold">
+              <BellRing size={12} aria-hidden="true" />
+              {smartWorkflowPopup.targetRolesLabel}
+            </span>
+          ) : null
+        }
+        maxWidthClass="max-w-md"
+        testId="smart_workflow_popup"
+        closeButtonTestId="smart_workflow_popup_close"
+        closeLabel="بستن پنجره اطلاع‌رسانی"
+      >
+        {smartWorkflowPopup && (
+          <div className="space-y-3">
+            <div className="rounded-[16px] bg-[#F4F7F9] dark:bg-[#162738] border border-[#D8E2EA] dark:border-[#25394D] p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#526779] dark:text-[#9FB1C1]">
+                  نام بیمار:
                 </span>
-                <h3 className="text-sm font-bold leading-snug">{smartWorkflowPopup.title}</h3>
-                <p className="text-[11px] text-white/85 leading-relaxed">
-                  {smartWorkflowPopup.subtitle}
-                </p>
+                <span className="text-xs font-bold text-[#14283B] dark:text-[#F1F5F9]">
+                  {smartWorkflowPopup.patientName}
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setSmartWorkflowPopup(null)}
-                aria-label="بستن پنجره اطلاع‌رسانی"
-                data-testid="smart_workflow_popup_close"
-                className="w-9 h-9 rounded-[10px] bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="p-4 space-y-3">
-              <div className="rounded-[16px] bg-[#F4F7F9] dark:bg-[#162738] border border-[#D8E2EA] dark:border-[#25394D] p-3.5 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-[#526779] dark:text-[#9FB1C1]">
-                    نام بیمار:
-                  </span>
-                  <span className="text-xs font-bold text-[#14283B] dark:text-[#F1F5F9]">
-                    {smartWorkflowPopup.patientName}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-[#526779] dark:text-[#9FB1C1]">
-                    پزشک معالج:
-                  </span>
-                  <span className="text-xs font-bold text-[#087C76] dark:text-[#2DD4BF]">
-                    {smartWorkflowPopup.doctorName}
-                  </span>
-                </div>
-                <div className="pt-1.5 border-t border-[#D8E2EA] dark:border-[#25394D] flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-[#14283B] dark:text-[#F1F5F9]">
-                    {smartWorkflowPopup.detailLine}
-                  </span>
-                  {smartWorkflowPopup.amountLine && (
-                    <span className="text-xs font-bold text-[#176B52] bg-[#DFF5EA] px-2 py-0.5 rounded-lg border border-[#B7E4CE]">
-                      {smartWorkflowPopup.amountLine}
-                    </span>
-                  )}
-                </div>
-                {smartWorkflowPopup.suggestedNextStep && (
-                  <div className="rounded-[10px] bg-[#E2F5F3] border border-[#B8E5E1] px-2.5 py-1.5 text-[11px] font-bold text-[#065A56] leading-relaxed">
-                    {smartWorkflowPopup.suggestedNextStep}
-                  </div>
-                )}
-                {smartWorkflowPopup.doctorSharePreview && (
-                  <div className="rounded-[10px] bg-[#FFFBEB] border border-[#FDE0A6] px-2.5 py-1.5 text-[10px] font-bold text-[#92510C] leading-relaxed">
-                    {smartWorkflowPopup.doctorSharePreview}
-                  </div>
-                )}
-                <div className="flex items-center justify-between text-[10px] text-[#526779] pt-1">
-                  <span>ثبت توسط: {smartWorkflowPopup.actorName}</span>
-                  <span>ساعت {smartWorkflowPopup.timestamp}</span>
-                </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#526779] dark:text-[#9FB1C1]">
+                  پزشک معالج:
+                </span>
+                <span className="text-xs font-bold text-[#087C76] dark:text-[#2DD4BF]">
+                  {smartWorkflowPopup.doctorName}
+                </span>
               </div>
-
-              {smartWorkflowPopup.type === 'appointment_booked' ? (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    data-testid="smart_popup_open_treatment_btn"
-                    onClick={() => {
-                      setSmartWorkflowPopup(null);
-                      navigate('treatments', { recordId: smartWorkflowPopup.patientId });
-                    }}
-                    className="w-full min-h-[44px] py-2.5 px-3.5 rounded-[12px] bg-[#087C76] text-white text-xs font-bold flex items-center justify-center gap-2"
-                  >
-                    <CheckCircle2 size={15} />
-                    ورود به چارت درمان (ویژه پزشک و مدیر)
-                  </button>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSmartWorkflowPopup(null);
-                        navigate('appointments');
-                      }}
-                      className="min-h-[44px] py-2 px-3 rounded-[12px] bg-[#EEF3F7] text-[#14283B] text-xs font-bold"
-                    >
-                      مشاهده لیست نوبت‌ها
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSmartWorkflowPopup(null);
-                        navigate('patients', { recordId: smartWorkflowPopup.patientId });
-                      }}
-                      className="min-h-[44px] py-2 px-3 rounded-[12px] bg-[#EEF3F7] text-[#14283B] text-xs font-bold"
-                    >
-                      پرونده کامل بیمار
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    data-testid="smart_popup_open_finance_btn"
-                    onClick={() => {
-                      setSmartWorkflowPopup(null);
-                      navigate('finance');
-                    }}
-                    className="w-full min-h-[44px] py-2.5 px-3.5 rounded-[12px] bg-[#176B52] text-white text-xs font-bold flex items-center justify-center gap-2"
-                  >
-                    <CheckCircle2 size={15} />
-                    ثبت دریافتی، تقسیط یا چک ضمانت
-                  </button>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      data-testid="smart_popup_open_next_appt_btn"
-                      onClick={() => {
-                        setSmartWorkflowPopup(null);
-                        navigate('appointments');
-                      }}
-                      className="min-h-[44px] py-2 px-3 rounded-[12px] bg-[#E2F5F3] text-[#065A56] border border-[#B8E5E1] text-xs font-bold"
-                    >
-                      تعیین نوبت جلسه بعد
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="smart_popup_open_lab_btn"
-                      onClick={() => {
-                        setSmartWorkflowPopup(null);
-                        navigate('lab');
-                      }}
-                      className="min-h-[44px] py-2 px-3 rounded-[12px] bg-[#FFFBEB] text-[#92510C] border border-[#FDE0A6] text-xs font-bold"
-                    >
-                      سفارش لابراتوار
-                    </button>
-                  </div>
+              <div className="pt-1.5 border-t border-[#D8E2EA] dark:border-[#25394D] flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#14283B] dark:text-[#F1F5F9]">
+                  {smartWorkflowPopup.detailLine}
+                </span>
+                {smartWorkflowPopup.amountLine && (
+                  <span className="text-xs font-bold text-[#176B52] dark:text-[#34D399] bg-[#DFF5EA] dark:bg-[#0D2B22] px-2 py-0.5 rounded-lg border border-[#B7E4CE] dark:border-[#1E5641]">
+                    {smartWorkflowPopup.amountLine}
+                  </span>
+                )}
+              </div>
+              {smartWorkflowPopup.suggestedNextStep && (
+                <div className="rounded-[10px] bg-[#E2F5F3] dark:bg-[#0E2A2B] border border-[#B8E5E1] dark:border-[#1D4E4F] px-2.5 py-1.5 text-xs font-bold text-[#065A56] dark:text-[#5EEAD4] leading-relaxed">
+                  {smartWorkflowPopup.suggestedNextStep}
                 </div>
               )}
+              {smartWorkflowPopup.doctorSharePreview && (
+                <div className="rounded-[10px] bg-[#FFFBEB] dark:bg-[#2B2110] border border-[#FDE0A6] dark:border-[#6B4A12] px-2.5 py-1.5 text-xs font-bold text-[#92510C] dark:text-[#FCD34D] leading-relaxed">
+                  {smartWorkflowPopup.doctorSharePreview}
+                </div>
+              )}
+              <div className="flex items-center justify-between text-xs text-[#526779] dark:text-[#9FB1C1] pt-1">
+                <span>ثبت توسط: {smartWorkflowPopup.actorName}</span>
+                <span>ساعت {smartWorkflowPopup.timestamp}</span>
+              </div>
             </div>
+
+            {smartWorkflowPopup.type === 'appointment_booked' ? (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  data-testid="smart_popup_open_treatment_btn"
+                  onClick={() => {
+                    setSmartWorkflowPopup(null);
+                    navigate('treatments', { recordId: smartWorkflowPopup.patientId });
+                  }}
+                  className="w-full min-h-[48px] py-2.5 px-3.5 rounded-[var(--radius-btn,12px)] bg-[#087C76] hover:bg-[#065A56] text-white text-xs font-bold flex items-center justify-center gap-2"
+                >
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  ورود به چارت درمان (ویژه پزشک و مدیر)
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSmartWorkflowPopup(null);
+                      navigate('appointments');
+                    }}
+                    className="min-h-[48px] py-2 px-3 rounded-[var(--radius-btn,12px)] bg-[#EEF3F7] dark:bg-[#162738] text-[#14283B] dark:text-[#F1F5F9] text-xs font-bold"
+                  >
+                    مشاهده لیست نوبت‌ها
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSmartWorkflowPopup(null);
+                      navigate('patients', { recordId: smartWorkflowPopup.patientId });
+                    }}
+                    className="min-h-[48px] py-2 px-3 rounded-[var(--radius-btn,12px)] bg-[#EEF3F7] dark:bg-[#162738] text-[#14283B] dark:text-[#F1F5F9] text-xs font-bold"
+                  >
+                    پرونده کامل بیمار
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  data-testid="smart_popup_open_finance_btn"
+                  onClick={() => {
+                    setSmartWorkflowPopup(null);
+                    navigate('finance');
+                  }}
+                  className="w-full min-h-[48px] py-2.5 px-3.5 rounded-[var(--radius-btn,12px)] bg-[#176B52] hover:bg-[#0F4B39] text-white text-xs font-bold flex items-center justify-center gap-2"
+                >
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                  ثبت دریافتی، تقسیط یا چک ضمانت
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="smart_popup_open_next_appt_btn"
+                    onClick={() => {
+                      setSmartWorkflowPopup(null);
+                      navigate('appointments');
+                    }}
+                    className="min-h-[48px] py-2 px-3 rounded-[var(--radius-btn,12px)] bg-[#E2F5F3] dark:bg-[#0E2A2B] text-[#065A56] dark:text-[#5EEAD4] border border-[#B8E5E1] dark:border-[#1D4E4F] text-xs font-bold"
+                  >
+                    تعیین نوبت جلسه بعد
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="smart_popup_open_lab_btn"
+                    onClick={() => {
+                      setSmartWorkflowPopup(null);
+                      navigate('lab');
+                    }}
+                    className="min-h-[48px] py-2 px-3 rounded-[var(--radius-btn,12px)] bg-[#FFFBEB] dark:bg-[#2B2110] text-[#92510C] dark:text-[#FCD34D] border border-[#FDE0A6] dark:border-[#6B4A12] text-xs font-bold"
+                  >
+                    سفارش لابراتوار
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
 
       <QBankFoldersOverlay />
     </>

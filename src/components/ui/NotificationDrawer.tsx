@@ -1,4 +1,5 @@
 import { useState, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BellRing,
   X,
@@ -15,7 +16,8 @@ import {
 import { playTactileFeedback } from '@/lib/hapticsAudio';
 import { toJalaliStr } from '@/lib/jalali';
 import { MascotTooth, type MascotMood } from '@/components/ui/MascotTooth';
-import { useFocusTrap } from '@/platform/focusEngine';
+import { useFocusTrap, useRovingTabIndex } from '@/platform/focusEngine';
+import { useOverlayLayer } from '@/platform/overlayStack';
 import type { SectionId } from '@/lib/sections';
 import type { GlobalReminderPopupItem } from '@/components/ui/IOSReminderPopup';
 import type { Message } from '@/lib/supabase';
@@ -124,6 +126,17 @@ function SwipeableAlertRow({
 
       {/* Foreground Crisp White Notification Card */}
       <div
+        role="button"
+        tabIndex={0}
+        aria-label={`${alert.title} — ${alert.patientName || ''}`}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            playTactileFeedback('tap');
+            onNavigate(alert.targetSection);
+          }
+        }}
         onPointerDown={(e) => {
           if ((e.target as HTMLElement)?.closest('button')) return;
           gestureRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
@@ -197,7 +210,7 @@ function SwipeableAlertRow({
           <p className="text-[10.5px] font-medium text-slate-600 dark:text-slate-300 line-clamp-1 flex-1">
             {alert.subtitle}
           </p>
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               aria-label="تعویق ۱۵ دقیقه"
@@ -206,9 +219,9 @@ function SwipeableAlertRow({
                 playTactileFeedback('soft');
                 onSnooze(alert.id, 15);
               }}
-              className="w-7 h-7 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-slate-700 dark:text-slate-200 hover:text-amber-800 dark:hover:text-amber-300 flex items-center justify-center transition-colors"
+              className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-slate-700 dark:text-slate-200 hover:text-amber-800 dark:hover:text-amber-300 flex items-center justify-center transition-colors"
             >
-              <Clock size={12} />
+              <Clock size={15} />
             </button>
             <button
               type="button"
@@ -218,9 +231,9 @@ function SwipeableAlertRow({
                 playTactileFeedback('success');
                 onAcknowledge(alert.id);
               }}
-              className="w-7 h-7 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white border border-emerald-200 dark:border-emerald-800 flex items-center justify-center transition-colors"
+              className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white border border-emerald-200 dark:border-emerald-800 flex items-center justify-center transition-colors"
             >
-              <CheckCircle2 size={13} />
+              <CheckCircle2 size={16} />
             </button>
           </div>
         </div>
@@ -266,8 +279,21 @@ export function NotificationDrawer({
   const drawerSwipeRef = useRef<{ id: number | null; x: number; y: number }>({ id: null, x: 0, y: 0 });
   const deckSwipeRef = useRef<{ id: number | null; x: number; moved: boolean }>({ id: null, x: 0, moved: false });
   const drawerPanelRef = useRef<HTMLElement>(null);
+  const tabRoving = useRovingTabIndex(4, 0);
 
-  useFocusTrap(drawerPanelRef, open, { onEscape: onClose });
+  const { layerId, zIndex, requestClose, handleBackdropClick } = useOverlayLayer({
+    open,
+    kind: 'drawer',
+    onClose,
+    closeOnEscape: true,
+    closeOnBackdrop: true,
+    closeOnSystemBack: true,
+    lockBodyScroll: true,
+    blockEdgeBack: true,
+    containerRef: drawerPanelRef,
+  });
+
+  useFocusTrap(drawerPanelRef, open, { layerId });
 
   const filteredAlerts = useMemo(() => {
     if (drawerTab === 'finance') {
@@ -291,7 +317,7 @@ export function NotificationDrawer({
     [filteredAlerts]
   );
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const safeSlide = spotlightQueue.length > 0 ? slideIdx % spotlightQueue.length : 0;
   const activeSlide = spotlightQueue[safeSlide];
@@ -299,24 +325,27 @@ export function NotificationDrawer({
   const drawerMascotMood: MascotMood =
     urgentGroup.length > 0 ? 'sad' : notifCount > 0 ? 'pro' : 'celebrate';
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex justify-start"
+      className="fixed inset-0 flex justify-start"
+      style={{ zIndex }}
       onClick={() => {
-        playTactileFeedback('soft');
-        onClose();
+        if (handleBackdropClick()) {
+          playTactileFeedback('soft');
+        }
       }}
       data-testid="slide_over_notification_drawer"
+      data-overlay-layer-id={layerId}
       dir="rtl"
     >
-      <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md animate-fade-in" />
+      <div className="absolute inset-0 bg-[var(--md-backdrop)] backdrop-blur-md animate-fade-in" />
 
       <aside
         ref={drawerPanelRef}
         role="dialog"
         aria-modal="true"
         aria-label="مرکز اعلان‌ها و یادآوری‌ها"
-        className="relative w-full max-w-sm h-full bg-[#F4F7F9] dark:bg-[#0A141E] text-[#14283B] dark:text-[#F1F5F9] border-l border-[#D8E2EA] dark:border-[#25394D] rounded-l-[30px] flex flex-col drawer-slide-in-right safe-top safe-bottom overflow-hidden"
+        className="relative w-full max-w-sm h-full bg-[#F4F7F9] dark:bg-[var(--md-bg)] text-[var(--md-ink)] border-l border-[var(--md-border)] rounded-l-[30px] flex flex-col drawer-slide-in-right safe-top safe-bottom overflow-hidden"
         onClick={e => e.stopPropagation()}
         onPointerDown={(e) => {
           if ((e.target as HTMLElement)?.closest('button, a, [data-no-drawer-drag="true"]')) return;
@@ -340,8 +369,9 @@ export function NotificationDrawer({
           setDrawerDragging(false);
           setDrawerDragX(0);
           if (dx > 68) {
-            playTactileFeedback('soft');
-            onClose();
+            if (requestClose('swipe')) {
+              playTactileFeedback('soft');
+            }
           }
         }}
         onPointerCancel={() => {
@@ -385,27 +415,28 @@ export function NotificationDrawer({
             <button
               type="button"
               onClick={() => {
-                playTactileFeedback('soft');
-                onClose();
+                if (requestClose('close_button')) {
+                  playTactileFeedback('soft');
+                }
               }}
-              aria-label="بستن"
-              className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0 transition-colors"
+              aria-label="بستن مرکز اعلان‌ها"
+              className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0 transition-colors"
             >
-              <X size={16} />
+              <X size={18} />
             </button>
           </div>
 
           {/* Slim Compact OS Notification + Popup Bar */}
           <div className="flex items-center gap-1.5">
             <div
-              className={`flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border text-[10px] font-extrabold ${
+              className={`flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 min-h-[var(--md-touch-min)] rounded-xl border text-xs font-extrabold ${
                 deviceNotifOn
                   ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
                   : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
               }`}
             >
               <span className="flex items-center gap-1 truncate">
-                <Smartphone size={13} className={deviceNotifOn ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'} />
+                <Smartphone size={14} className={deviceNotifOn ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'} aria-hidden="true" />
                 {deviceNotifPerm === 'denied'
                   ? 'اعلان مرورگر مسدود است'
                   : deviceNotifOn
@@ -418,14 +449,14 @@ export function NotificationDrawer({
                     type="button"
                     data-testid="test_real_device_notif_btn"
                     onClick={onTestDeviceNotif}
-                    className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white font-black"
+                    className="min-h-[var(--md-touch-min)] px-3 py-1 rounded-lg bg-[#176B52] text-white text-xs font-black"
                   >
                     تست
                   </button>
                   <button
                     type="button"
                     onClick={() => onToggleDeviceNotif(false)}
-                    className="px-1.5 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                    className="min-h-[var(--md-touch-min)] px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs"
                   >
                     خاموش
                   </button>
@@ -435,7 +466,7 @@ export function NotificationDrawer({
                   type="button"
                   data-testid="enable_real_device_notif_btn"
                   onClick={onRequestDeviceNotif}
-                  className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white font-black shrink-0"
+                  className="min-h-[var(--md-touch-min)] px-3 py-1 rounded-lg bg-[#176B52] text-white text-xs font-black shrink-0"
                 >
                   روشن کردن
                 </button>
@@ -447,9 +478,9 @@ export function NotificationDrawer({
               data-testid="trigger_ios_reminder_popup_btn"
               onClick={onOpenIOSPopup}
               title="نمایش پنجره یادآور روی صفحه"
-              className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black flex items-center gap-1 shrink-0 shadow-sm"
+              className="min-h-[var(--md-touch-min)] px-3 py-1.5 rounded-xl bg-[#087C76] hover:bg-[#065A56] text-white text-xs font-black flex items-center gap-1 shrink-0 shadow-sm"
             >
-              <Sparkles size={12} />
+              <Sparkles size={13} aria-hidden="true" />
               <span>پاپ‌آپ</span>
             </button>
 
@@ -457,10 +488,11 @@ export function NotificationDrawer({
               type="button"
               data-testid="reset_acknowledged_reminders_btn"
               onClick={onResetQueue}
+              aria-label="بازگردانی همه یادآوری‌ها"
               title="بازگردانی همه یادآوری‌ها"
-              className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0"
+              className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0"
             >
-              <RefreshCw size={13} />
+              <RefreshCw size={15} />
             </button>
           </div>
         </div>
@@ -479,7 +511,19 @@ export function NotificationDrawer({
               )}
 
               <div
+                role="button"
+                tabIndex={0}
+                aria-label={`${activeSlide.title} — ${activeSlide.subtitle}`}
                 data-testid="drawer_notification_slide_carousel"
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    playTactileFeedback('tap');
+                    requestClose('navigation');
+                    onNavigate(activeSlide.targetSection);
+                  }
+                }}
                 onPointerDown={(e) => {
                   if ((e.target as HTMLElement)?.closest('button')) return;
                   deckSwipeRef.current = { id: e.pointerId, x: e.clientX, moved: false };
@@ -508,8 +552,8 @@ export function NotificationDrawer({
                     );
                   } else if (!st.moved) {
                     playTactileFeedback('tap');
+                    requestClose('navigation');
                     onNavigate(activeSlide.targetSection);
-                    onClose();
                   }
                 }}
                 onPointerCancel={() => {
@@ -532,13 +576,13 @@ export function NotificationDrawer({
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`w-6 h-6 rounded-xl flex items-center justify-center text-white ${
+                      className={`w-7 h-7 rounded-xl flex items-center justify-center text-white ${
                         activeSlide.urgency === 'critical' ? 'bg-rose-600' : 'bg-amber-600'
                       }`}
                     >
-                      {activeSlide.urgency === 'critical' ? <ShieldAlert size={13} /> : <BellRing size={13} />}
+                      {activeSlide.urgency === 'critical' ? <ShieldAlert size={14} /> : <BellRing size={14} />}
                     </span>
-                    <span className="text-[10px] font-black text-slate-800 dark:text-slate-200">
+                    <span className="text-xs font-black text-slate-800 dark:text-slate-200">
                       {(safeSlide + 1).toLocaleString('fa-IR')} از {spotlightQueue.length.toLocaleString('fa-IR')}
                     </span>
                   </div>
@@ -552,9 +596,9 @@ export function NotificationDrawer({
                           playTactileFeedback('soft');
                           setSlideIdx(prev => (prev > 0 ? prev - 1 : spotlightQueue.length - 1));
                         }}
-                        className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200"
+                        className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200"
                       >
-                        <ChevronRight size={13} />
+                        <ChevronRight size={15} />
                       </button>
                       <button
                         type="button"
@@ -563,16 +607,16 @@ export function NotificationDrawer({
                           playTactileFeedback('soft');
                           setSlideIdx(prev => (prev + 1) % spotlightQueue.length);
                         }}
-                        className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200"
+                        className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200"
                       >
-                        <ChevronLeft size={13} />
+                        <ChevronLeft size={15} />
                       </button>
                     </div>
                   )}
                 </div>
 
                 <p className="text-xs font-black text-slate-900 dark:text-slate-100 leading-snug">{activeSlide.title}</p>
-                <p className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5 line-clamp-2">{activeSlide.subtitle}</p>
+                <p className="text-xs font-semibold text-[#526779] dark:text-[#9FB1C1] mt-0.5 line-clamp-2">{activeSlide.subtitle}</p>
 
                 <div className="flex items-center justify-between gap-2 mt-2.5">
                   <div className="flex items-center gap-1.5">
@@ -582,7 +626,7 @@ export function NotificationDrawer({
                         playTactileFeedback('success');
                         onAcknowledge(activeSlide.id);
                       }}
-                      className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black shadow-sm"
+                      className="min-h-[var(--md-touch-min)] px-3 py-1.5 rounded-xl bg-[#176B52] hover:bg-[#0F4B39] text-white text-xs font-black shadow-sm"
                     >
                       انجام شد
                     </button>
@@ -592,14 +636,14 @@ export function NotificationDrawer({
                         playTactileFeedback('soft');
                         onSnooze(activeSlide.id, 15);
                       }}
-                      className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-slate-800 dark:text-slate-200 text-[10px] font-extrabold"
+                      className="min-h-[var(--md-touch-min)] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-slate-800 dark:text-slate-200 text-xs font-extrabold"
                     >
                       ۱۵ دقیقه بعد
                     </button>
                   </div>
 
                   {spotlightQueue.length > 1 && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5">
                       {Array.from({ length: dotsCount }).map((_, idx) => {
                         const act = safeSlide % dotsCount === idx;
                         return (
@@ -607,16 +651,22 @@ export function NotificationDrawer({
                             key={idx}
                             type="button"
                             aria-label={`اسلاید ${(idx + 1).toLocaleString('fa-IR')}`}
+                            aria-current={act ? 'true' : undefined}
                             onClick={() => {
                               playTactileFeedback('soft');
                               setSlideIdx(idx);
                             }}
-                            className="h-1.5 rounded-full transition-all duration-200"
-                            style={{
-                              width: act ? '16px' : '5px',
-                              background: act ? '#E11D48' : '#CBD5E1',
-                            }}
-                          />
+                            className="min-w-[24px] min-h-[24px] flex items-center justify-center rounded-full"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 rounded-full transition-all duration-200 block"
+                              style={{
+                                width: act ? '16px' : '6px',
+                                background: act ? '#AD293C' : '#94A3B8',
+                              }}
+                            />
+                          </button>
                         );
                       })}
                     </div>
@@ -626,8 +676,13 @@ export function NotificationDrawer({
             </div>
           )}
 
-          {/* Segmented Category Pill Filter */}
-          <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80 overflow-x-auto no-scrollbar">
+          {/* Segmented Category Pill Filter — WAI-ARIA Tablist with RTL Roving Focus */}
+          <div
+            role="tablist"
+            aria-label="فیلتر دسته‌بندی اعلان‌ها"
+            onKeyDown={(e) => tabRoving.onContainerKeyDown(e, '[role="tab"]')}
+            className="flex items-center gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80 overflow-x-auto no-scrollbar"
+          >
             {[
               { id: 'all' as const, label: 'همه', count: alerts.length },
               {
@@ -645,18 +700,22 @@ export function NotificationDrawer({
                 label: 'نوبت و انبار',
                 count: alerts.filter(a => a.domain === 'appointment' || a.domain === 'inventory').length,
               },
-            ].map(tab => (
+            ].map((tab, idx) => (
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={drawerTab === tab.id}
+                tabIndex={tabRoving.getTabIndex(idx)}
                 onClick={() => {
                   playTactileFeedback('tap');
+                  tabRoving.setActiveIndex(idx);
                   setDrawerTab(tab.id);
                 }}
-                className={`flex-1 px-2 py-1.5 rounded-xl text-[10.5px] font-extrabold whitespace-nowrap transition-all ${
+                className={`flex-1 min-h-[var(--md-touch-min)] px-2.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all ${
                   drawerTab === tab.id
                     ? 'bg-white dark:bg-[#11202E] text-slate-900 dark:text-slate-100 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    : 'text-[#526779] dark:text-[#9FB1C1] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label} ({tab.count.toLocaleString('fa-IR')})
@@ -683,8 +742,8 @@ export function NotificationDrawer({
                       key={alert.id}
                       alert={alert}
                       onNavigate={(sec) => {
+                        requestClose('navigation');
                         onNavigate(sec);
-                        onClose();
                       }}
                       onAcknowledge={onAcknowledge}
                       onSnooze={onSnooze}
@@ -703,8 +762,8 @@ export function NotificationDrawer({
                       key={alert.id}
                       alert={alert}
                       onNavigate={(sec) => {
+                        requestClose('navigation');
                         onNavigate(sec);
-                        onClose();
                       }}
                       onAcknowledge={onAcknowledge}
                       onSnooze={onSnooze}
@@ -718,8 +777,8 @@ export function NotificationDrawer({
                   key={m.id}
                   type="button"
                   onClick={() => {
+                    requestClose('navigation');
                     onNavigate('messages');
-                    onClose();
                   }}
                   className="w-full text-right rounded-[20px] bg-white dark:bg-[#11202E] hover:bg-sky-50 dark:hover:bg-[#162738] border border-sky-200 dark:border-sky-800/70 p-3 shadow-sm transition-all"
                   style={{ borderRightWidth: '4px', borderRightColor: '#0284C7' }}
@@ -742,10 +801,10 @@ export function NotificationDrawer({
           <button
             type="button"
             onClick={() => {
+              requestClose('navigation');
               onNavigate('reminders');
-              onClose();
             }}
-            className="w-full py-2.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
+            className="w-full min-h-[var(--md-touch-min)] py-2.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
           >
             <BellRing size={15} />
             <span>مدیریت کامل یادآوری‌ها ({totalAlertsCount.toLocaleString('fa-IR')})</span>
@@ -753,6 +812,7 @@ export function NotificationDrawer({
           </button>
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

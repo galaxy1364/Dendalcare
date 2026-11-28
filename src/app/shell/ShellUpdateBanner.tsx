@@ -1,5 +1,8 @@
+import { useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Sparkles } from 'lucide-react';
 import type { AtomicUpdateProgress, UpdateSnapshot } from '@/lib/updateManager';
+import { useOverlayLayer } from '@/platform/overlayStack';
 
 export interface ShellUpdateBannerProps {
   updateSnapshot: UpdateSnapshot;
@@ -19,8 +22,9 @@ export interface ShellUpdateBannerProps {
 }
 
 /**
- * GE-0005 Signed Atomic OTA Banner & Critical Update Activation Dialog:
- * Renders non-overlapping update prompts and safe-point activation controls.
+ * GE-0026 Signed Atomic OTA Banner & Critical Update Activation Dialog:
+ * - Critical update alertdialog wired to Single Overlay Controller (clinicalCritical=true, tokenized zIndex, inert isolation)
+ * - Strict 48 CSS px touch targets across all action controls
  */
 export function ShellUpdateBanner({
   updateSnapshot,
@@ -32,6 +36,10 @@ export function ShellUpdateBanner({
   deferUpdate,
   openNativeUpdateStore,
 }: ShellUpdateBannerProps) {
+  const criticalDialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descId = useId();
+
   const showUpdateBanner =
     updateAvailable &&
     !(
@@ -40,16 +48,35 @@ export function ShellUpdateBanner({
       updateSnapshot.candidate.manifest.urgency !== 'critical'
     );
 
+  const showCriticalModal =
+    updateSnapshot.candidate?.manifest.urgency === 'critical' &&
+    updateSnapshot.state === 'READY_TO_ACTIVATE';
+
+  const { layerId, zIndex } = useOverlayLayer({
+    open: showCriticalModal,
+    kind: 'alertdialog',
+    onClose: () => {
+      // Critical security update dialog requires explicit activation; never dismissed via Escape/backdrop
+    },
+    closeOnEscape: false,
+    closeOnBackdrop: false,
+    closeOnSystemBack: false,
+    lockBodyScroll: true,
+    blockEdgeBack: true,
+    clinicalCritical: true,
+    containerRef: criticalDialogRef,
+  });
+
   return (
     <>
       {showUpdateBanner && (
         <div
           data-testid="top_atomic_update_banner"
-          className="p-2.5 rounded-[16px] bg-[#EFF6FF] dark:bg-[#102338] text-[#14283B] dark:text-[#F1F5F9] border border-[#BFDBFE] dark:border-[#1E3A5F] animate-fade-in"
+          className="p-2.5 rounded-[var(--radius-card)] bg-[#EFF6FF] dark:bg-[#102338] text-[var(--md-ink)] border border-[#BFDBFE] dark:border-[#1E3A5F] animate-fade-in"
         >
           <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
             <div className="flex items-start gap-2 text-xs font-bold min-w-0 flex-1">
-              <Sparkles size={16} className="text-[#0369A1] dark:text-[#38BDF8] shrink-0 mt-0.5" />
+              <Sparkles size={16} className="text-[#0369A1] dark:text-[#38BDF8] shrink-0 mt-0.5" aria-hidden="true" />
               <div className="min-w-0">
                 <span className="block leading-snug">
                   {updateSnapshot.state === 'NATIVE_STORE_REQUIRED'
@@ -61,7 +88,7 @@ export function ShellUpdateBanner({
                     : `انتشار جدید v${otaUpdateInfo?.version} (#${otaUpdateInfo?.build}) در دسترس است`}
                 </span>
                 {otaUpdateInfo?.releaseNotes && (
-                  <span className="block text-[10px] font-medium text-[#526779] dark:text-[#9FB1C1] leading-snug mt-0.5">
+                  <span className="block text-xs font-medium text-[var(--md-ink-secondary)] leading-snug mt-0.5">
                     {otaUpdateInfo.releaseNotes}
                   </span>
                 )}
@@ -73,7 +100,7 @@ export function ShellUpdateBanner({
                   type="button"
                   onClick={() => deferUpdate(30)}
                   data-testid="top_update_defer_btn"
-                  className="min-h-[36px] px-2.5 py-1 rounded-[10px] bg-white dark:bg-[#162738] border border-[#BFDBFE] dark:border-[#25394D] text-[#14283B] dark:text-[#F1F5F9] font-bold text-[11px]"
+                  className="min-h-[var(--md-touch-min)] min-w-[var(--md-touch-min)] px-3 py-1.5 rounded-[var(--radius-btn)] bg-[var(--md-surface)] border border-[var(--md-border)] text-[var(--md-ink)] font-bold text-xs"
                 >
                   بعداً
                 </button>
@@ -83,7 +110,7 @@ export function ShellUpdateBanner({
                   type="button"
                   onClick={openNativeUpdateStore}
                   data-testid="top_atomic_update_install_btn"
-                  className="min-h-[36px] px-3 py-1 rounded-[10px] bg-[#0369A1] text-white font-bold text-xs"
+                  className="min-h-[var(--md-touch-min)] px-3.5 py-1.5 rounded-[var(--radius-btn)] bg-[#0369A1] text-white font-bold text-xs"
                 >
                   فروشگاه رسمی
                 </button>
@@ -93,7 +120,7 @@ export function ShellUpdateBanner({
                   onClick={() => void applyUpdate(false)}
                   disabled={installingUpdate}
                   data-testid="top_atomic_update_install_btn"
-                  className="min-h-[36px] px-3 py-1 rounded-[10px] bg-[#0369A1] text-white font-bold text-xs disabled:opacity-70"
+                  className="min-h-[var(--md-touch-min)] px-3.5 py-1.5 rounded-[var(--radius-btn)] bg-[#0369A1] text-white font-bold text-xs disabled:opacity-70"
                 >
                   {installingUpdate
                     ? atomicProgress?.determinate && atomicProgress.percent !== null
@@ -109,32 +136,42 @@ export function ShellUpdateBanner({
         </div>
       )}
 
-      {updateSnapshot.candidate?.manifest.urgency === 'critical' &&
-        updateSnapshot.state === 'READY_TO_ACTIVATE' && (
+      {showCriticalModal &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            role="dialog"
-            aria-modal="true"
             data-testid="critical_update_modal"
-            className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+            data-overlay-layer-id={layerId}
+            dir="rtl"
+            style={{ zIndex }}
+            className="fixed inset-0 bg-[var(--md-backdrop)] backdrop-blur-xs flex items-center justify-center p-4"
           >
-            <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] p-5 space-y-3 shadow-xl">
-              <h2 className="text-sm font-black text-[#14283B] dark:text-[#F1F5F9]">
+            <div
+              ref={criticalDialogRef}
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              aria-describedby={descId}
+              className="w-full max-w-sm rounded-[var(--radius-card)] bg-[var(--md-surface)] border border-[var(--md-border)] p-5 space-y-3 shadow-xl"
+            >
+              <h2 id={titleId} className="text-sm font-black text-[var(--md-ink)]">
                 به‌روزرسانی امنیتی ضروری آماده فعال‌سازی است
               </h2>
-              <p className="text-xs text-[#526779] dark:text-[#9FB1C1] leading-relaxed">
-                نسخه v{updateSnapshot.candidate.manifest.semver} ({updateSnapshot.candidate.manifest.releaseId}) دریافت و با SHA-256 تأیید شده است. تمامی پرونده‌ها، فرم‌های پیش‌نویس و صف آفلاین محفوظ می‌مانند.
+              <p id={descId} className="text-xs text-[var(--md-ink-secondary)] leading-relaxed">
+                نسخه v{updateSnapshot.candidate?.manifest.semver} ({updateSnapshot.candidate?.manifest.releaseId}) دریافت و با SHA-256 تأیید شده است. تمامی پرونده‌ها، فرم‌های پیش‌نویس و صف آفلاین محفوظ می‌مانند.
               </p>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => void applyUpdate(false)}
-                  className="flex-1 min-h-[42px] rounded-xl bg-[#087C76] text-white text-xs font-extrabold"
+                  className="flex-1 min-h-[var(--md-touch-min)] rounded-[var(--radius-btn)] bg-[var(--md-primary)] hover:bg-[var(--md-primary-hover)] text-white text-xs font-extrabold"
                 >
                   ذخیره و فعال‌سازی اکنون
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
     </>
   );

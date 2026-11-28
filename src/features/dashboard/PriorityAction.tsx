@@ -27,34 +27,37 @@ export function PriorityAction({ action, revenue, onNavigate }: PriorityActionPr
           recordId: action.recordId,
         });
       }}
-      className="w-full min-h-[56px] rounded-[20px] px-3.5 py-2.5 border shadow-sm flex items-center justify-between gap-2.5 text-right active:scale-[0.99] transition-transform"
+      className="priority-action-card w-full min-h-[56px] rounded-[20px] px-3.5 py-2.5 border shadow-sm flex flex-wrap items-center justify-between gap-2.5 text-right active:scale-[0.99] transition-transform"
       style={{
-        background: action.bg,
-        borderColor: action.border,
+        ['--pa-light-bg' as string]: action.bg,
+        ['--pa-light-border' as string]: action.border,
       }}
     >
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex items-center gap-2.5 min-w-[min(100%,13rem)] flex-1">
         <div
-          className="w-10 h-10 rounded-[14px] flex items-center justify-center text-white shrink-0 shadow-sm"
+          aria-hidden="true"
+          className="w-[40px] h-[40px] rounded-[14px] flex items-center justify-center text-white shrink-0 shadow-sm"
           style={{ background: action.color }}
         >
           {action.urgent ? <AlertTriangle size={18} /> : <CalendarDays size={18} />}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold text-[#14283B] truncate">{action.title}</p>
-          <p className="text-[11px] font-medium text-[#526779] truncate mt-0.5">
+          <p className="text-xs font-bold text-[#14283B] dark:text-[#F1F5F9] leading-snug">
+            {action.title}
+          </p>
+          <p className="text-[12px] font-medium text-[#476075] dark:text-[#CBD5E1] leading-snug mt-0.5">
             {action.subtitle}
           </p>
           {hasRealDailyTarget && (
             <div className="flex items-center gap-1.5 mt-1">
-              <Target size={11} className="text-[#087C76] shrink-0" />
-              <div className="flex-1 h-1.5 rounded-full bg-white/80 border border-[#D8E2EA] overflow-hidden max-w-[140px]">
+              <Target size={11} className="text-[#065A56] dark:text-[#2DD4BF] shrink-0" aria-hidden="true" />
+              <div className="flex-1 h-1.5 rounded-full bg-white/80 dark:bg-[#0F2030] border border-[#D8E2EA] dark:border-[#253E54] overflow-hidden max-w-[140px]">
                 <div
-                  className="h-full rounded-full bg-[#087C76]"
+                  className="h-full rounded-full bg-[#087C76] dark:bg-[#2DD4BF]"
                   style={{ width: `${revenue.dailyGoalProgressPct}%` }}
                 />
               </div>
-              <span className="text-[10px] font-bold text-[#14283B] tabular-nums">
+              <span className="text-[11px] font-bold text-[#14283B] dark:text-[#E2E8F0] tabular-nums">
                 هدف روز: ٪{fmt(revenue.dailyGoalProgressPct!)}
               </span>
             </div>
@@ -62,12 +65,9 @@ export function PriorityAction({ action, revenue, onNavigate }: PriorityActionPr
         </div>
       </div>
 
-      <span
-        className="min-h-[38px] px-3 py-1.5 rounded-[12px] bg-white text-[11px] font-bold shrink-0 border flex items-center gap-1 shadow-sm"
-        style={{ color: action.color, borderColor: action.border }}
-      >
+      <span className="min-h-[38px] px-3 py-1.5 rounded-[12px] bg-white dark:bg-[#11202E] text-[12px] font-bold shrink-0 border border-[#CBD5E1] dark:border-[#32516D] text-[#065A56] dark:text-[#5EEAD4] flex items-center gap-1 shadow-sm">
         <span>{action.cta}</span>
-        <ArrowUpLeft size={13} />
+        <ArrowUpLeft size={13} aria-hidden="true" />
       </span>
     </button>
   );

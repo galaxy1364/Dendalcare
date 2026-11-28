@@ -1,0 +1,23 @@
+# AUDIT LOG — MinaDental / Dendalcare (`v4.18.0` / GE-0034)
+
+> **Timestamp:** `2026-11-28T18:40:00Z`  
+> **Auditor / Engineer:** Google AI Studio Build Agent (`GE-0034`)  
+> **Git HEAD (Canonical Reference):** `ecd58331af5d6d5f0264169afa9f475172c1189e` (`feat/ge0019-adaptive-shell`, PR `#17`)  
+> **Release Candidate:** `v4.18.0` (`#309`, `buildId: v4.18.0-2cf227d18d`, `androidVersionCode: 309`)
+
+---
+
+## 1. GE-0034 Final Release Hardening Ledger
+
+| Audit ID | Severity | Component / File | GE-0034 Directive | GE-0034 Resolution & Verification Evidence | Status |
+|---|---|---|---|---|---|
+| **AUD-GE34-01** | **Release Blocker** | `src/services/security/clinicalDraftVault.ts`, `clinicalDraftScope.ts`, `authService.ts`, `FormEngine.tsx` | Fix simultaneous IndexedDB + LocalStorage failure, guarantee Fail-Closed across reopen, and add real multi-tab verification with zero revoked-session draft recovery. | Implemented multi-channel zero-PHI pending-purge fence (`localStorage` + `sessionStorage` + `document.cookie` `SameSite=Strict` + Web `CacheStorage`), IDB revoked key tombstone, cryptographic `opaqueSessionId` AAD binding (`PURGE_SENTINEL_STORAGE_FAILED` fail-closed even under total storage apocalypse), synchronous pre-await save fence (eliminating concurrent logout microtask race), and real cross-tab `BroadcastChannel` + `storage` revocation (`minadental-draft-vault-purged`). Verified by **`P0-GE0034 #20`** + real 3-tab Playwright **`ge0029-stabilization.spec.ts` Test #8** on Chromium (`PASS`) & WebKit (`PASS`). | **CLOSED (LOCAL VERIFIED — AWAITING INDEPENDENT AUDIT)** |
+| **AUD-GE34-02** | **Release Blocker** | `.github/workflows/{deploy,android-apk,release,ci}.yml`, `docs/architecture/CI-CD-BRANCH-PROTECTION-AND-RELEASE-APPROVAL.md` | Remove dependency security audit bypass (`\|\| true`), prohibit publishing Debug APK as Stable, and enforce release approval + branch protection. | Removed `\|\| true` from `npm audit` & Playwright install in `deploy.yml`; added fail-closed `npm audit` + `sync:version:check` to `ci.yml`; stripped all `allow_debug_preview`/`assembleDebug` fallback from `deploy.yml`; defaulted `android-apk.yml` to `stable` with `--prerelease` isolation for `debug-preview`; enforced `refs/heads/main` + `production-release`/`production`/`github-pages` approval environments. Verified by **`P0-GE0034 #21`** + `npm audit --omit=dev --audit-level=high` (`0 vulnerabilities`). GitHub repo settings UI/API documented for Owner (`NOT RUN` in sandbox). | **WORKFLOWS CLOSED; GITHUB REPO SETTINGS: OWNER ACTION (`NOT RUN`)** |
+| **AUD-GE34-03** | **Release Gate** | Playwright E2E (`chromium` & `webkit`) + Supabase Auth | Run full Chromium & WebKit regression (`--workers=1`) and verify real Supabase Auth in an isolated environment. | Full **Chromium `40/40 PASS`** (`40` traces) + full **WebKit `40/40 PASS`** (`40` traces + memory profile) = **`80/80 PASS`**. Read-only live GoTrue probe (`npzcweiphmyhtzxxnlov`, ZERO writes) **PASS** (`GoTrue v2.199.0`, ES256 JWKS, anon `401/42501`, forged JWT `403/bad_jwt`). Real PG15 `115/115` clean + `4/4` concurrency + `115/115` V12 upgrade **PASS**. Authenticated isolated Supabase Auth E2E explicitly reported **`NOT RUN`** (no Docker/GoTrue/isolated Auth project in sandbox). | **E2E 80/80 & READ-ONLY PROBE PASS; ISOLATED AUTH E2E: NOT RUN** |
+| **AUD-GE34-04** | **Release Blocker** | `app/build.gradle.kts`, `scripts/verify-apk-artifact.mjs` | Prepare signed Android Release APK with original signing identity (`my-upload-key.jks`, alias `upload`) and `versionCode > 308`. | Verified `versionCode = 309 > 308`, untouched `signingConfigs.release`, `:app:compileReleaseKotlin` + `:app:processReleaseResources` + `:app:lintVitalRelease` **EXIT 0**, `:app:assembleRelease` fails closed on missing `my-upload-key.jks` (`debug.keystore` NOT substituted), and `--forbid-debug-signing` rejects `DentalCare.apk`. Private upload keystore is absent in sandbox -> Signed Release APK reported honestly as **`BLOCKED / NOT RUN IN SANDBOX`**. | **COMPILE & FAIL-CLOSED GATE PASS; SIGNED APK: BLOCKED IN SANDBOX** |
+| **AUD-GE34-05** | **Preservation** | Entire codebase & historical archives | Preserve all GE-0033 fixes without unnecessary redesign or rewrite. | All `231/231` Node tests + `115/115` PG15 clean/V12-upgrade + `80/80` cross-browser tests PASS; historical archives untouched. | **CLOSED (PRESERVED)** |
+
+## 2. Preserved Historical Audit Records
+
+- All prior findings (`AUD-GE33-01..06`, `AUD-GE32-01..06`, `AUD-GE30-01..05`, `AUD-GE29-01..06`) remain **CLOSED**.
+- **ZERO** writes to remote/production Supabase (`npzcweiphmyhtzxxnlov`); `NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE UNTIL APPROVED`.

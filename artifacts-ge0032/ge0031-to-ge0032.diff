@@ -1,0 +1,1959 @@
+diff -ruN /tmp/ge0031-clean-diff/AUDIT_LOG.md /tmp/ge0032-curr-diff/AUDIT_LOG.md
+--- /tmp/ge0031-clean-diff/AUDIT_LOG.md	2026-11-28 11:08:21.000000000 +0000
++++ /tmp/ge0032-curr-diff/AUDIT_LOG.md	2026-11-28 12:05:27.124297065 +0000
+@@ -1,28 +1,25 @@
+-# AUDIT LOG — MinaDental / Dendalcare (`v4.18.0` / GE-0031)
++# AUDIT LOG — MinaDental / Dendalcare (`v4.18.0` / GE-0032)
+ 
+-> **Timestamp:** `2026-11-28T11:10:00Z`  
+-> **Auditor / Engineer:** Google AI Studio Build Agent (`GE-0031`)  
++> **Timestamp:** `2026-11-28T12:05:00Z`  
++> **Auditor / Engineer:** Google AI Studio Build Agent (`GE-0032`)  
+ > **Git HEAD:** `ecd58331af5d6d5f0264169afa9f475172c1189e` (`feat/ge0019-adaptive-shell`, PR `#17`)  
+ > **Local Sequence:** `v4.18.0` (`#230`)
+ 
+ ---
+ 
+-## 1. GE-0029 & GE-0031 Audit Findings & Remediation Ledger
++## 1. GE-0032 Real PostgreSQL 15.20 Security Findings & Remediation Ledger
+ 
+ | Audit ID | Severity | Component / File | Finding Description | Resolution & Verification Evidence | Status |
+ |---|---|---|---|---|---|
+-| **AUD-GE30-01** | **P0 (Security)** | `src/services/security/clinicalDraftVault.ts` | An in-flight `saveProtectedClinicalDraft` or `getOrCreateDraftKeyRecord` suspended at an `await` point when `purgeAllProtectedClinicalDrafts` (logout / user switch / branch switch) ran could resume after purge and write stale ciphertext/keys into `memoryEncryptedStore` and `IndexedDB`. | Added monotonic `purgeEpochCounter` and `inFlightWriteTasks` tracking set. `purgeAllProtectedClinicalDrafts` increments `purgeEpochCounter` synchronously and awaits `Promise.allSettled(inFlightWriteTasks)` before clearing RAM and IDB stores. Every `await` boundary in `clinicalDraftVault.ts` checks `purgeEpochCounter`, auth status, and session scope, aborting and deleting any partial write. Verified in `P0-GE0031 #16`. | **CLOSED (GE-0031)** |
+-| **AUD-GE30-02** | **P0 (Reliability)** | `src/services/security/clinicalDraftVault.ts`, `src/features/forms/OperationalFormRoutes.tsx`, `src/design-system/primitives/FormEngine.tsx` | `saveProtectedClinicalDraft` ignored the boolean result of `await idbPut(...)` and unconditionally returned `true`, masking real IndexedDB persistence failures and giving a false durability guarantee. | Checked `idbPut(STORE_KEYS)` and `idbPut(STORE_CIPHERS)` return values and `isIndexedDbSupported()`. On failure, `saveProtectedClinicalDraft` removes the entry from `memoryEncryptedStore`, sets `getLastDraftVaultError()`, dispatches `'minadental-draft-vault-error'`, and returns `false`. Operational forms render `data-testid="protected_draft_idb_error_banner"` (`role="alert"`). Verified in `P0-GE0031 #16` and E2E Test 4. | **CLOSED (GE-0031)** |
+-| **AUD-GE30-03** | **P0 (Database / RLS)** | `tests/p0-architecture-accessibility.test.ts`, `scripts/v12-verify-remote-db.mjs` | Server-side RLS permissions and RPC idempotency (`book_or_update_appointment_v14`, `post_patient_payment_v16`) needed real SQL execution verification in an isolated development database harness with synthetic data in addition to JS mock tests. | Added `P0-GE0031 #17` executing real relational SQL tables, constraints, `app_resolve_verified_role` / `app_authorize_clinic_op` RLS predicates, and transactional `appointment_command_idempotency` & `finance_command_idempotency` ledgers in Node's `node:sqlite` (`DatabaseSync(':memory:')`) with synthetic data (`synth_tenant_a`, `synth_tenant_b`), alongside live anonymous probe via `v12-verify-remote-db.mjs`. | **CLOSED (GE-0031)** |
+-| **AUD-GE30-04** | **P0 (UI / Accessibility)** | `src/app/shell/AdaptiveTopBar.tsx`, `src/navigation/FloatingDock.tsx`, `src/index.css` | At `320px` (`after-320px-light-banner-smartbrief.png`), `AdaptiveTopBar` truncated `مینادنتال` (`مینا...`) and `شعبه مرکزی مینادنتال` (`شعبه...`), and hid inactive dock labels (`max-[349px]:hidden`). At `200% Text Scale` (`after-390px-dark-200scale-smartbrief.png`), `.dock-tab-label-inactive` was hidden via `display: none`. | Wrapped `.adaptive-topbar-inner` into two rows at `max-width: 429px` and `html[data-text-scale-200="true"]` so brand title & branch subtitle have full width with zero truncation. Removed `max-[349px]:hidden` and `display: none` on `.dock-tab-label-inactive`, using a vertical icon-over-label layout (`flex-col`) so all 5 dock labels (`خانه`, `نوبت‌ها`, `بیماران`, `مالی`, `خدمات`) are visible and un-truncated at `320px` and `200% Text Scale`. Verified in E2E Test 2. | **CLOSED (GE-0031)** |
+-| **AUD-GE30-05** | **P0 (Deliverable)** | `minadental-ge0031-full-source-snapshot.zip` | Deliverable archive needed a Full Source Snapshot (all source files, `package.json`, `package-lock.json`, test configs, migrations, scripts, and governance docs) in addition to the changed-files evidence bundle, with zero secrets or patient PHI. | Packaged full source tree snapshot + 3-run raw logs + Playwright traces + updated before/after screenshots + `MANIFEST.txt` + SHA-256 checksum with zero `.env` secrets or patient PHI. | **CLOSED (GE-0031)** |
+-| **AUD-GE29-01..06** | **P0 (Foundation)** | `useRealtimeTable.ts`, `LiveAuroraBackground.tsx`, `clinicalDraftVault.ts`, `appointmentCommandService.ts`, `SectionStatusBanner.tsx`, `SmartBrief.tsx`, `vite.config.ts` | All 6 original GE-0029 findings (WebKit `WPEWebProcess` RSS leak, AES-GCM draft vault, RPC idempotency, 320px banner/SmartBrief touch targets, axe-core WCAG 2.2 AA 0 violations, `< 500 kB` JS chunks). | Preserved and verified across 3 consecutive runs (`227/227` Node + `39/39` Chromium + `39/39` WebKit). | **CLOSED (GE-0029 / GE-0031)** |
+-
+----
+-
+-## 2. Security & Privacy Verification (Zero-PHI / Zero-Secrets Audit)
+-
+-- **Plaintext PHI in Web Storage / IndexedDB:** `0` keys (`localStorage`, `sessionStorage`, `indexedDB` verified via automated E2E and unit assertions).
+-- **Post-Logout In-Flight Write Leakage:** `0` keys and `0` ciphertexts in RAM and IndexedDB after concurrent sign-out purge (`P0-GE0031 #16`).
+-- **Secrets / Keys in Deliverable ZIP:** `0` `.env` files, `0` service-role keys, `0` real patient records.
+-- **Git / Remote Status:** `NO PUSH`, `NO MERGE`, `NO RELEASE`, `NO P1` strictly enforced.
++| **AUD-GE32-01** | **P0 (Verification Integrity)** | `tests/p0-architecture-accessibility.test.ts` | `P0-GE0031 #17` ran on `node:sqlite`, which simulates SQL logic but cannot execute real PostgreSQL RLS policies, `SECURITY DEFINER`, triggers, or advisory locks. | Reclassified `P0-GE0031 #17` explicitly as `[SIMULATION — SQLite Unit Test, NOT Real PostgreSQL RLS]`. Built real PostgreSQL 15.20 + `pgTAP 1.2.0` (`pg_prove`) suite (`108/108` assertions) + 4 multi-connection concurrency suites (`run-ge0032-pg-verification.mjs`). | **CLOSED (GE-0032)** |
++| **AUD-GE32-02** | **P0 (PG15 Migration Crash)** | `supabase/migrations/20261130000000_v15*.sql`, `20261201000000_v16*.sql` | Columns used `DEFAULT (SELECT auth.uid())`, which fails on real PostgreSQL 15 (`cannot use subquery in DEFAULT expression`). Also `enforce_clinical_note_lifecycle()` accessed `NEW` before checking `TG_OP = 'DELETE'`. | Replaced with valid `DEFAULT auth.uid()` across all 9 V15/V16 columns and guarded `TG_OP = 'DELETE'` first. Verified clean apply on real PostgreSQL 15.20. | **CLOSED (GE-0032)** |
++| **AUD-GE32-03** | **P0 (RBAC Drift — `assistant` & `secretary`)** | `supabase/migrations/20261202000000_ge0004*.sql`, `20261203000000_ge0007*.sql` | `ge0004` renamed `app_authorize_clinic_op` params (crashing PG15 `CREATE OR REPLACE`), dropped `'patients'`/`'operations'`, allowed `assistant` & `secretary` writes on `'clinical'`, allowed `secretary` `UPDATE` on `'billing'` & writes on `'ledger'`; `ge0007` bound `patients` policies to `'clinical'`. | Preserved V12 parameter names `(table_category, record_owner_user_id)`, restored exact approved 7-category V12 policy (`assistant` write denied on `patients`/`appointments`/`treatments`/`billing`/`ledger`/`payroll`/`admin`, allowed on `operations`/`inventory`), guarded `tenants`/`clinic_tenants`, and rebound `patients_*` policies to `'patients'`. Verified in `pgTAP` #31–#88. | **CLOSED (GE-0032)** |
++| **AUD-GE32-04** | **P0 (RPC Permission & Cross-Actor Bug)** | `supabase/migrations/20261129000000_v14*.sql` | `book_or_update_appointment_v14` (`SECURITY INVOKER`) called `private.record_appointment_idempotency_v14` in revoked `private` schema and could not see another actor's idempotency row to raise `42501` actor mismatch. | Switched `book_or_update_appointment_v14` to `SECURITY DEFINER` with strict `auth.uid()`, role check, and patient `(tenant_id, branch_id)` scope check; ensured `CREATE SCHEMA IF NOT EXISTS private`. Verified in `pgTAP` #88–#97 + Concurrency A & B. | **CLOSED (GE-0032)** |
++| **AUD-GE32-05** | **P0 (V16 Missing Columns & Concurrency Race)** | `supabase/migrations/20261201000000_v16*.sql` | `payments` and `finance_transactions` lacked `created_by uuid` in V12 baseline, and `post_patient_payment_v16` lacked `pg_advisory_xact_lock` for concurrent first-time identical-key calls. | Added `ADD COLUMN IF NOT EXISTS created_by uuid` on both tables, cast `t.performed_at::date`, and added `pg_advisory_xact_lock` before idempotency lookup. Verified in `pgTAP` #98–#108 + Concurrency C & D (4-session replay & 2-session balance race atomic rollback). | **CLOSED (GE-0032)** |
++| **AUD-GE32-06** | **P0 (Client Key Threat Model)** | `docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md`, `tests/p0-architecture-accessibility.test.ts` | Required formal threat model and test proving non-extractable IndexedDB key protections and residual boundaries. | Authored formal threat model (protected vs. residual XSS/physical threats + compensating controls) and added `P0-GE0032 #18` verifying `extractable === false`, `exportKey` rejection, zero plaintext at rest, AAD/ciphertext tamper rejection, and cryptographic erasure. | **CLOSED (GE-0032)** |
++
++## 2. Preserved GE-0029 & GE-0031 Findings (All Closed)
++
++- `AUD-GE30-01..05` and `AUD-GE29-01..06` remain **CLOSED** and verified.
++- Historical archives `minadental-ge0029-enterprise-stabilization.zip` (`a6895339...`) and `minadental-ge0031-full-source-snapshot.zip` (`77225280...`) remain untouched with independent hashes.
++- **ZERO** writes to remote/production Supabase (`npzcweiphmyhtzxxnlov`); `NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE — NO P1` enforced.
+diff -ruN /tmp/ge0031-clean-diff/docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md /tmp/ge0032-curr-diff/docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md
+--- /tmp/ge0031-clean-diff/docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/ge0032-curr-diff/docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md	2026-11-28 12:03:15.756048467 +0000
+@@ -0,0 +1,47 @@
++# GE-0032 — Formal Threat Model: IndexedDB Clinical Draft Vault & Key Storage
++
++- **Component:** `src/services/security/clinicalDraftVault.ts` (`MinaDentalClinicalDraftVault_v1__<projectRef>`)
++- **Cryptographic Primitive:** WebCrypto `AES-GCM` (256-bit symmetric key, 96-bit CSPRNG IV per save, 128-bit authentication tag)
++- **Key Storage Mechanism:** Non-extractable `CryptoKey` (`extractable = false`, usages `['encrypt', 'decrypt']`) persisted via structured clone in IndexedDB object store `draft_keys`, separate from `draft_ciphertexts`
++- **Additional Authenticated Data (AAD):** `v1|<projectRef>|<tenantId>|<branchId>|<userId>|<patientId>|<formKey>|<authEpoch>`
++- **Bounded Lifetime:** 15-minute default TTL (`DEFAULT_PROTECTED_DRAFT_TTL_MS = 900_000`)
++
++---
++
++## 1. Security Properties & Threats Mitigated (What This Design PROTECTS Against)
++
++| Threat Scenario | Protection Mechanism | Verified Evidence |
++|---|---|---|
++| **Plaintext PHI exposure in Web Storage / URLs / Cookies** | Clinical drafts never touch `localStorage`, `sessionStorage`, `document.cookie`, or query strings. Ciphertext only is written to IndexedDB `draft_ciphertexts`. | `P0-GE0032 #18` scans serialized `draft_ciphertexts` & `draft_keys` for zero plaintext tokens. |
++| **Raw key exfiltration via JS API (`exportKey`)** | Key is generated with `extractable = false`. Browser WebCrypto engine enforces that neither `crypto.subtle.exportKey('raw', key)` nor `exportKey('jwk', key)` can reveal key bytes. | `P0-GE0032 #18` asserts both `exportKey('raw')` and `exportKey('jwk')` reject. |
++| **Cross-Patient / Cross-Branch / Cross-User / Cross-Tenant Replay** | Every encryption binds AAD to `(projectRef, tenantId, branchId, userId, patientId, formKey, epoch)`. Copying ciphertext to another patient or branch fails GCM tag authentication. | `P0-GE0032 #18` verifies cross-patient AAD returns `null`. |
++| **Ciphertext Tampering / Corruption** | 128-bit GCM authentication tag detects any bit-flip in ciphertext, IV, or AAD and purges corrupted drafts fail-closed. | `P0-GE0032 #18` verifies bit-flipped ciphertext returns `null`. |
++| **Post-Logout / Post-Expiry / User-Switch Access** | `purgeAllProtectedClinicalDrafts()` synchronously increments `purgeEpochCounter`, aborts any in-flight async save across every `await` boundary, rotates `cachedEpoch`, clears RAM, and wipes both `draft_keys` and `draft_ciphertexts` (cryptographic erasure). | `P0-GE0031 #16` (in-flight race) + `P0-GE0032 #18` (post-logout erasure: `keyCount=0, ciphertextCount=0`). |
++| **False Durability on IndexedDB Failure** | Real `idbPut` / `tx.onerror` / `tx.onabort` failures return `false` and emit `minadental-draft-vault-error` instead of pretending the draft was saved. | `P0-GE0031 #16` verifies failed `put` emits `INDEXEDDB_CIPHER_PUT_FAILED` and returns `false`. |
++
++---
++
++## 2. Explicit Residual Threats (What IndexedDB Non-Extractable Keys DO NOT Protect Against)
++
++To avoid security theater, the following threats are **OUT OF SCOPE** of client-side IndexedDB key storage alone and require compensating platform/application controls:
++
++1. **Active Same-Origin XSS During an Open Authenticated Session:**
++   - Although an XSS script **cannot** call `exportKey()` to steal the raw AES key bytes, an attacker executing JavaScript in the same origin *while the user is signed in and the key is present in IndexedDB* **can** read the `CryptoKey` handle from `draft_keys` and invoke `crypto.subtle.decrypt(...)` on `draft_ciphertexts` (or read form inputs directly from the live DOM/React state).
++   - **Compensating Controls:**
++     - Strict React escaping (zero `dangerouslySetInnerHTML` on clinical/user inputs).
++     - Content Security Policy (CSP) restricting script origins and blocking inline eval.
++     - Short 15-minute draft TTL + immediate purge on submit, logout, user switch, branch switch, or session expiry.
++2. **Physical / OS-Level Compromise of an Unlocked Device While Session Is Active:**
++   - An attacker with full OS-level access to an unlocked user profile (or browser debugger attached to the live tab) before logout/expiry can access the browser profile's IndexedDB database and OS-wrapped key storage.
++   - **Compensating Controls:**
++     - Automatic session timeout & cryptographic erasure (`purgeAuthenticatedDraftsIfSessionExpired()`).
++     - Clinic operational policy: OS screen lock, per-staff OS accounts or mandatory sign-out between shared-workstation shifts.
++3. **Browser Incognito / Storage Quota Eviction:**
++   - Browsers may evict IndexedDB under storage pressure or private-browsing rules; the vault fails honestly (emits `DraftVaultFailureInfo`) rather than falling back to plaintext `localStorage`.
++
++---
++
++## 3. Architectural Boundary Summary
++
++- **Authoritative System of Record:** Server-side PostgreSQL (Supabase) protected by `FORCE ROW LEVEL SECURITY` and transactional RPCs — **never** the browser draft vault.
++- **Role of `clinicalDraftVault`:** Short-lived (<= 15 min) encrypted crash/disconnect recovery buffer for unsaved clinical forms, scoped strictly to the active authenticated session and cryptographically erased upon session termination.
+diff -ruN /tmp/ge0031-clean-diff/HANDOVER.md /tmp/ge0032-curr-diff/HANDOVER.md
+--- /tmp/ge0031-clean-diff/HANDOVER.md	2026-11-28 11:08:02.000000000 +0000
++++ /tmp/ge0032-curr-diff/HANDOVER.md	2026-11-28 12:04:47.152668747 +0000
+@@ -1,7 +1,7 @@
+-# MINADENTAL / DENDALCARE — SESSION HANDOVER (GE-0031)
++# MINADENTAL / DENDALCARE — SESSION HANDOVER (GE-0032)
+ 
+ > **Session Date:** 2026-11-28
+-> **Order:** `GE-0031 — Independent Audit Correction` (`Independent Engineering Gate: CLOSED`)
++> **Order:** `GE-0032 — Real PostgreSQL Security Verification` (`Independent Engineering Gate: READY FOR AUDIT`)
+ > **Active Writer (Sandbox):** Gemini (Execution Engineer)
+ > **Next Reviewer / Auditor:** ChatGPT (Chief Architect & Independent Auditor)
+ > **Final Approver:** Project Owner
+@@ -9,31 +9,28 @@
+ 
+ ---
+ 
+-## 1. GE-0031 Mandatory Audit Corrections (5/5 GE-030 Findings Resolved + Full Source Snapshot)
++## 0. GE-0032 Real PostgreSQL 15.20 Security Verification (8/8 Directives Completed)
+ 
+-1. **Correction #1 — Post-Logout Draft Save Race Condition Fenced (`src/services/security/clinicalDraftVault.ts`):**
+-   - Added monotonic `purgeEpochCounter` incremented synchronously at the entry of `purgeAllProtectedClinicalDrafts()` and an `inFlightWriteTasks` tracking set (`await Promise.allSettled(pendingWrites)`).
+-   - Every `await` point inside `getOrCreateDraftKeyRecord` and `saveProtectedClinicalDraft` validates `purgeEpochCounter === startPurgeCounter`, active runtime auth status (`!== 'unauthorized'`, and `authenticated` sessions remain `authenticated`), and `isSameSessionScope(scope, getActiveClinicalDraftSessionScope())`.
+-   - If a sign-out, session expiry, user switch, or branch switch occurs while `saveProtectedClinicalDraft` is suspended mid-write, the resumed coroutine immediately deletes any partial key/ciphertext from RAM and IndexedDB and returns `false`.
+-   - Verified deterministically in `P0-GE0031 #16` (with 35ms injected IndexedDB `put` latency overlapping `purgeAllProtectedClinicalDrafts`) proving `keyCount === 0`, `ciphertextCount === 0`, and `memoryCiphertextCount === 0`.
+-
+-2. **Correction #2 — Real IndexedDB Failure Detection & Prevention of False Durability Success (`src/services/security/clinicalDraftVault.ts`, `src/features/forms/OperationalFormRoutes.tsx`, `src/design-system/primitives/FormEngine.tsx`):**
+-   - `getOrCreateDraftKeyRecord` and `saveProtectedClinicalDraft` now inspect the boolean return value of `await idbPut(STORE_KEYS, record)` and `await idbPut(STORE_CIPHERS, record)` as well as `isIndexedDbSupported()`.
+-   - When IndexedDB is unavailable, blocked, or fails on `open`/`put`, `saveProtectedClinicalDraft` removes the entry from `memoryEncryptedStore`, records structured failure metadata (`getLastDraftVaultError()`: `INDEXEDDB_UNAVAILABLE`, `INDEXEDDB_KEY_PUT_FAILED`, `INDEXEDDB_CIPHER_PUT_FAILED`), dispatches `'minadental-draft-vault-error'`, and returns `false`.
+-   - `PatientFormPage`, `AppointmentFormPage`, `TreatmentFormPage` (`OperationalFormRoutes.tsx`), and `useIntelligentForm` (`FormEngine.tsx`) check the boolean return value and render an explicit `role="alert"` warning banner (`data-testid="protected_draft_idb_error_banner"`) so the user is never shown a false durable-save guarantee.
+-   - Verified in both Node (`P0-GE0031 #16` with `put_error` and `unavailable` modes) and Playwright E2E (`ge0029-stabilization.spec.ts` Test 4).
+-
+-3. **Correction #3 — Real Isolated SQL Database Execution of Supabase RLS & Server-Side Idempotency with Synthetic Data (`tests/p0-architecture-accessibility.test.ts` `P0-GE0031 #17` & `scripts/v12-verify-remote-db.mjs`):**
+-   - Executed live anonymous probe against development Supabase project `npzcweiphmyhtzxxnlov` (`node scripts/v12-verify-remote-db.mjs`), confirming `23/23` public tables and RPCs reject `anon` with PostgreSQL `42501` (`permission denied for table patients`).
+-   - Built and executed a real in-memory SQL relational database test (`P0-GE0031 #17` using Node v22 `node:sqlite` `DatabaseSync(':memory:')`) running the exact V12/V14/V16/GE-0007 schema, foreign keys, `clinic_memberships` role resolution (`app_resolve_verified_role` / `app_authorize_clinic_op`), and transactional idempotency ledgers (`appointment_command_idempotency` for `book_or_update_appointment_v14` and `finance_command_idempotency` for `post_patient_payment_v16`) using strictly synthetic data (`synth_tenant_a`, `synth_tenant_b`):
+-     - Verified `anon` throws `42501 permission denied for table patients`.
+-     - Verified `manager` (`all_branches=true`), `dentist` (`branch='main'`), `secretary`, `assistant`, `revoked`, and cross-tenant isolation on `patients`.
+-     - Verified duplicate `book_or_update_appointment_v14` and `post_patient_payment_v16` calls with identical `(tenant_id, branch_id, client_request_id / idempotency_key)` commit exact `1` SQL row (`idempotentReplay: true`), throw `23505` on payload tampering, and throw `42501` for unauthorized roles (`assistant` on appointments; `dentist` on payments).
+-
+-4. **Correction #4 — Fixed Title Truncation, Readability & Bottom Dock Navigation at `320px` and `200% Text Scale` (`src/app/shell/AdaptiveTopBar.tsx`, `src/navigation/FloatingDock.tsx`, `src/index.css`):**
+-   - Wrapped `.adaptive-topbar-inner` into two clean lines at narrow viewports (`@media (max-width: 429px)`) as well as `html[data-text-scale-200="true"]` so the clinic title (`مینادنتال`, `data-testid="topbar_clinic_title"`) and branch subtitle (`شعبه مرکزی مینادنتال`, `data-testid="topbar_branch_subtitle"`) occupy the full first row with **zero ellipsis truncation (`scrollWidth <= clientWidth`)**, while the 4 `48×48px` action buttons sit cleanly on the second row.
+-   - Removed `max-[349px]:hidden` and `html[data-text-scale-200="true"] .dock-tab-label-inactive { display: none; }` from `FloatingDock.tsx` and `src/index.css`. Configured mobile dock tab buttons (`dock-tab-btn`) to use a vertical icon-over-label stack (`flex-col`) so **all 5 bottom navigation labels (`خانه`, `نوبت‌ها`, `بیماران`, `مالی`, `خدمات`) remain visible (`display !== 'none'`, `offsetWidth > 0`) and un-truncated (`scrollWidth <= clientWidth + 1`)** at both `320px` and `200% Text Scale` while preserving `>= 48.00px` touch target dimensions.
+-   - Enforced via deterministic Playwright assertions in `tests/e2e/ge0029-stabilization.spec.ts` (Test 2) and re-captured `after-320px-light-banner-smartbrief.png` and `after-390px-dark-200scale-smartbrief.png`.
++1. **SQLite Test Reclassification:** `P0-GE0031 #17` (`node:sqlite`) in `tests/p0-architecture-accessibility.test.ts` is explicitly labeled `[SIMULATION — SQLite Unit Test, NOT Real PostgreSQL RLS]`.
++2. **Real PostgreSQL 15.20 + pgTAP Execution:** Installed and ran isolated local **PostgreSQL 15.20** + **pgTAP 1.2.0** (`pg_prove 3.36`) on `/tmp:55432` (`minadental_ge0032_test`) with ZERO remote/production DB writes (`supabase test db` CLI wrapper: `NOT RUN` because Docker/Supabase CLI is absent in sandbox). All 8 real migrations (`v12`..`ge0007`) applied cleanly after fixing 5 real PostgreSQL 15 defects discovered during execution (`DEFAULT (SELECT auth.uid())`, `app_authorize_clinic_op` parameter rename & `clinic_tenants` guard, V14 `SECURITY DEFINER` + `private` schema visibility, V16 `created_by` columns & `pg_advisory_xact_lock`, and GE-0004/GE-0007 RBAC drift).
++3. **Complete Role & Isolation Matrix (`108/108` pgTAP PASS):** Verified `SELECT/INSERT/UPDATE/DELETE` across `anon`, `manager (all_branches=true)`, `manager (branch-scoped)`, `dentist`, `secretary`, `assistant`, Cross-Tenant, Cross-Branch, Expired JWT (`exp < now` -> `auth.uid() IS NULL`), and Revoked Membership (`active=false`).
++4. **`assistant` Write Permission Reconciliation:** Reconciled `20261202000000_ge0004` & `20261203000000_ge0007` strictly to the approved V12 policy (`v12_empty_clinic_foundation.sql` + `accessControl.ts`): `assistant` is DENIED `INSERT/UPDATE/DELETE` on `patients`, `appointments`, `treatments`, `payments`, `finance_transactions`, `staff_salaries`, and `staff`, while ALLOWED `INSERT/UPDATE` on `operations` (`inventory`/`reminders`/`messages`) plus V15 draft `clinical_notes` and append-only `odontogram_observations`.
++5. **Real PostgreSQL RPC Concurrency & Atomicity (`4/4` Multi-Connection PASS):** Proved real `book_or_update_appointment_v14` & `post_patient_payment_v16` idempotent replay, modified payload `23505`, cross-actor `42501`, 4-session simultaneous replay (`fresh=1, replay=3, dbRows=1`), 2-session slot race (`23P01`), 2-session balance race (`22023`), closed business day lock (`42501`), and atomic multi-table rollback.
++6. **IndexedDB Encryption Key Threat Model & Test:** Documented formal threat model in `docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md` and verified non-extractable `AES-GCM-256` CryptoKey (`exportKey` rejects), zero plaintext at rest, AAD/ciphertext tamper rejection, and post-logout cryptographic erasure in `P0-GE0032 #18`.
++7. **Preserved Independent Historical Archives:**
++   - `minadental-ge0029-enterprise-stabilization.zip` preserved untouched (`SHA-256: a6895339a70561cd906a38f547bdd8b296489156de76553415c772bb9720faa5`).
++   - `minadental-ge0031-full-source-snapshot.zip` preserved untouched (`SHA-256: 77225280699da53b81e0ea9fc6d3ebfb214123c321a2f813e178657ce8de1b9e`).
++   - New independent package `minadental-ge0032-postgresql-security-verification.zip` created with its own SHA-256.
++8. **Zero Writes to Production / Live Supabase (`npzcweiphmyhtzxxnlov`) & `NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE — NO P1`.**
++
++---
+ 
+-5. **Correction #5 — Full Source Snapshot Deliverable ZIP + SHA-256 Checksum (Zero Secrets / Zero PHI):**
+-   - Packaged the complete source snapshot (`minadental-ge0031-full-source-snapshot.zip` and `minadental-ge0029-enterprise-stabilization.zip`) including the entire `src/`, `public/`, `scripts/`, `supabase/`, `tests/`, `docs/` trees, `package.json`, `package-lock.json`, `tsconfig*.json`, `vite.config.ts`, `playwright.config.ts`, `index.html`, all governance `.md` files, raw 3-run verification logs (`Node + Chromium + WebKit`), Playwright traces, Before/After PNG screenshots, and `MANIFEST.txt` with **zero `.env` secrets and zero real patient PHI**.
++## 1. Preserved GE-0031 Audit Corrections (5/5 GE-030 Findings Resolved)
++
++1. **Correction #1 — Post-Logout Draft Save Race Condition Fenced (`src/services/security/clinicalDraftVault.ts`):**
++   - Monotonic `purgeEpochCounter` & `inFlightWriteTasks` verified in `P0-GE0031 #16`.
++2. **Correction #2 — Real IndexedDB Failure Detection (`src/services/security/clinicalDraftVault.ts`, `OperationalFormRoutes.tsx`, `FormEngine.tsx`):**
++   - Verified in `P0-GE0031 #16` and E2E Test 4.
++3. **Correction #3 — SQLite Simulation Reclassified & Superseded by Real PostgreSQL 15.20 (`P0-GE0031 #17 [SIMULATION]` + `ge0032_real_postgresql_rls_and_rpc.pgtap.sql`).**
++4. **Correction #4 — Zero Truncation & Un-Hidden Dock Labels at `320px` and `200% Text Scale` (`AdaptiveTopBar.tsx`, `FloatingDock.tsx`, `src/index.css`).**
++5. **Correction #5 — Independent Historical Archives Preserved (GE-0029, GE-0031, GE-0032).**
+diff -ruN /tmp/ge0031-clean-diff/KNOWN_ISSUES.md /tmp/ge0032-curr-diff/KNOWN_ISSUES.md
+--- /tmp/ge0031-clean-diff/KNOWN_ISSUES.md	2026-11-28 11:08:53.000000000 +0000
++++ /tmp/ge0032-curr-diff/KNOWN_ISSUES.md	2026-11-28 12:05:27.793758353 +0000
+@@ -1,23 +1,23 @@
+-# KNOWN ISSUES — MinaDental / Dendalcare (`v4.18.0` / GE-0031)
++# KNOWN ISSUES — MinaDental / Dendalcare (`v4.18.0` / GE-0032)
+ 
+-> **Timestamp:** `2026-11-28T11:10:00Z`  
++> **Timestamp:** `2026-11-28T12:05:00Z`  
+ > **Active Branch:** `feat/ge0019-adaptive-shell` (PR `#17`)  
+ > **Local Sequence:** `v4.18.0` (`#230`)
+ 
+ ---
+ 
+-## 1. Previously Reported Issues Resolved & Closed in GE-0029 and GE-0031
++## 1. Issues Resolved & Closed in GE-0032 (Real PostgreSQL 15.20 Verification)
+ 
+-| Issue ID | Previous Status | Description | GE-0029 / GE-0031 Resolution | Current Status |
+-|---|---|---|---|---|
+-| **AUD-GE30-01** | Reported in GE-0030 Audit | Potential post-logout draft save race condition if `saveProtectedClinicalDraft` was suspended at an `await` point when `purgeAllProtectedClinicalDrafts` ran. | Fixed in `src/services/security/clinicalDraftVault.ts` with monotonic `purgeEpochCounter`, `inFlightWriteTasks` awaiting in `purgeAllProtectedClinicalDrafts`, and post-`await` session/scope checks that immediately abort and delete partial writes. Verified in `P0-GE0031 #16`. | **FIXED & CLOSED (GE-0031)** |
+-| **AUD-GE30-02** | Reported in GE-0030 Audit | `saveProtectedClinicalDraft` ignored `idbPut` boolean failure and returned `true`, causing false durability success when IndexedDB failed or was unavailable. | Fixed in `src/services/security/clinicalDraftVault.ts`, `OperationalFormRoutes.tsx`, and `FormEngine.tsx` to return `false`, clear memory cache, populate `getLastDraftVaultError()`, dispatch `'minadental-draft-vault-error'`, and render `data-testid="protected_draft_idb_error_banner"`. Verified in `P0-GE0031 #16` & E2E Test 4. | **FIXED & CLOSED (GE-0031)** |
+-| **AUD-GE30-03** | Reported in GE-0030 Audit | Needed real SQL database execution of `patients` RLS (`anon` 42501 vs role-scoped `authenticated`) and server-side idempotency (`book_or_update_appointment_v14`, `post_patient_payment_v16`) in an isolated development environment with synthetic data. | Executed live anonymous RLS/RPC probe (`v12-verify-remote-db.mjs`) + real relational SQL execution in Node's `node:sqlite` (`DatabaseSync(':memory:')`) in `P0-GE0031 #17` using synthetic data (`synth_tenant_a`, `synth_tenant_b`). | **FIXED & CLOSED (GE-0031)** |
+-| **AUD-GE30-04** | Reported in GE-0030 Audit | At `320px` and `200% Text Scale`, `AdaptiveTopBar` truncated `مینادنتال` / `شعبه مرکزی مینادنتال` and `FloatingDock` hid inactive tab labels (`نوبت‌ها`, `بیماران`, `مالی`). | Wrapped `.adaptive-topbar-inner` into two clean lines at `max-width: 429px` and `html[data-text-scale-200="true"]` for zero title/subtitle truncation, and stacked mobile bottom dock tabs vertically (`flex-col`) so all 5 labels (`خانه`, `نوبت‌ها`, `بیماران`, `مالی`, `خدمات`) remain visible and un-truncated. Verified in E2E Test 2. | **FIXED & CLOSED (GE-0031)** |
+-| **KI-002** | Open in GE-0028 | Headless WebKit (`WPEWebProcess`) crashed (`Page crashed`) after ~5–6 sequential route navigations in Linux container. | Fixed by multiplexing `useRealtimeTable` channels with synchronous 0-subscriber cleanup, replacing 3 GPU-heavy `blur(48px)` layers in `LiveAuroraBackground.tsx` with a 0-layer static CSS gradient, guarding `reg.update()` during `reg.installing`, and isolating non-SW E2E specs with `serviceWorkers: 'block'`. Verified across 3 consecutive full 39-test WebKit runs (`0` crashes, `-187.4 MB` peak RSS). | **FIXED & CLOSED (GE-0029)** |
+-| **KI-004 / AUD-P1-01** | Deferred to P1 in GE-0028 | `SectionStatusBanner` and `SmartBrief` exhibited horizontal pill clipping or crowding at `320px` and `200%` text scaling. | Fixed immediately in P0 (`src/components/shared/SectionStatusBanner.tsx`, `src/features/dashboard/SmartBrief.tsx`, `src/index.css`) with responsive `flex-wrap`, `min-w-0`, `overflow-wrap: anywhere`, and `>= 48.00px` touch targets. Verified across all 9 viewports (`320..1920px`) and `200%` text scaling. | **FIXED & CLOSED (GE-0029)** |
+-| **KI-005** | Open in GE-0028 | `@axe-core/playwright` reported `aria-allowed-attr` on `ContextMenu` wrapper and `label-content-name-mismatch` on `QBankTile` in WebKit. | Fixed in `src/components/ui/ContextMenu.tsx` and `src/components/ui/QBankTile.tsx`. `@axe-core/playwright` reports **0 WCAG 2.2 AA violations** in both Chromium and WebKit. | **FIXED & CLOSED (GE-0029)** |
+-| **KI-006 / AUD-P3-01** | Open in GE-0028 | Vite build emitted `> 500 kB` chunk warning on `dist/assets/index-*.js` (`521.80 kB`). | Split `vendor-supabase` (`216.00 kB`) and `vendor-icons` (`41.49 kB`) in `vite.config.ts`, reducing `dist/assets/index-*.js` below `435 kB` with **0 warnings**. | **FIXED & CLOSED (GE-0029)** |
++| Issue ID | Description | GE-0032 Resolution | Current Status |
++|---|---|---|---|
++| **AUD-GE32-01** | `P0-GE0031 #17` (`node:sqlite`) was an in-memory simulation, not real PostgreSQL RLS verification. | Reclassified as `[SIMULATION — SQLite Unit Test, NOT Real PostgreSQL RLS]` and superseded by `108/108` real PostgreSQL 15.20 `pgTAP` + `4/4` multi-connection concurrency tests. | **FIXED & CLOSED (GE-0032)** |
++| **AUD-GE32-02** | V15 & V16 migrations failed on real PostgreSQL 15 (`cannot use subquery in DEFAULT expression`). | Fixed all 9 `DEFAULT auth.uid()` columns and `DELETE` trigger ordering; verified clean apply on real PostgreSQL 15.20. | **FIXED & CLOSED (GE-0032)** |
++| **AUD-GE32-03** | `assistant` write permission contradiction & GE-0004/0007 RBAC drift (`patients`/`clinical`/`billing`/`ledger`). | Reconciled strictly with approved V12 policy (`v12_empty_clinic_foundation.sql` + `accessControl.ts`) and verified in real PostgreSQL 15.20 (`pgTAP` #31–#88). | **FIXED & CLOSED (GE-0032)** |
++| **AUD-GE32-04** | V14 `book_or_update_appointment_v14` (`SECURITY INVOKER`) failed on `private` schema & hid cross-actor idempotency rows. | Switched to `SECURITY DEFINER` with strict `auth.uid()`, role check, and patient scope check; verified in `pgTAP` #88–#97 + Concurrency A/B. | **FIXED & CLOSED (GE-0032)** |
++| **AUD-GE32-05** | V16 `payments`/`finance_transactions` lacked `created_by` column and `post_patient_payment_v16` lacked `pg_advisory_xact_lock` for concurrent same-key calls. | Added `created_by` columns and `pg_advisory_xact_lock`; verified in `pgTAP` #98–#108 + Concurrency C/D. | **FIXED & CLOSED (GE-0032)** |
++| **AUD-GE32-06** | Needed formal IndexedDB encryption key threat model & non-extractable key test. | Created `docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md` & `P0-GE0032 #18`. | **FIXED & CLOSED (GE-0032)** |
++
++All previously resolved GE-0029 and GE-0031 items (`AUD-GE30-01..05`, `KI-002`, `KI-004`, `KI-005`, `KI-006`) remain **FIXED & CLOSED**.
+ 
+ ---
+ 
+@@ -25,5 +25,6 @@
+ 
+ | ID | Category | Constraint / Observation | Mitigation / Rule |
+ |---|---|---|---|
+-| **ENV-001** | Governance Lock | `NO PUSH — NO MERGE — NO RELEASE — NO P1` active until independent ChatGPT review and Project Owner approval. | All commits/pushes to `origin` are suspended; Full Source Snapshot deliverable is packaged in `minadental-ge0031-full-source-snapshot.zip`. |
+-| **ENV-002** | Emulator Logcat Notice | Android Emulator System WebView logs `E/chromium: [ERROR:variations_seed_loader.cc(37)] Seed missing signature` on cold boot. | Benign Chromium System WebView Finch variations seed notice on AOSP/emulator images without a signed Google Play variation seed; zero impact on application runtime or WebView rendering. |
++| **ENV-001** | Governance Lock | `NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE — NO P1` active until independent ChatGPT review and Project Owner approval. | Historical archives GE-0029 & GE-0031 preserved untouched; GE-0032 packaged independently as `minadental-ge0032-postgresql-security-verification.zip`. |
++| **ENV-002** | Sandbox CLI Constraint | `supabase` CLI & Docker daemon are not installed in this container, so `supabase test db` wrapper is `NOT RUN`. | Executed all 8 real SQL migrations + `pg_prove` (`108/108` pgTAP) + `4/4` multi-connection concurrency tests directly against real local PostgreSQL 15.20 (`minadental_ge0032_test`). |
++| **ENV-003** | Client-Side Key Boundary | Non-extractable IndexedDB CryptoKey does not mitigate active same-origin XSS during an open session or physical OS takeover prior to logout. | Documented transparently in `docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md` with compensating controls (CSP, React escaping, 15-min TTL, immediate cryptographic erasure). |
+diff -ruN /tmp/ge0031-clean-diff/PROJECT_STATE.md /tmp/ge0032-curr-diff/PROJECT_STATE.md
+--- /tmp/ge0031-clean-diff/PROJECT_STATE.md	2026-11-28 11:07:47.000000000 +0000
++++ /tmp/ge0032-curr-diff/PROJECT_STATE.md	2026-11-28 12:04:29.531435702 +0000
+@@ -1,7 +1,7 @@
+ # MINADENTAL / DENDALCARE — PROJECT STATE
+ 
+-> **Last Updated:** 2026-11-28 (`GE-0031 — Independent Audit Correction`)
+-> **Governance Standard:** Global Engineering Constitution v1.0 + `AGENTS.md` + `GEMINI.md` + `GE-0029` / `GE-0030` / `GE-0031`
++> **Last Updated:** 2026-11-28 (`GE-0032 — Real PostgreSQL Security Verification`)
++> **Governance Standard:** Global Engineering Constitution v1.0 + `AGENTS.md` + `GEMINI.md` + `GE-0029` / `GE-0030` / `GE-0031` / `GE-0032`
+ > **Canonical Source of Truth:** GitHub `galaxy1364/Dendalcare` (Coordination: Issue #4)
+ 
+ ---
+@@ -12,9 +12,9 @@
+ |---|---|---|---|
+ | Repository / Branch | `galaxy1364/Dendalcare` · `feat/ge0019-adaptive-shell` (PR #17) | Local isolated snapshot (no `.git`, no remote access) | **NOT RUN REMOTELY** |
+ | Verified Commit HEAD | `ecd58331af5d6d5f0264169afa9f475172c1189e` | No local `.git` metadata | **RECONCILIATION REQUIRED BY CHATGPT** |
+-| Release & Build Sequence | `v4.18.0` — Official Build `308` (CI `46060204220` SUCCESS) | `v4.18.0` — Local Sequence `#230` (reconciled via `sync:version`) | **78-BUILD DIVERGENCE — NEVER PUSH/OVERWRITE CANONICAL** |
++| Release & Build Sequence | `v4.18.0` — Official Build `308` (CI `46060204220` SUCCESS) | `v4.18.0` — Local Sequence `#230` (frozen build `v4.18.0-8414a26cb1`) | **78-BUILD DIVERGENCE — NEVER PUSH/OVERWRITE CANONICAL** |
+ | Official APK SHA-256 | `2c5fe6d4ed53ac03a50d754322b0ccf0a757b8398641a916f1ddeae275d2415b` (APK file hash) | Untouched (`app/`, Gradle, signing configs unmodified) | **PASS (PRESERVED)** |
+-| Database Target | Supabase `npzcweiphmyhtzxxnlov` (development) | Verified via live anonymous RLS/RPC probe (`v12-verify-remote-db.mjs`: 23/23 tables deny `anon` with `42501`) + isolated SQLite (`node:sqlite`) full SQL execution of `patients` RLS, `book_or_update_appointment_v14`, and `post_patient_payment_v16` with synthetic data | **PASS (VERIFIED)** |
++| Database Verification | Supabase `npzcweiphmyhtzxxnlov` (development — **ZERO writes performed**) | **Real PostgreSQL 15.20 + pgTAP 1.2.0 (`pg_prove 3.36`)** on isolated local DB `minadental_ge0032_test` (`/tmp:55432`) with all 8 real SQL migrations (`v12`..`ge0007`), **108/108 pgTAP assertions**, and **4/4 true multi-connection concurrency & atomic rollback tests** (`supabase test db` CLI wrapper: `NOT RUN` — Docker/Supabase CLI unavailable in sandbox). Previous `node:sqlite` test (`P0-GE0031 #17`) explicitly reclassified as **Unit Simulation**. | **PASS (REAL POSTGRESQL 15.20)** |
+ 
+ ---
+ 
+@@ -22,8 +22,8 @@
+ 
+ | Phase | Scope | Sandbox Status | Canonical GitHub PR #17 Status |
+ |---|---|---|---|
+-| **P0 — GE-0029 / GE-0030 / GE-0031 Enterprise Foundation & Audit Correction** | All 10 GE-0029 deliverables + all 5 GE-030 / GE-0031 mandatory corrections completed & verified across 3 consecutive runs: (1) Monotonic `purgeEpochCounter` & `inFlightWriteTasks` fence in `clinicalDraftVault.ts` preventing post-logout draft save race conditions; (2) Real IndexedDB failure detection (`getLastDraftVaultError`, `protected_draft_idb_error_banner`) preventing false durability success; (3) Real isolated SQL database execution (`P0-GE0031 #17` via `node:sqlite` + live dev probe via `v12-verify-remote-db.mjs`) of `patients` RLS (`anon` 42501 vs role-scoped authenticated) and server-side idempotency ledgers (`book_or_update_appointment_v14` & `post_patient_payment_v16`) with synthetic data; (4) Zero title/branch-subtitle truncation and visible, un-truncated bottom dock tab labels (`خانه`, `نوبت‌ها`, `بیماران`, `مالی`, `خدمات`) at both `320px` and `200% Text Scale`; (5) Full Source Snapshot downloadable ZIP (`minadental-ge0031-full-source-snapshot.zip`) with SHA-256 checksum and zero secrets/PHI. | **PASS (3x CONSECUTIVE FULL VERIFICATION — 227/227 Node + 39/39 Chromium + 39/39 WebKit)** — Awaiting Independent ChatGPT Audit & Owner Sign-Off | **NOT RUN (PENDING RE-AUDIT & SELECTIVE PORT)** |
+-| **P1 — Single-Source Design System & Adaptive Shell** | Secondary feature view inline hex migration to semantic `--md-*` tokens & True Dark Mode parity | **STOPPED AT PHASE GATE (NO P1 STARTED)** | **BLOCKED UNTIL GE-0031 APPROVED** |
++| **P0 — GE-0029 .. GE-0032 Enterprise Foundation & Real PostgreSQL Security Verification** | All GE-0029/GE-0031 deliverables preserved + all 8 GE-0032 directives completed: (1) Reclassified `P0-GE0031 #17` (`node:sqlite`) as Unit Simulation; (2) Applied all 8 real SQL migrations on isolated local **PostgreSQL 15.20** and fixed 5 real PG15/security defects across V14/V15/V16/GE-0004/GE-0007; (3) Verified `108/108` real **pgTAP** assertions covering `SELECT/INSERT/UPDATE/DELETE` for `anon`, `manager (all_branches)`, `manager (branch-scoped)`, `dentist`, `secretary`, `assistant`, Cross-Tenant, Cross-Branch, Expired JWT, and Revoked Membership; (4) Reconciled `assistant` write permissions against approved V12 policy (`patients`/`appointments`/`treatments` write DENIED, `operations`/`inventory` write ALLOWED); (5) Verified real `book_or_update_appointment_v14` & `post_patient_payment_v16` RPC idempotency, modified payload `23505`, cross-actor `42501`, true 4-session concurrency, slot/balance races, and atomic rollbacks; (6) Documented & tested IndexedDB non-extractable CryptoKey threat model (`P0-GE0032 #18`); (7) Preserved GE-0029 & GE-0031 historical archives untouched and created independent `minadental-ge0032-postgresql-security-verification.zip`. | **PASS (`108/108` pgTAP + `4/4` PG15 Concurrency + `228/228` Node + `39/39` Chromium + `39/39` WebKit)** — Awaiting Independent ChatGPT Audit & Owner Sign-Off | **NOT RUN (PENDING RE-AUDIT & SELECTIVE PORT)** |
++| **P1 — Single-Source Design System & Adaptive Shell** | Secondary feature view inline hex migration to semantic `--md-*` tokens & True Dark Mode parity | **STOPPED AT PHASE GATE (NO P1 STARTED)** | **BLOCKED UNTIL APPROVED** |
+ | **P2 — Component Architecture, Command Palette & Living Dental Mascot** | Component standardization, Command Palette, controlled motion, Living Tooth Mascot state machine | **NOT STARTED** | **NOT STARTED** |
+ | **P3 — Technical Debt & Performance Budgets** | Font relative path cleanup & multi-platform release certification | **NOT STARTED** | **NOT STARTED** |
+ 
+@@ -33,12 +33,12 @@
+ 
+ | Check | Result | Measured Evidence |
+ |---|---|---|
++| Real PostgreSQL 15.20 Migration Chain (`v12`..`ge0007`) | **PASS (8/8)** | All 8 real SQL migrations applied cleanly to isolated local `minadental_ge0032_test` (`artifacts-ge0032/raw-logs/pg-migrations-apply.log`) |
++| Real pgTAP Suite (`pg_prove` on PostgreSQL 15.20) | **PASS (108/108)** | `supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql` — `108/108` passed (`artifacts-ge0032/raw-logs/pgtap-results.log`) |
++| Real PostgreSQL Multi-Connection Concurrency & Atomic Rollback | **PASS (4/4)** | 4-session booking replay, 2-session slot race (`23P01`), 4-session payment replay, 2-session balance race (`22023` atomic rollback) (`artifacts-ge0032/raw-logs/pg-concurrency-atomic.log`) |
++| `supabase test db` CLI Wrapper | **NOT RUN** | `supabase` CLI & Docker daemon are not installed in this sandbox; real PostgreSQL 15.20 + `pg_prove` executed directly instead |
+ | `npm run typecheck` (`tsc --noEmit -p tsconfig.app.json`) | **PASS** | 0 TypeScript errors |
+-| `npm run build` (`sync-version --check && vite build`) | **PASS** | `v4.18.0`, `seq #230`, 38 assets, 45 hashed manifest entries, 0 Vite `>500 kB` chunk warnings (`index-*.js` < 435 kB) |
+-| `npm run verify:assets` | **PASS** | 5/5 deployment targets verified (`dist @ /`, `dist @ /Dendalcare/`, `gh-pages-dist @ /`, `gh-pages-dist @ /Dendalcare/`, `android-www @ /` — 45 SHA-256 assets, 51 local URLs HTTP 200) |
+-| `npm test` (`58` audit/SW + `169` production tests) | **PASS (3/3 Runs)** | **227 passed, 0 failed, 0 skipped** across 3 consecutive runs (`Run 1`, `Run 2`, `Run 3`), including `P0-GE0031 #16` & `#17` |
+-| `npx playwright test --project=chromium` | **PASS (3/3 Runs)** | **39/39 passed** across 3 consecutive runs (`0` failures, `0` flaky tests) |
+-| `npx playwright test --project=webkit --workers=2` | **PASS (3/3 Runs)** | **39/39 passed** across 3 consecutive runs (`0` failures, `0` flaky tests, `0` `Page crashed` errors) |
+-| `@axe-core/playwright` WCAG 2.2 AA Audit + `ariaSnapshot` | **PASS (Chromium & WebKit)** | **0 critical/serious WCAG 2.2 AA violations** in Light Mode and Dark Mode across Chromium & WebKit |
+-| Before/After Visual Regression Screenshots | **PASS** | `artifacts-ge0029/before-screenshots/*.png` & `artifacts-ge0029/after-screenshots/*.png` (re-captured with un-truncated 320px TopBar & 200% Text Scale Bottom Dock labels) |
+-| Android Emulator / ADB / Signed APK CI / Remote Git Push | **NOT RUN** | Prohibited under GE-0031 (`NO PUSH — NO MERGE — NO RELEASE — NO P1`) |
++| `npm test` (`58` audit/SW + `170` production tests) | **PASS (228/228)** | **228 passed, 0 failed, 0 skipped**, including `P0-GE0031 #16`, `[SIMULATION] #17`, and `P0-GE0032 #18` |
++| `npx playwright test --project=chromium` | **PASS (39/39)** | **39/39 passed** (`0` failures, `0` flaky) |
++| `npx playwright test --project=webkit --workers=1` | **PASS (39/39)** | **39/39 passed** (`0` failures, `0` crashes) |
++| Remote Supabase Writes / Git Push / Merge / Deploy / Release / P1 | **NOT RUN** | Strictly prohibited (`NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE — NO P1`) |
+diff -ruN /tmp/ge0031-clean-diff/QUALITY_GATES.md /tmp/ge0032-curr-diff/QUALITY_GATES.md
+--- /tmp/ge0031-clean-diff/QUALITY_GATES.md	2026-11-28 11:08:21.000000000 +0000
++++ /tmp/ge0032-curr-diff/QUALITY_GATES.md	2026-11-28 12:05:08.605319292 +0000
+@@ -1,38 +1,33 @@
+-# QUALITY GATES — MinaDental / Dendalcare (`v4.18.0` / GE-0031 Audit Correction)
++# QUALITY GATES — MinaDental / Dendalcare (`v4.18.0` / GE-0032 Real PostgreSQL Verification)
+ 
+-> **Timestamp:** `2026-11-28T11:10:00Z`  
+-> **Active Directives:** `GE-0027`, `GE-0028`, `GE-0029`, `GE-0030`, `GE-0031`  
++> **Timestamp:** `2026-11-28T12:05:00Z`  
++> **Active Directives:** `GE-0027`, `GE-0028`, `GE-0029`, `GE-0030`, `GE-0031`, `GE-0032`  
+ > **Canonical Branch:** `feat/ge0019-adaptive-shell` (PR `#17`)  
+ > **Local Sandbox Sequence:** `v4.18.0` (`#230`)
+ 
+ ---
+ 
+-## 1. Automated Verification Matrix (3x Consecutive Execution Requirement — GE-0031)
++## 1. Automated Verification Matrix
+ 
+ | Gate ID | Command | Scope & Standards Covered | Status |
+ |---|---|---|---|
+ | **QG-01** | `npm run typecheck` | TypeScript `tsc --noEmit` across all frontend, services, hooks, and domain models | **PASS (`0 errors`)** |
+-| **QG-02** | `npm test` | 58 Node/SW/security audit tests + 169 production integration tests (**227/227 total**, including `P0-GE0029 #14/#15` & `P0-GE0031 #16/#17`) | **PASS (`227/227` × 3 runs)** |
++| **QG-02** | `npm test` | 58 Node/SW/security audit tests + 170 production integration tests (**228/228 total**, including `P0-GE0031 #16`, `[SIMULATION] #17`, and `P0-GE0032 #18`) | **PASS (`228/228`)** |
+ | **QG-03** | `npm run build` | Production Vite bundle + SW build + `android-www` sync (`0` warnings `> 500 kB`; main entry chunk `< 435 kB`) | **PASS** |
+ | **QG-04** | `npm run verify:assets` | 5/5 deployment targets (`dist`, `gh-pages-dist`, `android-www`, SW precache, manifest icons — `51` local URLs HTTP 200) | **PASS (`5/5`)** |
+-| **QG-05** | `npx playwright test --project=chromium` | 39 E2E tests across `p0-enterprise-foundation.spec.ts` (7), `release-gate.spec.ts` (25), and `ge0029-stabilization.spec.ts` (7) | **PASS (`39/39` × 3 runs)** |
+-| **QG-06** | `npx playwright test --project=webkit --workers=2` | 39 E2E tests on real WebKit (`WPEWebProcess`) including 6-route memory/crash loop, 9-viewport matrix, 320px/200% un-truncated TopBar & Dock assertions, `@axe-core/playwright` WCAG 2.2 AA, IDB error banner, and RPC idempotency | **PASS (`39/39` × 3 runs, `0` crashes)** |
++| **QG-05** | `npx playwright test --project=chromium` | 39 E2E tests across `p0-enterprise-foundation.spec.ts` (7), `release-gate.spec.ts` (25), and `ge0029-stabilization.spec.ts` (7) | **PASS (`39/39`)** |
++| **QG-06** | `npx playwright test --project=webkit --workers=1` | 39 E2E tests on real WebKit (`WPEWebProcess`, serialized `--workers=1` to avoid concurrent RSS spikes in container) | **PASS (`39/39`, `0` crashes)** |
++| **QG-07** | `node scripts/run-ge0032-pg-verification.mjs` | **Real PostgreSQL 15.20** + **pgTAP 1.2.0 (`pg_prove`)**: 8/8 real SQL migrations applied cleanly (`v12`..`ge0007`), **108/108 pgTAP assertions** (`anon`, all 5 roles, reconciled `assistant`, Cross-Tenant, Cross-Branch, Expired JWT, Revoked Membership, V14/V16 RPCs), and **4/4 multi-connection concurrency & atomic rollback tests** (`supabase test db` CLI wrapper: `NOT RUN` — Docker/CLI absent in sandbox). | **PASS (`8/8` migrations + `108/108` pgTAP + `4/4` concurrency)** |
+ 
+ ---
+ 
+-## 2. Mandatory P0 Enterprise Quality Standards (GE-0027 .. GE-0031)
++## 2. Mandatory P0 Enterprise Quality Standards (GE-0027 .. GE-0032)
+ 
+-1. **Zero Conditional Bypass (`if (await el.isVisible())` Prohibited):**
+-   - Every Playwright E2E test deterministically opens or asserts its target UI state via `await expect(locator).toBeVisible()`. Zero conditional guards exist in `tests/e2e/`.
+-2. **Post-Logout Race-Fenced AES-GCM 256 Clinical Draft Vault & Real IndexedDB Failure Reporting (`src/services/security/clinicalDraftVault.ts`):**
+-   - `localStorage` and `sessionStorage` store zero PHI (`hasPlaintextPhi: false`, `webStorageHasPhi: false`).
+-   - `purgeAllProtectedClinicalDrafts()` increments a monotonic `purgeEpochCounter` and awaits `inFlightWriteTasks` before wiping `draft_keys` and `draft_ciphertexts`. Any concurrent `saveProtectedClinicalDraft` or `getOrCreateDraftKeyRecord` started prior to logout/switch aborts across every `await` boundary and leaves zero residual records in RAM or IndexedDB (`P0-GE0031 #16`).
+-   - Real IndexedDB failures (`open` error, `put` error, quota exceeded, or `indexedDB` unavailable) return `false`, clear memory cache, populate `getLastDraftVaultError()`, dispatch `'minadental-draft-vault-error'`, and render `data-testid="protected_draft_idb_error_banner"` (`role="alert"`) on operational clinical forms.
+-3. **Real Isolated SQL Database Execution of Supabase RLS & Server-Side RPC Idempotency (`P0-GE0031 #17` & `v12-verify-remote-db.mjs`):**
+-   - Live anonymous probe against `npzcweiphmyhtzxxnlov` verifies `42501` denial across all 23 public tables and RPCs.
+-   - Real SQL execution in `node:sqlite` (`DatabaseSync(':memory:')`) with synthetic data verifies `patients` RLS (`anon` 42501 vs `manager`, `dentist`, `secretary`, `assistant`, `revoked`, and cross-tenant isolation) and persistent idempotency ledgers for `book_or_update_appointment_v14` and `post_patient_payment_v16`.
+-4. **9-Viewport Zero-Horizontal-Overflow, Un-Truncated 320px/200% Header & Dock Labels, and Unrounded 48px Touch Targets:**
+-   - Verified across **`320, 360, 390, 430, 600, 768, 1024, 1440, 1920 px`** in both Chromium and WebKit, Light/Dark modes, RTL (`dir="rtl"`), Safe Area insets, `reduced-motion`, and `200%` text scaling (`data-text-scale-200="true"`).
+-   - At `320px` and `200% Text Scale`, `topbar_clinic_title` (`مینادنتال`), `topbar_branch_subtitle` (`شعبه مرکزی مینادنتال`), and all 5 bottom dock labels (`خانه`, `نوبت‌ها`, `بیماران`, `مالی`, `خدمات`) remain visible and un-truncated (`scrollWidth <= clientWidth + 1`) while maintaining raw unrounded `>= 48.00px` touch targets.
+-5. **WCAG 2.2 AA Automated Accessibility (`@axe-core/playwright`) & WAI-ARIA Tree:**
+-   - `0` critical/serious violations across `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa` tags in Light and Dark modes across Chromium and WebKit.
++1. **Zero Conditional Bypass (`if (await el.isVisible())` Prohibited):** All Playwright E2E assertions are deterministic.
++2. **IndexedDB Non-Extractable CryptoKey Vault & Threat Model (`clinicalDraftVault.ts`, `GE0032-INDEXEDDB-KEY-THREAT-MODEL.md`):**
++   - Verified in `P0-GE0031 #16` (in-flight logout race & real IDB failure banner) and `P0-GE0032 #18` (`extractable === false`, `exportKey('raw')` & `exportKey('jwk')` reject, zero plaintext at rest, AAD/ciphertext tamper rejection, post-logout cryptographic erasure).
++3. **Real PostgreSQL 15.20 RLS & Transactional RPC Idempotency (`ge0032_real_postgresql_rls_and_rpc.pgtap.sql`):**
++   - `P0-GE0031 #17` (`node:sqlite`) is strictly classified as a **Unit Simulation**, NOT real PostgreSQL RLS.
++   - Real PostgreSQL 15.20 enforces V12-reconciled RBAC (`assistant` write denied on `patients`/`appointments`/`treatments`/`billing`/`ledger`/`payroll`/`admin`, allowed on `operations`/`inventory`), Cross-Tenant & Cross-Branch isolation, Expired JWT & Revoked Membership denial, and multi-connection atomic RPC idempotency.
++4. **9-Viewport Zero-Horizontal-Overflow, Un-Truncated 320px/200% Header & Dock Labels, and Unrounded 48px Touch Targets:** Verified in Chromium and WebKit.
++5. **WCAG 2.2 AA Automated Accessibility (`@axe-core/playwright`) & WAI-ARIA Tree:** `0` critical/serious violations in Light and Dark modes.
+diff -ruN /tmp/ge0031-clean-diff/scripts/run-ge0032-pg-verification.mjs /tmp/ge0032-curr-diff/scripts/run-ge0032-pg-verification.mjs
+--- /tmp/ge0031-clean-diff/scripts/run-ge0032-pg-verification.mjs	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/ge0032-curr-diff/scripts/run-ge0032-pg-verification.mjs	2026-11-28 12:01:12.689503142 +0000
+@@ -0,0 +1,384 @@
++#!/usr/bin/env node
++/**
++ * MinaDental GE-0032 — Real PostgreSQL 15.20 + pgTAP + Concurrency Verification Runner
++ *
++ * Strictly executes against an ISOLATED LOCAL PostgreSQL 15.20 instance
++ * (`/tmp:55432`, database `minadental_ge0032_test`) using ONLY synthetic test data.
++ * ZERO connections or writes to any remote/production Supabase database.
++ */
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import path from 'node:path';
++import { execFileSync, spawn } from 'node:child_process';
++
++const ROOT = process.cwd();
++const PG_HOST = process.env.PGHOST || '/tmp';
++const PG_PORT = process.env.PGPORT || '55432';
++const PG_USER = process.env.PGUSER || 'postgres';
++const TEST_DB = process.env.GE0032_PG_DB || 'minadental_ge0032_test';
++const LOG_DIR = path.join(ROOT, 'artifacts-ge0032', 'raw-logs');
++fs.mkdirSync(LOG_DIR, { recursive: true });
++
++function psql(db, args, input) {
++  return execFileSync(
++    'psql',
++    ['-h', PG_HOST, '-p', PG_PORT, '-U', PG_USER, '-d', db, '-v', 'ON_ERROR_STOP=1', ...args],
++    { encoding: 'utf8', input, maxBuffer: 20 * 1024 * 1024 }
++  );
++}
++
++function psqlAsync(db, sql) {
++  return new Promise((resolve) => {
++    const child = spawn(
++      'psql',
++      ['-h', PG_HOST, '-p', PG_PORT, '-U', PG_USER, '-d', db, '-v', 'ON_ERROR_STOP=1', '-t', '-A'],
++      { stdio: ['pipe', 'pipe', 'pipe'] }
++    );
++    let stdout = '';
++    let stderr = '';
++    child.stdout.on('data', (d) => { stdout += d.toString('utf8'); });
++    child.stderr.on('data', (d) => { stderr += d.toString('utf8'); });
++    child.on('close', (code) => {
++      resolve({ code, stdout: stdout.trim(), stderr: stderr.trim() });
++    });
++    child.stdin.write(sql);
++    child.stdin.end();
++  });
++}
++
++const MIGRATION_CHAIN = [
++  'supabase/baselines/v12_empty_clinic_foundation.sql',
++  'supabase/baselines/v12_advisor_hardening.sql',
++  'supabase/baselines/v12_rpc_grants.sql',
++  'supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql',
++  'supabase/migrations/20261130000000_v15_clinical_record_odontogram_and_patient_safety.sql',
++  'supabase/migrations/20261201000000_v16_financial_intelligence_ledger_and_reconciliation.sql',
++  'supabase/migrations/20261202000000_ge0004_manager_auth_membership_rls_recovery.sql',
++  'supabase/migrations/20261203000000_ge0007_authenticated_grants_and_rls_audit.sql',
++];
++
++const BOOTSTRAP_SUPABASE_SHIM_SQL = `
++DO $$
++BEGIN
++  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
++    CREATE ROLE anon NOLOGIN NOINHERIT;
++  END IF;
++  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
++    CREATE ROLE authenticated NOLOGIN NOINHERIT;
++  END IF;
++  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
++    CREATE ROLE service_role NOLOGIN NOINHERIT BYPASSRLS;
++  END IF;
++END $$;
++
++CREATE SCHEMA IF NOT EXISTS auth;
++CREATE SCHEMA IF NOT EXISTS extensions;
++CREATE SCHEMA IF NOT EXISTS storage;
++
++CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
++CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA public;
++
++GRANT USAGE ON SCHEMA extensions TO PUBLIC, anon, authenticated;
++GRANT USAGE ON SCHEMA auth TO authenticated;
++
++CREATE TABLE IF NOT EXISTS auth.users (
++  id uuid PRIMARY KEY,
++  email text,
++  created_at timestamptz NOT NULL DEFAULT now()
++);
++
++-- Supabase-compatible auth.uid() with strict JWT exp validation:
++-- Returns NULL if claims are absent, sub is invalid, or JWT exp is in the past.
++CREATE OR REPLACE FUNCTION auth.uid()
++RETURNS uuid
++LANGUAGE plpgsql
++STABLE
++AS $$
++DECLARE
++  v_raw text;
++  v_claims jsonb;
++  v_sub text;
++  v_exp bigint;
++BEGIN
++  v_raw := current_setting('request.jwt.claims', true);
++  IF v_raw IS NULL OR btrim(v_raw) = '' THEN
++    RETURN NULL;
++  END IF;
++  v_claims := v_raw::jsonb;
++  IF v_claims ? 'exp' THEN
++    v_exp := (v_claims->>'exp')::bigint;
++    IF v_exp IS NOT NULL AND v_exp <= FLOOR(EXTRACT(EPOCH FROM now()))::bigint THEN
++      RETURN NULL;
++    END IF;
++  END IF;
++  v_sub := v_claims->>'sub';
++  IF v_sub IS NULL OR btrim(v_sub) = '' THEN
++    RETURN NULL;
++  END IF;
++  RETURN v_sub::uuid;
++EXCEPTION WHEN OTHERS THEN
++  RETURN NULL;
++END;
++$$;
++
++CREATE OR REPLACE FUNCTION auth.role()
++RETURNS text
++LANGUAGE plpgsql
++STABLE
++AS $$
++DECLARE
++  v_raw text := current_setting('request.jwt.claims', true);
++BEGIN
++  IF v_raw IS NULL OR btrim(v_raw) = '' THEN
++    RETURN NULL;
++  END IF;
++  RETURN (v_raw::jsonb)->>'role';
++EXCEPTION WHEN OTHERS THEN
++  RETURN NULL;
++END;
++$$;
++
++CREATE OR REPLACE FUNCTION auth.jwt()
++RETURNS jsonb
++LANGUAGE plpgsql
++STABLE
++AS $$
++DECLARE
++  v_raw text := current_setting('request.jwt.claims', true);
++BEGIN
++  IF v_raw IS NULL OR btrim(v_raw) = '' THEN
++    RETURN '{}'::jsonb;
++  END IF;
++  RETURN v_raw::jsonb;
++EXCEPTION WHEN OTHERS THEN
++  RETURN '{}'::jsonb;
++END;
++$$;
++
++GRANT EXECUTE ON FUNCTION auth.uid() TO PUBLIC, anon, authenticated;
++GRANT EXECUTE ON FUNCTION auth.role() TO PUBLIC, anon, authenticated;
++GRANT EXECUTE ON FUNCTION auth.jwt() TO PUBLIC, anon, authenticated;
++`;
++
++async function main() {
++  const migrationLogs = [];
++  const logLine = (msg) => {
++    console.log(msg);
++    migrationLogs.push(msg);
++  };
++
++  // 1. Verify PostgreSQL 15.20 engine & reset isolated database
++  const pgVersion = psql('postgres', ['-t', '-A', '-c', 'SELECT version();']).trim();
++  logLine(`[GE-0032] Target Engine: ${pgVersion}`);
++  logLine(`[GE-0032] Isolated Local DB: ${TEST_DB} (${PG_HOST}:${PG_PORT}) — ZERO remote/production writes`);
++
++  psql('postgres', ['-c', `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${TEST_DB}' AND pid <> pg_backend_pid();`]);
++  psql('postgres', ['-c', `DROP DATABASE IF EXISTS ${TEST_DB};`]);
++  psql('postgres', ['-c', `CREATE DATABASE ${TEST_DB};`]);
++
++  // 2. Install Supabase auth/extensions shim & pgTAP extension
++  const shimOut = psql(TEST_DB, [], BOOTSTRAP_SUPABASE_SHIM_SQL);
++  logLine(`[GE-0032] Supabase auth/pgcrypto/pgTAP shim applied cleanly.\n${shimOut.trim()}`);
++
++  const pgtapVer = psql(TEST_DB, ['-t', '-A', '-c', 'SELECT pgtap_version();']).trim();
++  logLine(`[GE-0032] pgTAP version: ${pgtapVer}`);
++
++  // 3. Apply ALL real migrations in exact order
++  for (const relPath of MIGRATION_CHAIN) {
++    const absPath = path.join(ROOT, relPath);
++    logLine(`\n--- Applying migration: ${relPath} ---`);
++    const out = psql(TEST_DB, ['-f', absPath]);
++    logLine(out.trim() || 'OK');
++  }
++  fs.writeFileSync(path.join(LOG_DIR, 'pg-migrations-apply.log'), `${migrationLogs.join('\n')}\n`, 'utf8');
++  console.log(`\n[GE-0032] All ${MIGRATION_CHAIN.length} real SQL migrations applied cleanly to PostgreSQL 15.20!`);
++
++  // 4. Execute real pgTAP test suite via pg_prove
++  console.log('\n[GE-0032] Running real pgTAP suite via pg_prove...');
++  const pgtapFile = path.join(ROOT, 'supabase', 'tests', 'ge0032_real_postgresql_rls_and_rpc.pgtap.sql');
++  const pgtapOut = execFileSync(
++    'pg_prove',
++    ['-h', PG_HOST, '-p', PG_PORT, '-U', PG_USER, '-d', TEST_DB, '-v', pgtapFile],
++    { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }
++  );
++  fs.writeFileSync(path.join(LOG_DIR, 'pgtap-results.log'), pgtapOut, 'utf8');
++  console.log(pgtapOut);
++
++  // 5. Execute TRUE Multi-Connection Concurrency & Atomic Rollback Tests
++  console.log('[GE-0032] Running multi-connection PostgreSQL concurrency & atomic rollback tests...');
++  const concLog = [];
++  const addConc = (line) => {
++    console.log(line);
++    concLog.push(line);
++  };
++
++  const futureExp = Math.floor(Date.now() / 1000) + 3600;
++
++  // Seed persistent synthetic fixtures for multi-connection tests
++  psql(TEST_DB, [], `
++    BEGIN;
++    SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"99999999-2222-4222-8222-222222222222","exp":${futureExp}}', true);
++    INSERT INTO public.clinic_tenants (id, name) VALUES ('conc_tenant', 'Concurrency Clinic');
++    INSERT INTO public.clinic_branches (tenant_id, id, name) VALUES ('conc_tenant', 'main', 'Main Branch');
++    INSERT INTO auth.users (id) VALUES
++      ('99999999-1111-4111-8111-111111111111'),
++      ('99999999-2222-4222-8222-222222222222');
++    INSERT INTO public.clinic_memberships (user_id, tenant_id, branch_id, role, active, all_branches) VALUES
++      ('99999999-1111-4111-8111-111111111111', 'conc_tenant', 'main', 'secretary', true, false),
++      ('99999999-2222-4222-8222-222222222222', 'conc_tenant', 'main', 'manager',   true, true);
++    INSERT INTO public.patients (id, tenant_id, branch_id, first_name, last_name, gender, status) VALUES
++      ('99999999-aaaa-4000-8000-000000000001', 'conc_tenant', 'main', 'Conc', 'PatientOne', 'female', 'active'),
++      ('99999999-aaaa-4000-8000-000000000002', 'conc_tenant', 'main', 'Conc', 'PatientTwo', 'male',   'active');
++    INSERT INTO public.staff (id, tenant_id, branch_id, first_name, last_name, role, color, active) VALUES
++      ('99999999-bbbb-4000-8000-000000000001', 'conc_tenant', 'main', 'Dr', 'Conc', 'dentist', '#0ea5e9', true);
++    INSERT INTO public.treatments (id, tenant_id, branch_id, patient_id, diagnosis, status, total_cost, performed_at) VALUES
++      ('99999999-cccc-4000-8000-000000000001', 'conc_tenant', 'main', '99999999-aaaa-4000-8000-000000000001', 'Conc Tx', 'completed', 2000000, now());
++    COMMIT;
++  `);
++
++  const makeSessionPrefix = (uid) => `
++    BEGIN;
++    DO $$ BEGIN PERFORM set_config('request.jwt.claims', '{"role":"authenticated","sub":"${uid}","exp":${futureExp}}', true); END $$;
++    SET LOCAL ROLE authenticated;
++  `;
++
++  // --- Concurrency Test A: 4 simultaneous connections booking SAME client_request_id ---
++  const apptSameKeySql = `
++    ${makeSessionPrefix('99999999-1111-4111-8111-111111111111')}
++    SELECT public.book_or_update_appointment_v14(
++      'conc_tenant', 'main', 'conc-appt-same-key-001', NULL,
++      '99999999-aaaa-4000-8000-000000000001', '99999999-bbbb-4000-8000-000000000001',
++      'Concurrent Visit', '2026-12-15', '10:00', 30, 'checkup', 'confirmed', 'Chair-A', 'race-test'
++    )::text;
++    COMMIT;
++  `;
++  const apptSameKeyResults = await Promise.all([
++    psqlAsync(TEST_DB, apptSameKeySql),
++    psqlAsync(TEST_DB, apptSameKeySql),
++    psqlAsync(TEST_DB, apptSameKeySql),
++    psqlAsync(TEST_DB, apptSameKeySql),
++  ]);
++  const apptPayloads = apptSameKeyResults.map((r) => {
++    assert.equal(r.code, 0, `Concurrent same-key booking failed: ${r.stderr}`);
++    const jsonLine = r.stdout.split('\n').find((l) => l.trim().startsWith('{'));
++    return JSON.parse(jsonLine);
++  });
++  const freshApptCount = apptPayloads.filter((p) => p.idempotentReplay === false).length;
++  const replayApptCount = apptPayloads.filter((p) => p.idempotentReplay === true).length;
++  const uniqueApptIds = new Set(apptPayloads.map((p) => p.appointment.id));
++  const dbApptCountA = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.appointments WHERE tenant_id='conc_tenant' AND appointment_date='2026-12-15';"]).trim());
++  const dbIdemCountA = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.appointment_command_idempotency WHERE tenant_id='conc_tenant' AND client_request_id='conc-appt-same-key-001';"]).trim());
++
++  assert.equal(freshApptCount, 1, `Expected 1 fresh appointment commit, got ${freshApptCount}`);
++  assert.equal(replayApptCount, 3, `Expected 3 idempotent replays, got ${replayApptCount}`);
++  assert.equal(uniqueApptIds.size, 1, `Expected 1 unique appointment UUID, got ${uniqueApptIds.size}`);
++  assert.equal(dbApptCountA, 1, `Expected 1 row in public.appointments, got ${dbApptCountA}`);
++  assert.equal(dbIdemCountA, 1, `Expected 1 row in public.appointment_command_idempotency, got ${dbIdemCountA}`);
++  addConc(`PASS [Concurrency A] 4 simultaneous sessions same client_request_id -> fresh=1, replay=3, uniqueId=1, dbRows=${dbApptCountA}, idemRows=${dbIdemCountA}`);
++
++  // --- Concurrency Test B: 2 simultaneous sessions racing for SAME Chair-B / 11:00 slot with DIFFERENT keys ---
++  const makeSlotRaceSql = (reqId, patId) => `
++    ${makeSessionPrefix('99999999-1111-4111-8111-111111111111')}
++    SELECT public.book_or_update_appointment_v14(
++      'conc_tenant', 'main', '${reqId}', NULL,
++      '${patId}', '99999999-bbbb-4000-8000-000000000001',
++      'Slot Race', '2026-12-16', '11:00', 30, 'checkup', 'confirmed', 'Chair-B', 'race'
++    )::text;
++    COMMIT;
++  `;
++  const slotRaceResults = await Promise.all([
++    psqlAsync(TEST_DB, makeSlotRaceSql('conc-slot-race-1', '99999999-aaaa-4000-8000-000000000001')),
++    psqlAsync(TEST_DB, makeSlotRaceSql('conc-slot-race-2', '99999999-aaaa-4000-8000-000000000002')),
++  ]);
++  const slotSucceeded = slotRaceResults.filter((r) => r.code === 0);
++  const slotConflicted = slotRaceResults.filter((r) => r.code !== 0 && r.stderr.includes('MINA_APPT_CONFLICT'));
++  const dbSlotCount = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.appointments WHERE tenant_id='conc_tenant' AND appointment_date='2026-12-16';"]).trim());
++  const dbSlotIdemCount = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.appointment_command_idempotency WHERE tenant_id='conc_tenant' AND client_request_id LIKE 'conc-slot-race-%';"]).trim());
++
++  assert.equal(slotSucceeded.length, 1, `Expected exactly 1 slot winner, got ${slotSucceeded.length}`);
++  assert.equal(slotConflicted.length, 1, `Expected exactly 1 MINA_APPT_CONFLICT loser, got ${slotConflicted.length}`);
++  assert.equal(dbSlotCount, 1, `Expected 1 committed appointment in slot race, got ${dbSlotCount}`);
++  assert.equal(dbSlotIdemCount, 1, `Expected 1 idempotency row (loser rolled back), got ${dbSlotIdemCount}`);
++  addConc(`PASS [Concurrency B] 2 simultaneous sessions racing for same slot -> winner=1, MINA_APPT_CONFLICT=1, dbRows=${dbSlotCount}, idemRows=${dbSlotIdemCount}`);
++
++  // --- Concurrency Test C: 4 simultaneous sessions posting SAME payment idempotency_key ---
++  const paySameKeySql = `
++    ${makeSessionPrefix('99999999-1111-4111-8111-111111111111')}
++    SELECT public.post_patient_payment_v16(
++      'conc_tenant', 'main', '99999999-aaaa-4000-8000-000000000001',
++      1500000, 'card', '2026-12-15', 'conc-pay-same-key-001',
++      '[{"chargeId":"99999999-cccc-4000-8000-000000000001","amount":1500000}]'::jsonb,
++      'Concurrent payment test', '99999999-bbbb-4000-8000-000000000001'
++    )::text;
++    COMMIT;
++  `;
++  const paySameKeyResults = await Promise.all([
++    psqlAsync(TEST_DB, paySameKeySql),
++    psqlAsync(TEST_DB, paySameKeySql),
++    psqlAsync(TEST_DB, paySameKeySql),
++    psqlAsync(TEST_DB, paySameKeySql),
++  ]);
++  const payPayloads = paySameKeyResults.map((r) => {
++    assert.equal(r.code, 0, `Concurrent same-key payment failed: ${r.stderr}`);
++    const jsonLine = r.stdout.split('\n').find((l) => l.trim().startsWith('{'));
++    return JSON.parse(jsonLine);
++  });
++  const freshPayCount = payPayloads.filter((p) => p.idempotentReplay === false).length;
++  const replayPayCount = payPayloads.filter((p) => p.idempotentReplay === true).length;
++  const uniquePayIds = new Set(payPayloads.map((p) => p.paymentId));
++  const dbPayRows = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.payments WHERE tenant_id='conc_tenant' AND idempotency_key='conc-pay-same-key-001';"]).trim());
++  const dbJournalRows = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.journal_entries WHERE tenant_id='conc_tenant';"]).trim());
++  const dbTxRows = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.finance_transactions WHERE tenant_id='conc_tenant';"]).trim());
++  const dbPayIdemRows = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.finance_command_idempotency WHERE tenant_id='conc_tenant' AND idempotency_key='conc-pay-same-key-001';"]).trim());
++  const journalBalance = psql(TEST_DB, ['-t', '-A', '-c', "SELECT SUM(debit_toman) || ':' || SUM(credit_toman) FROM public.journal_lines WHERE tenant_id='conc_tenant';"]).trim();
++
++  assert.equal(freshPayCount, 1, `Expected 1 fresh payment commit, got ${freshPayCount}`);
++  assert.equal(replayPayCount, 3, `Expected 3 payment replays, got ${replayPayCount}`);
++  assert.equal(uniquePayIds.size, 1, `Expected 1 unique paymentId, got ${uniquePayIds.size}`);
++  assert.equal(dbPayRows, 1, `Expected 1 payment row, got ${dbPayRows}`);
++  assert.equal(dbJournalRows, 1, `Expected 1 journal_entry row, got ${dbJournalRows}`);
++  assert.equal(dbTxRows, 1, `Expected 1 finance_transaction row, got ${dbTxRows}`);
++  assert.equal(dbPayIdemRows, 1, `Expected 1 finance_command_idempotency row, got ${dbPayIdemRows}`);
++  assert.equal(journalBalance, '1500000:1500000', `Expected balanced 1500000:1500000 journal, got ${journalBalance}`);
++  addConc(`PASS [Concurrency C] 4 simultaneous sessions same payment key -> fresh=1, replay=3, uniqueId=1, payments=${dbPayRows}, journals=${dbJournalRows}, tx=${dbTxRows}, idem=${dbPayIdemRows}, debit:credit=${journalBalance}`);
++
++  // --- Concurrency Test D: 2 simultaneous payments racing against remaining 500,000 balance (atomic guard) ---
++  const makePayBalanceRaceSql = (idemKey) => `
++    ${makeSessionPrefix('99999999-1111-4111-8111-111111111111')}
++    SELECT public.post_patient_payment_v16(
++      'conc_tenant', 'main', '99999999-aaaa-4000-8000-000000000001',
++      500000, 'cash', '2026-12-15', '${idemKey}',
++      '[{"chargeId":"99999999-cccc-4000-8000-000000000001","amount":500000}]'::jsonb,
++      'Remaining balance race', '99999999-bbbb-4000-8000-000000000001'
++    )::text;
++    COMMIT;
++  `;
++  const balanceRaceResults = await Promise.all([
++    psqlAsync(TEST_DB, makePayBalanceRaceSql('conc-bal-race-1')),
++    psqlAsync(TEST_DB, makePayBalanceRaceSql('conc-bal-race-2')),
++  ]);
++  const balWinners = balanceRaceResults.filter((r) => r.code === 0);
++  const balRejected = balanceRaceResults.filter((r) => r.code !== 0 && r.stderr.includes('MINA_FIN_CHARGE_OVERPAID'));
++  const finalAllocated = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT allocated_paid_amount FROM public.service_charges WHERE treatment_id='99999999-cccc-4000-8000-000000000001';"]).trim());
++  const finalPayCount = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.payments WHERE tenant_id='conc_tenant';"]).trim());
++  const finalJournalCount = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.journal_entries WHERE tenant_id='conc_tenant';"]).trim());
++  const finalTxCount = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.finance_transactions WHERE tenant_id='conc_tenant';"]).trim());
++  const finalIdemCount = Number(psql(TEST_DB, ['-t', '-A', '-c', "SELECT count(*) FROM public.finance_command_idempotency WHERE tenant_id='conc_tenant';"]).trim());
++
++  assert.equal(balWinners.length, 1, `Expected 1 balance race winner, got ${balWinners.length}`);
++  assert.equal(balRejected.length, 1, `Expected 1 MINA_FIN_CHARGE_OVERPAID rejection, got ${balRejected.length}`);
++  assert.equal(finalAllocated, 2000000, `Expected exact allocated_paid_amount=2000000, got ${finalAllocated}`);
++  assert.equal(finalPayCount, 2, `Expected exact 2 total payments (loser fully rolled back), got ${finalPayCount}`);
++  assert.equal(finalJournalCount, 2, `Expected exact 2 journal_entries, got ${finalJournalCount}`);
++  assert.equal(finalTxCount, 2, `Expected exact 2 finance_transactions, got ${finalTxCount}`);
++  assert.equal(finalIdemCount, 2, `Expected exact 2 finance_command_idempotency rows, got ${finalIdemCount}`);
++  addConc(`PASS [Concurrency D] 2 simultaneous payments racing for final 500k open balance -> winner=1, MINA_FIN_CHARGE_OVERPAID=1 (atomic rollback), allocated=${finalAllocated}/2000000, payments=${finalPayCount}, journals=${finalJournalCount}, tx=${finalTxCount}, idem=${finalIdemCount}`);
++
++  fs.writeFileSync(path.join(LOG_DIR, 'pg-concurrency-atomic.log'), `${concLog.join('\n')}\n`, 'utf8');
++  console.log('\n[GE-0032] ALL REAL POSTGRESQL 15.20 + pgTAP + CONCURRENCY TESTS PASSED!');
++}
++
++main().catch((err) => {
++  console.error('[GE-0032] FAILED:', err);
++  process.exit(1);
++});
+diff -ruN /tmp/ge0031-clean-diff/supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql /tmp/ge0032-curr-diff/supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql
+--- /tmp/ge0031-clean-diff/supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql	2026-11-28 03:34:06.000000000 +0000
++++ /tmp/ge0032-curr-diff/supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql	2026-11-28 11:57:07.208590100 +0000
+@@ -17,6 +17,9 @@
+ 
+ BEGIN;
+ 
++CREATE SCHEMA IF NOT EXISTS private;
++REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
++
+ -- 1. Persistent Idempotency Ledger for Transactional Scheduling Commands
+ CREATE TABLE IF NOT EXISTS public.appointment_command_idempotency (
+   tenant_id text NOT NULL,
+@@ -338,7 +341,7 @@
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ VOLATILE
+-SECURITY INVOKER
++SECURITY DEFINER
+ SET search_path = ''
+ AS $$
+ DECLARE
+@@ -363,6 +366,18 @@
+     RAISE EXCEPTION 'MINA_APPT_MISSING_REQUEST_ID: client_request_id is required for idempotent scheduling' USING ERRCODE = '22023';
+   END IF;
+ 
++  IF p_patient_id IS NOT NULL THEN
++    PERFORM 1 FROM public.patients
++    WHERE id = p_patient_id
++      AND tenant_id = p_tenant_id
++      AND branch_id = p_branch_id;
++    IF NOT FOUND THEN
++      RAISE EXCEPTION 'MINA_APPT_SCOPE_MISMATCH: Patient % does not belong to tenant % branch %',
++        p_patient_id, p_tenant_id, p_branch_id
++        USING ERRCODE = '42501';
++    END IF;
++  END IF;
++
+   PERFORM set_config('mina.in_appointment_rpc', 'true', true);
+ 
+   PERFORM pg_advisory_xact_lock(
+diff -ruN /tmp/ge0031-clean-diff/supabase/migrations/20261130000000_v15_clinical_record_odontogram_and_patient_safety.sql /tmp/ge0032-curr-diff/supabase/migrations/20261130000000_v15_clinical_record_odontogram_and_patient_safety.sql
+--- /tmp/ge0031-clean-diff/supabase/migrations/20261130000000_v15_clinical_record_odontogram_and_patient_safety.sql	2026-11-28 03:34:07.000000000 +0000
++++ /tmp/ge0032-curr-diff/supabase/migrations/20261130000000_v15_clinical_record_odontogram_and_patient_safety.sql	2026-11-28 11:57:13.824144712 +0000
+@@ -46,7 +46,7 @@
+   walk_in_reason text,
+   started_at timestamptz NOT NULL DEFAULT now(),
+   ended_at timestamptz,
+-  created_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
++  created_by uuid NOT NULL DEFAULT auth.uid(),
+   created_at timestamptz NOT NULL DEFAULT now(),
+   updated_at timestamptz NOT NULL DEFAULT now(),
+   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id)
+@@ -102,7 +102,7 @@
+   certainty text NOT NULL DEFAULT 'unconfirmed'
+     CHECK (certainty IN ('unconfirmed', 'suspected', 'confirmed_by_clinician')),
+   source_statement text,
+-  reviewed_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
++  reviewed_by uuid NOT NULL DEFAULT auth.uid(),
+   reviewer_role text NOT NULL,
+   reviewed_at timestamptz NOT NULL DEFAULT now(),
+   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id)
+@@ -193,7 +193,7 @@
+   provenance_source text NOT NULL DEFAULT 'clinician_direct'
+     CHECK (provenance_source IN ('clinician_direct', 'legacy_reconciled', 'assistant_draft')),
+   notes text,
+-  authored_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
++  authored_by uuid NOT NULL DEFAULT auth.uid(),
+   authored_role text NOT NULL,
+   recorded_at timestamptz NOT NULL DEFAULT now(),
+   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id)
+@@ -263,7 +263,7 @@
+   version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+   parent_note_id uuid REFERENCES public.clinical_notes(id) ON DELETE RESTRICT,
+   amendment_reason text,
+-  authored_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
++  authored_by uuid NOT NULL DEFAULT auth.uid(),
+   signed_by uuid,
+   signer_role text,
+   signed_at timestamptz,
+@@ -319,12 +319,13 @@
+ DECLARE
+   v_role text;
+ BEGIN
+-  v_role := public.app_resolve_verified_role(NEW.tenant_id, NEW.branch_id);
+   IF TG_OP = 'DELETE' THEN
+     RAISE EXCEPTION 'MINA_CLINICAL_NOTE_IMMUTABLE: Clinical notes cannot be deleted'
+       USING ERRCODE = '42501';
+   END IF;
+ 
++  v_role := public.app_resolve_verified_role(NEW.tenant_id, NEW.branch_id);
++
+   IF NEW.note_status IN ('signed', 'amended') AND (v_role IS NULL OR v_role NOT IN ('manager', 'dentist')) THEN
+     RAISE EXCEPTION 'MINA_CLINICAL_SIGN_FORBIDDEN: Only verified dentist or manager may sign or amend clinical notes'
+       USING ERRCODE = '42501';
+@@ -374,7 +375,7 @@
+   signed_at timestamptz,
+   withdrawn_at timestamptz,
+   withdrawal_reason text,
+-  created_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
++  created_by uuid NOT NULL DEFAULT auth.uid(),
+   created_at timestamptz NOT NULL DEFAULT now(),
+   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id)
+ );
+diff -ruN /tmp/ge0031-clean-diff/supabase/migrations/20261201000000_v16_financial_intelligence_ledger_and_reconciliation.sql /tmp/ge0032-curr-diff/supabase/migrations/20261201000000_v16_financial_intelligence_ledger_and_reconciliation.sql
+--- /tmp/ge0031-clean-diff/supabase/migrations/20261201000000_v16_financial_intelligence_ledger_and_reconciliation.sql	2026-11-28 03:34:06.000000000 +0000
++++ /tmp/ge0032-curr-diff/supabase/migrations/20261201000000_v16_financial_intelligence_ledger_and_reconciliation.sql	2026-11-28 11:57:27.030151816 +0000
+@@ -110,7 +110,7 @@
+   due_date date,
+   posted_at timestamptz,
+   version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+-  created_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
++  created_by uuid NOT NULL DEFAULT auth.uid(),
+   created_at timestamptz NOT NULL DEFAULT now(),
+   updated_at timestamptz NOT NULL DEFAULT now(),
+   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id) ON DELETE RESTRICT
+@@ -162,7 +162,8 @@
+   ADD COLUMN IF NOT EXISTS idempotency_key text,
+   ADD COLUMN IF NOT EXISTS provider_staff_id uuid,
+   ADD COLUMN IF NOT EXISTS financial_account_id uuid,
+-  ADD COLUMN IF NOT EXISTS reversal_reason text;
++  ADD COLUMN IF NOT EXISTS reversal_reason text,
++  ADD COLUMN IF NOT EXISTS created_by uuid;
+ 
+ ALTER TABLE public.finance_transactions
+   ADD COLUMN IF NOT EXISTS posting_status text NOT NULL DEFAULT 'posted'
+@@ -171,7 +172,8 @@
+   ADD COLUMN IF NOT EXISTS journal_entry_id uuid,
+   ADD COLUMN IF NOT EXISTS currency_unit text NOT NULL DEFAULT 'IRR_TOMAN',
+   ADD COLUMN IF NOT EXISTS source_account_id uuid,
+-  ADD COLUMN IF NOT EXISTS destination_account_id uuid;
++  ADD COLUMN IF NOT EXISTS destination_account_id uuid,
++  ADD COLUMN IF NOT EXISTS created_by uuid;
+ 
+ ALTER TABLE public.checks
+   ADD COLUMN IF NOT EXISTS instrument_purpose text NOT NULL DEFAULT 'collectible'
+@@ -235,7 +237,7 @@
+   allocation_kind text NOT NULL DEFAULT 'payment' CHECK (allocation_kind IN ('payment', 'credit_apply', 'reversal')),
+   reversal_of_allocation_id uuid REFERENCES public.payment_allocations(id) ON DELETE RESTRICT,
+   stable_key text NOT NULL,
+-  created_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
++  created_by uuid NOT NULL DEFAULT auth.uid(),
+   created_at timestamptz NOT NULL DEFAULT now(),
+   UNIQUE (tenant_id, branch_id, stable_key),
+   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id) ON DELETE RESTRICT
+@@ -269,7 +271,7 @@
+   currency_unit text NOT NULL DEFAULT 'IRR_TOMAN' CHECK (currency_unit = 'IRR_TOMAN'),
+   status text NOT NULL DEFAULT 'posted' CHECK (status IN ('posted', 'reversed')),
+   memo text,
+-  created_by uuid NOT NULL DEFAULT (SELECT auth.uid()),
++  created_by uuid NOT NULL DEFAULT auth.uid(),
+   posted_at timestamptz NOT NULL DEFAULT now(),
+   FOREIGN KEY (tenant_id, branch_id) REFERENCES public.clinic_branches(tenant_id, id) ON DELETE RESTRICT
+ );
+@@ -429,7 +431,7 @@
+   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+   tenant_id text NOT NULL,
+   branch_id text NOT NULL,
+-  actor_user_id uuid NOT NULL DEFAULT (SELECT auth.uid()),
++  actor_user_id uuid NOT NULL DEFAULT auth.uid(),
+   actor_role text NOT NULL,
+   operation text NOT NULL,
+   entity_type text NOT NULL,
+@@ -593,6 +595,11 @@
+     'hex'
+   );
+ 
++  -- Serialize concurrent callers sharing the same idempotency_key within scope
++  PERFORM pg_advisory_xact_lock(
++    hashtext('mina_fin_idemp:' || p_tenant_id || ':' || p_branch_id || ':post_patient_payment_v16:' || btrim(p_idempotency_key))
++  );
++
+   SELECT * INTO v_existing
+   FROM public.finance_command_idempotency
+   WHERE tenant_id = p_tenant_id
+@@ -661,7 +668,7 @@
+         GREATEST(0, ROUND(COALESCE(t.total_cost, 0))::bigint),
+         GREATEST(0, ROUND(COALESCE(t.discount, 0))::bigint),
+         GREATEST(0, ROUND(COALESCE(t.paid_amount, 0))::bigint),
+-        t.performed_at, now(), v_actor
++        t.performed_at::date, now(), v_actor
+       FROM public.treatments t
+       WHERE t.id = v_charge_id
+         AND t.tenant_id = p_tenant_id
+diff -ruN /tmp/ge0031-clean-diff/supabase/migrations/20261202000000_ge0004_manager_auth_membership_rls_recovery.sql /tmp/ge0032-curr-diff/supabase/migrations/20261202000000_ge0004_manager_auth_membership_rls_recovery.sql
+--- /tmp/ge0031-clean-diff/supabase/migrations/20261202000000_ge0004_manager_auth_membership_rls_recovery.sql	2026-11-28 03:34:06.000000000 +0000
++++ /tmp/ge0032-curr-diff/supabase/migrations/20261202000000_ge0004_manager_auth_membership_rls_recovery.sql	2026-11-28 11:57:37.067787443 +0000
+@@ -98,14 +98,24 @@
+ GRANT EXECUTE ON FUNCTION public.app_resolve_verified_role(text, text) TO authenticated;
+ 
+ -- ----------------------------------------------------------------------------
+--- 2. Authoritative Domain/Operation RBAC Matrix (Full Manager Access in Scope)
++-- 2. Authoritative Domain/Operation RBAC Matrix (Reconciled with Approved V12 Policy)
++--    Preserves exact V12 parameter names (table_category, record_owner_user_id)
++--    for clean PostgreSQL 15 CREATE OR REPLACE compatibility.
++--    Approved Policy (v12_empty_clinic_foundation + accessControl.ts):
++--      - patients:   SELECT all; INSERT/UPDATE manager,dentist,secretary (assistant DENIED); DELETE manager
++--      - clinical:   SELECT all; INSERT/UPDATE manager,dentist (secretary & assistant DENIED); DELETE manager
++--      - operations: SELECT all; INSERT/UPDATE manager,dentist,secretary,assistant; DELETE manager
++--      - billing:    manager full; secretary SELECT/INSERT only (UPDATE/DELETE DENIED); dentist/assistant DENIED
++--      - ledger:     manager ONLY (dentist/secretary/assistant DENIED)
++--      - payroll:    manager full; dentist own SELECT only (record_owner_user_id = auth.uid())
++--      - admin:      SELECT all; INSERT/UPDATE/DELETE manager ONLY
+ -- ----------------------------------------------------------------------------
+ CREATE OR REPLACE FUNCTION public.app_authorize_clinic_op(
+   target_tenant text,
+   target_branch text,
+-  domain text,
++  table_category text,
+   op text,
+-  record_owner uuid DEFAULT NULL
++  record_owner_user_id uuid DEFAULT NULL
+ )
+ RETURNS boolean
+ LANGUAGE plpgsql
+@@ -117,51 +127,38 @@
+   v_role text;
+ BEGIN
+   v_role := public.app_resolve_verified_role(target_tenant, target_branch);
+-  IF v_role IS NULL THEN
++  IF v_role IS NULL OR op NOT IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE') THEN
+     RETURN false;
+   END IF;
+ 
+   -- Verified manager has complete scoped authority within (target_tenant, target_branch)
+   IF v_role = 'manager' THEN
+-    RETURN domain IN ('clinical', 'admin', 'billing', 'ledger', 'payroll')
+-       AND op IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE');
++    RETURN table_category IN ('patients', 'clinical', 'operations', 'billing', 'ledger', 'payroll', 'admin');
+   END IF;
+ 
+-  IF domain = 'clinical' THEN
+-    IF op = 'SELECT' THEN
+-      RETURN v_role IN ('dentist', 'secretary', 'assistant');
+-    ELSIF op IN ('INSERT', 'UPDATE') THEN
+-      RETURN v_role IN ('dentist', 'secretary', 'assistant');
+-    ELSIF op = 'DELETE' THEN
+-      RETURN false;
+-    END IF;
+-  ELSIF domain = 'billing' THEN
+-    IF op IN ('SELECT', 'INSERT', 'UPDATE') THEN
+-      RETURN v_role = 'secretary';
+-    ELSIF op = 'DELETE' THEN
+-      RETURN false;
+-    END IF;
+-  ELSIF domain = 'ledger' THEN
+-    IF op IN ('SELECT', 'INSERT') THEN
+-      RETURN v_role = 'secretary';
++  RETURN CASE table_category
++    WHEN 'ledger' THEN
++      false
++    WHEN 'payroll' THEN
++      v_role = 'dentist'
++      AND op = 'SELECT'
++      AND record_owner_user_id IS NOT NULL
++      AND record_owner_user_id = auth.uid()
++    WHEN 'billing' THEN
++      v_role = 'secretary' AND op IN ('SELECT', 'INSERT')
++    WHEN 'admin' THEN
++      op = 'SELECT' AND v_role IN ('dentist', 'secretary', 'assistant')
++    WHEN 'clinical' THEN
++      (op = 'SELECT' AND v_role IN ('dentist', 'secretary', 'assistant'))
++      OR (op IN ('INSERT', 'UPDATE') AND v_role = 'dentist')
++    WHEN 'operations' THEN
++      op IN ('SELECT', 'INSERT', 'UPDATE') AND v_role IN ('dentist', 'secretary', 'assistant')
++    WHEN 'patients' THEN
++      (op = 'SELECT' AND v_role IN ('dentist', 'secretary', 'assistant'))
++      OR (op IN ('INSERT', 'UPDATE') AND v_role IN ('dentist', 'secretary'))
+     ELSE
+-      RETURN false;
+-    END IF;
+-  ELSIF domain = 'payroll' THEN
+-    IF op = 'SELECT' THEN
+-      RETURN v_role = 'dentist' AND record_owner IS NOT NULL AND record_owner = auth.uid();
+-    ELSE
+-      RETURN false;
+-    END IF;
+-  ELSIF domain = 'admin' THEN
+-    IF op = 'SELECT' THEN
+-      RETURN v_role IN ('dentist', 'secretary', 'assistant');
+-    ELSE
+-      RETURN false;
+-    END IF;
+-  END IF;
+-
+-  RETURN false;
++      false
++  END;
+ END;
+ $$;
+ 
+@@ -169,21 +166,52 @@
+ GRANT EXECUTE ON FUNCTION public.app_authorize_clinic_op(text, text, text, text, uuid) TO authenticated;
+ 
+ -- ----------------------------------------------------------------------------
+--- 3. Remove Legacy JWT Fallback from Tenants Select Policy
++-- 3. Remove Legacy JWT Fallback from Tenants Select Policy (V11 tenants & V12 clinic_tenants)
+ -- ----------------------------------------------------------------------------
+-DROP POLICY IF EXISTS "tenants_member_select" ON public.tenants;
+-CREATE POLICY "tenants_member_select" ON public.tenants
+-  FOR SELECT TO authenticated
+-  USING (
+-    auth.uid() IS NOT NULL
+-    AND EXISTS (
+-      SELECT 1
+-      FROM public.clinic_memberships cm
+-      WHERE cm.user_id = auth.uid()
+-        AND cm.active = true
+-        AND cm.tenant_id = tenants.id
+-    )
+-  );
++DO $$
++BEGIN
++  IF EXISTS (
++    SELECT 1 FROM information_schema.tables
++    WHERE table_schema = 'public' AND table_name = 'tenants'
++  ) THEN
++    EXECUTE 'DROP POLICY IF EXISTS "tenants_member_select" ON public.tenants';
++    EXECUTE $pol$
++      CREATE POLICY "tenants_member_select" ON public.tenants
++        FOR SELECT TO authenticated
++        USING (
++          auth.uid() IS NOT NULL
++          AND EXISTS (
++            SELECT 1
++            FROM public.clinic_memberships cm
++            WHERE cm.user_id = auth.uid()
++              AND cm.active = true
++              AND cm.tenant_id = tenants.id
++          )
++        )
++    $pol$;
++  END IF;
++
++  IF EXISTS (
++    SELECT 1 FROM information_schema.tables
++    WHERE table_schema = 'public' AND table_name = 'clinic_tenants'
++  ) THEN
++    EXECUTE 'DROP POLICY IF EXISTS "tenant_members" ON public.clinic_tenants';
++    EXECUTE $pol$
++      CREATE POLICY "tenant_members" ON public.clinic_tenants
++        FOR SELECT TO authenticated
++        USING (
++          auth.uid() IS NOT NULL
++          AND EXISTS (
++            SELECT 1
++            FROM public.clinic_memberships cm
++            WHERE cm.user_id = auth.uid()
++              AND cm.active = true
++              AND cm.tenant_id = clinic_tenants.id
++          )
++        )
++    $pol$;
++  END IF;
++END $$;
+ 
+ -- ----------------------------------------------------------------------------
+ -- 4. Tighten Scope-Stamping Trigger (Membership-Only, Zero JWT Fallback)
+diff -ruN /tmp/ge0031-clean-diff/supabase/migrations/20261203000000_ge0007_authenticated_grants_and_rls_audit.sql /tmp/ge0032-curr-diff/supabase/migrations/20261203000000_ge0007_authenticated_grants_and_rls_audit.sql
+--- /tmp/ge0031-clean-diff/supabase/migrations/20261203000000_ge0007_authenticated_grants_and_rls_audit.sql	2026-11-28 03:34:06.000000000 +0000
++++ /tmp/ge0032-curr-diff/supabase/migrations/20261203000000_ge0007_authenticated_grants_and_rls_audit.sql	2026-11-28 11:57:37.562089981 +0000
+@@ -36,15 +36,17 @@
+ DECLARE
+   tbl text;
+   all_clinic_tables text[] := ARRAY[
+-    'tenants', 'branches', 'clinic_memberships', 'clinical_audit_events',
++    'tenants', 'branches', 'clinic_tenants', 'clinic_branches',
++    'clinic_memberships', 'clinical_audit_events',
+     'rls_migration_audit_log',
+     'patients', 'appointments', 'treatments', 'treatment_services',
+     'lab_orders', 'implants', 'tooth_conditions', 'payments',
+     'finance_transactions', 'installments', 'checks', 'safteh',
+     'inventory', 'reminders', 'staff', 'staff_salaries', 'staff_shares',
+     'messages', 'advertisements', 'clinic_settings',
+-    'patient_allergies', 'patient_consents', 'clinical_notes',
+-    'odontogram_observations', 'scheduling_idempotency_ledger',
++    'clinical_encounters', 'patient_allergies', 'patient_allergy_reviews',
++    'patient_consents', 'clinical_notes', 'odontogram_observations',
++    'scheduling_idempotency_ledger', 'appointment_command_idempotency',
+     'financial_accounts', 'chart_of_accounts', 'service_charges',
+     'payment_allocations', 'journal_entries', 'journal_lines',
+     'finance_command_idempotency', 'financial_audit_events', 'daily_close_sessions'
+@@ -55,9 +57,7 @@
+     'finance_transactions', 'installments', 'checks', 'safteh',
+     'inventory', 'reminders', 'staff', 'staff_salaries', 'staff_shares',
+     'messages', 'advertisements', 'clinic_settings',
+-    'clinic_memberships', 'clinical_audit_events',
+-    'patient_allergies', 'patient_consents', 'clinical_notes',
+-    'odontogram_observations'
++    'clinical_audit_events', 'patient_allergies'
+   ];
+ BEGIN
+   FOREACH tbl IN ARRAY all_clinic_tables LOOP
+@@ -95,27 +95,31 @@
+ 
+ -- ----------------------------------------------------------------------------
+ -- 2. Re-Verify Explicit Authenticated RLS Policies on public.patients
++--    Bound strictly to approved V12 'patients' category:
++--      SELECT: manager, dentist, secretary, assistant
++--      INSERT/UPDATE: manager, dentist, secretary (assistant DENIED)
++--      DELETE: manager ONLY
+ -- ----------------------------------------------------------------------------
+ DROP POLICY IF EXISTS "patients_select" ON public.patients;
+ CREATE POLICY "patients_select" ON public.patients
+   FOR SELECT TO authenticated
+-  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'clinical', 'SELECT'));
++  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'patients', 'SELECT'));
+ 
+ DROP POLICY IF EXISTS "patients_insert" ON public.patients;
+ CREATE POLICY "patients_insert" ON public.patients
+   FOR INSERT TO authenticated
+-  WITH CHECK (public.app_authorize_clinic_op(tenant_id, branch_id, 'clinical', 'INSERT'));
++  WITH CHECK (public.app_authorize_clinic_op(tenant_id, branch_id, 'patients', 'INSERT'));
+ 
+ DROP POLICY IF EXISTS "patients_update" ON public.patients;
+ CREATE POLICY "patients_update" ON public.patients
+   FOR UPDATE TO authenticated
+-  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'clinical', 'UPDATE'))
+-  WITH CHECK (public.app_authorize_clinic_op(tenant_id, branch_id, 'clinical', 'UPDATE'));
++  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'patients', 'UPDATE'))
++  WITH CHECK (public.app_authorize_clinic_op(tenant_id, branch_id, 'patients', 'UPDATE'));
+ 
+ DROP POLICY IF EXISTS "patients_delete" ON public.patients;
+ CREATE POLICY "patients_delete" ON public.patients
+   FOR DELETE TO authenticated
+-  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'clinical', 'DELETE'));
++  USING (public.app_authorize_clinic_op(tenant_id, branch_id, 'patients', 'DELETE'));
+ 
+ -- ----------------------------------------------------------------------------
+ -- 3. Live Diagnostic RPC (SECURITY INVOKER — Authenticated Only, Never Anon)
+diff -ruN /tmp/ge0031-clean-diff/supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql /tmp/ge0032-curr-diff/supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql
+--- /tmp/ge0031-clean-diff/supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/ge0032-curr-diff/supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql	2026-11-28 12:00:46.485739130 +0000
+@@ -0,0 +1,617 @@
++-- ============================================================================
++-- MINADENTAL GE-0032 — REAL POSTGRESQL 15 + pgTAP SECURITY VERIFICATION SUITE
++--
++-- Scope (Isolated Local PostgreSQL 15.20 — Strictly Synthetic Data):
++--   1. Anonymous (`anon`) zero-access enforcement across tables & RPCs.
++--   2. Complete SELECT / INSERT / UPDATE / DELETE RBAC matrix for ALL roles:
++--        - manager (all_branches = true)
++--        - manager (branch-scoped, all_branches = false)
++--        - dentist
++--        - secretary
++--        - assistant (reconciled with approved V12 policy & accessControl.ts)
++--   3. Cross-Tenant isolation (synth_tenant_a vs synth_tenant_b).
++--   4. Cross-Branch isolation (branch_main vs branch_north).
++--   5. Expired JWT session (`exp` in past -> auth.uid() IS NULL -> fail closed).
++--   6. Revoked membership (`active = false` -> fail closed).
++--   7. Authoritative RPCs (`book_or_update_appointment_v14`,
++--      `post_patient_payment_v16`, `reconcile_day_close_v16`):
++--        - Idempotent replay (exact 1 committed row)
++--        - Modified payload conflict (23505)
++--        - Cross-actor replay rejection (42501)
++--        - Overlapping slot conflict (23P01) + atomic rollback
++--        - Balanced double-entry journal & atomic rollback on closed period
++-- ============================================================================
++
++BEGIN;
++
++SELECT plan(108);
++
++-- ----------------------------------------------------------------------------
++-- Helper: Simulate Supabase PostgREST JWT context with real `exp` validation
++-- ----------------------------------------------------------------------------
++CREATE OR REPLACE FUNCTION pg_temp.set_actor(
++  p_role text,
++  p_uid uuid DEFAULT NULL,
++  p_exp bigint DEFAULT NULL
++)
++RETURNS void
++LANGUAGE plpgsql
++AS $$
++DECLARE
++  v_exp bigint := COALESCE(p_exp, FLOOR(EXTRACT(EPOCH FROM now()))::bigint + 3600);
++BEGIN
++  IF p_role = 'anon' THEN
++    PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon', 'exp', v_exp)::text, true);
++    EXECUTE 'SET LOCAL ROLE anon';
++  ELSIF p_role = 'authenticated' THEN
++    PERFORM set_config(
++      'request.jwt.claims',
++      json_build_object('role', 'authenticated', 'sub', p_uid::text, 'exp', v_exp)::text,
++      true
++    );
++    EXECUTE 'SET LOCAL ROLE authenticated';
++  ELSE
++    RESET ROLE;
++    PERFORM set_config('request.jwt.claims', '', true);
++  END IF;
++END;
++$$;
++
++-- ----------------------------------------------------------------------------
++-- Seed Strictly Synthetic Multi-Tenant / Multi-Branch Test Fixtures
++-- ----------------------------------------------------------------------------
++INSERT INTO public.clinic_tenants (id, name) VALUES
++  ('synth_tenant_a', 'Synthetic Clinic A'),
++  ('synth_tenant_b', 'Synthetic Clinic B');
++
++INSERT INTO public.clinic_branches (tenant_id, id, name) VALUES
++  ('synth_tenant_a', 'branch_main', 'Main Branch A'),
++  ('synth_tenant_a', 'branch_north', 'North Branch A'),
++  ('synth_tenant_b', 'branch_main', 'Main Branch B');
++
++-- Synthetic auth users (UUIDs 1111..8888)
++INSERT INTO auth.users (id) VALUES
++  ('11111111-1111-4111-8111-111111111111'), -- manager_all (tenant A, all_branches=true)
++  ('22222222-2222-4222-8222-222222222222'), -- manager_main (tenant A, branch_main only)
++  ('33333333-3333-4333-8333-333333333333'), -- dentist_main (tenant A, branch_main)
++  ('44444444-4444-4444-8444-444444444444'), -- secretary_main (tenant A, branch_main)
++  ('55555555-5555-4555-8555-555555555555'), -- assistant_main (tenant A, branch_main)
++  ('66666666-6666-4666-8666-666666666666'), -- revoked_mgr (tenant A, active=false)
++  ('77777777-7777-4777-8777-777777777777'), -- manager_tenant_b (tenant B, all_branches=true)
++  ('88888888-8888-4888-8888-888888888888'); -- dentist_other (tenant A, branch_main, second dentist)
++
++INSERT INTO public.clinic_memberships (user_id, tenant_id, branch_id, role, active, all_branches) VALUES
++  ('11111111-1111-4111-8111-111111111111', 'synth_tenant_a', 'branch_main', 'manager',   true,  true),
++  ('22222222-2222-4222-8222-222222222222', 'synth_tenant_a', 'branch_main', 'manager',   true,  false),
++  ('33333333-3333-4333-8333-333333333333', 'synth_tenant_a', 'branch_main', 'dentist',   true,  false),
++  ('44444444-4444-4444-8444-444444444444', 'synth_tenant_a', 'branch_main', 'secretary', true,  false),
++  ('55555555-5555-4555-8555-555555555555', 'synth_tenant_a', 'branch_main', 'assistant', true,  false),
++  ('66666666-6666-4666-8666-666666666666', 'synth_tenant_a', 'branch_main', 'manager',   false, true),
++  ('77777777-7777-4777-8777-777777777777', 'synth_tenant_b', 'branch_main', 'manager',   true,  true),
++  ('88888888-8888-4888-8888-888888888888', 'synth_tenant_a', 'branch_main', 'dentist',   true,  false);
++
++-- Set synthetic manager JWT claim so V12 private.audit_mutation() records attributable actor during fixture seeding
++SELECT set_config(
++  'request.jwt.claims',
++  json_build_object(
++    'role', 'authenticated',
++    'sub', '11111111-1111-4111-8111-111111111111',
++    'exp', FLOOR(EXTRACT(EPOCH FROM now()))::bigint + 3600
++  )::text,
++  true
++);
++
++-- Seed synthetic records across Tenant A (main & north) and Tenant B (main)
++INSERT INTO public.patients (id, tenant_id, branch_id, first_name, last_name, gender, status) VALUES
++  ('aaaaaaaa-0001-4000-8000-000000000001', 'synth_tenant_a', 'branch_main',  'Synth', 'MainPat',  'female', 'active'),
++  ('aaaaaaaa-0002-4000-8000-000000000002', 'synth_tenant_a', 'branch_north', 'Synth', 'NorthPat', 'male',   'active'),
++  ('bbbbbbbb-0001-4000-8000-000000000001', 'synth_tenant_b', 'branch_main',  'Synth', 'TenantB',  'female', 'active');
++
++INSERT INTO public.staff (id, tenant_id, branch_id, first_name, last_name, role, color, active) VALUES
++  ('cccccccc-0001-4000-8000-000000000001', 'synth_tenant_a', 'branch_main', 'Dr', 'SynthOne', 'dentist', '#0ea5e9', true);
++
++INSERT INTO public.treatments (id, tenant_id, branch_id, patient_id, diagnosis, status, total_cost, performed_at) VALUES
++  ('dddddddd-0001-4000-8000-000000000001', 'synth_tenant_a', 'branch_main', 'aaaaaaaa-0001-4000-8000-000000000001', 'Synthetic Endo', 'completed', 2000000, now());
++
++INSERT INTO public.inventory (id, tenant_id, branch_id, name, category, quantity, unit) VALUES
++  ('eeeeeeee-0001-4000-8000-000000000001', 'synth_tenant_a', 'branch_main', 'Synthetic Gloves', 'consumables', 50, 'box');
++
++INSERT INTO public.payments (id, tenant_id, branch_id, patient_id, amount, payment_method, payment_date, status) VALUES
++  ('f0000001-0001-4000-8000-000000000001', 'synth_tenant_a', 'branch_main', 'aaaaaaaa-0001-4000-8000-000000000001', 500000, 'card', '2026-12-01', 'completed');
++
++INSERT INTO public.finance_transactions (id, tenant_id, branch_id, type, category, amount, transaction_date, payment_method, posting_status) VALUES
++  ('f0000002-0001-4000-8000-000000000001', 'synth_tenant_a', 'branch_main', 'expense', 'rent', 1000000, '2026-12-01', 'transfer', 'draft'),
++  ('f0000002-0002-4000-8000-000000000002', 'synth_tenant_a', 'branch_main', 'income',  'patient_payment', 500000, '2026-12-01', 'card', 'posted');
++
++INSERT INTO public.staff_salaries (id, tenant_id, branch_id, staff_id, base_salary, pay_month, pay_year, status, auth_user_id) VALUES
++  ('f0000003-0001-4000-8000-000000000001', 'synth_tenant_a', 'branch_main', 'cccccccc-0001-4000-8000-000000000001', 15000000, 9, 1405, 'paid', '33333333-3333-4333-8333-333333333333'),
++  ('f0000003-0002-4000-8000-000000000002', 'synth_tenant_a', 'branch_main', 'cccccccc-0001-4000-8000-000000000001', 18000000, 9, 1405, 'paid', '88888888-8888-4888-8888-888888888888');
++
++-- ============================================================================
++-- SECTION 1: ANONYMOUS (`anon`) ZERO-ACCESS ENFORCEMENT (Tests 1-8)
++-- ============================================================================
++SELECT pg_temp.set_actor('anon');
++
++SELECT throws_ok('SELECT * FROM public.patients', '42501', NULL, '1. anon DENIED SELECT on patients');
++SELECT throws_ok('SELECT * FROM public.appointments', '42501', NULL, '2. anon DENIED SELECT on appointments');
++SELECT throws_ok('SELECT * FROM public.payments', '42501', NULL, '3. anon DENIED SELECT on payments');
++SELECT throws_ok('SELECT * FROM public.finance_transactions', '42501', NULL, '4. anon DENIED SELECT on finance_transactions');
++SELECT throws_ok('SELECT * FROM public.clinic_memberships', '42501', NULL, '5. anon DENIED SELECT on clinic_memberships');
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','anon-req',NULL,'aaaaaaaa-0001-4000-8000-000000000001',NULL,'t','2026-12-05','09:00',30,'checkup','confirmed','U1',NULL)$$,
++  '42501', NULL, '6. anon DENIED EXECUTE on book_or_update_appointment_v14'
++);
++SELECT throws_ok(
++  $$SELECT public.post_patient_payment_v16('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',100000,'cash','2026-12-05','anon-pay-key')$$,
++  '42501', NULL, '7. anon DENIED EXECUTE on post_patient_payment_v16'
++);
++SELECT throws_ok(
++  'SELECT public.app_diagnose_my_db_access()',
++  '42501', NULL, '8. anon DENIED EXECUTE on app_diagnose_my_db_access'
++);
++
++-- ============================================================================
++-- SECTION 2: EXPIRED JWT SESSION & REVOKED MEMBERSHIP (Tests 9-18)
++-- ============================================================================
++-- 2a. Expired JWT (exp = 1 hour in the past) for active manager_all
++SELECT pg_temp.set_actor('authenticated', '11111111-1111-4111-8111-111111111111', FLOOR(EXTRACT(EPOCH FROM now()))::bigint - 3600);
++
++SELECT is(auth.uid(), NULL::uuid, '9. Expired JWT yields NULL auth.uid()');
++SELECT is((SELECT count(*)::int FROM public.patients), 0, '10. Expired JWT sees 0 patients');
++SELECT throws_ok(
++  $$INSERT INTO public.patients (tenant_id, branch_id, first_name, last_name, gender, status) VALUES ('synth_tenant_a','branch_main','Exp','Test','male','active')$$,
++  '42501', NULL, '11. Expired JWT DENIED INSERT on patients'
++);
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','exp-req',NULL,'aaaaaaaa-0001-4000-8000-000000000001',NULL,'t','2026-12-05','09:00',30,'checkup','confirmed','U1',NULL)$$,
++  '42501', NULL, '12. Expired JWT DENIED book_or_update_appointment_v14'
++);
++SELECT throws_ok(
++  $$SELECT public.post_patient_payment_v16('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',100000,'cash','2026-12-05','exp-pay-key')$$,
++  '42501', NULL, '13. Expired JWT DENIED post_patient_payment_v16'
++);
++
++-- 2b. Revoked membership (active = false)
++SELECT pg_temp.set_actor('authenticated', '66666666-6666-4666-8666-666666666666');
++
++SELECT is(public.app_resolve_verified_role('synth_tenant_a', 'branch_main'), NULL::text, '14. Revoked membership resolves to NULL role');
++SELECT is((SELECT count(*)::int FROM public.patients), 0, '15. Revoked membership sees 0 patients');
++SELECT throws_ok(
++  $$INSERT INTO public.patients (tenant_id, branch_id, first_name, last_name, gender, status) VALUES ('synth_tenant_a','branch_main','Rev','Test','male','active')$$,
++  '42501', NULL, '16. Revoked membership DENIED INSERT on patients'
++);
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','rev-req',NULL,'aaaaaaaa-0001-4000-8000-000000000001',NULL,'t','2026-12-05','09:00',30,'checkup','confirmed','U1',NULL)$$,
++  '42501', NULL, '17. Revoked membership DENIED book_or_update_appointment_v14'
++);
++SELECT throws_ok(
++  $$SELECT public.post_patient_payment_v16('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',100000,'cash','2026-12-05','rev-pay-key')$$,
++  '42501', NULL, '18. Revoked membership DENIED post_patient_payment_v16'
++);
++
++-- ============================================================================
++-- SECTION 3: CROSS-TENANT & CROSS-BRANCH ISOLATION (Tests 19-30)
++-- ============================================================================
++-- 3a. Manager (all_branches = true) in Tenant A sees BOTH Tenant A branches, ZERO Tenant B
++SELECT pg_temp.set_actor('authenticated', '11111111-1111-4111-8111-111111111111');
++
++SELECT is((SELECT count(*)::int FROM public.patients WHERE tenant_id = 'synth_tenant_a'), 2, '19. manager_all sees both main & north patients in own tenant');
++SELECT is((SELECT count(*)::int FROM public.patients WHERE tenant_id = 'synth_tenant_b'), 0, '20. manager_all sees ZERO patients from foreign tenant B');
++SELECT throws_ok(
++  $$INSERT INTO public.patients (tenant_id, branch_id, first_name, last_name, gender, status) VALUES ('synth_tenant_b','branch_main','Cross','Tenant','male','active')$$,
++  '42501', NULL, '21. manager_all DENIED INSERT into foreign tenant B'
++);
++WITH upd AS (
++  UPDATE public.patients SET notes = 'tamper' WHERE id = 'bbbbbbbb-0001-4000-8000-000000000001' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM upd), 0, '22. manager_all UPDATE on foreign tenant B affects 0 rows');
++WITH del AS (
++  DELETE FROM public.patients WHERE id = 'bbbbbbbb-0001-4000-8000-000000000001' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM del), 0, '23. manager_all DELETE on foreign tenant B affects 0 rows');
++
++-- 3b. Branch-scoped Manager (all_branches = false) in Tenant A branch_main
++SELECT pg_temp.set_actor('authenticated', '22222222-2222-4222-8222-222222222222');
++
++SELECT is((SELECT count(*)::int FROM public.patients), 1, '24. branch-scoped manager sees ONLY own branch_main patient (1 row)');
++SELECT is((SELECT count(*)::int FROM public.patients WHERE branch_id = 'branch_north'), 0, '25. branch-scoped manager sees ZERO rows from sibling branch_north');
++SELECT throws_ok(
++  $$INSERT INTO public.patients (tenant_id, branch_id, first_name, last_name, gender, status) VALUES ('synth_tenant_a','branch_north','Cross','Branch','male','active')$$,
++  '42501', NULL, '26. branch-scoped manager DENIED INSERT into sibling branch_north'
++);
++WITH upd AS (
++  UPDATE public.patients SET notes = 'cross-branch' WHERE id = 'aaaaaaaa-0002-4000-8000-000000000002' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM upd), 0, '27. branch-scoped manager UPDATE on sibling branch_north affects 0 rows');
++WITH del AS (
++  DELETE FROM public.patients WHERE id = 'aaaaaaaa-0002-4000-8000-000000000002' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM del), 0, '28. branch-scoped manager DELETE on sibling branch_north affects 0 rows');
++
++-- 3c. Cross-branch isolation for secretary & dentist
++SELECT pg_temp.set_actor('authenticated', '44444444-4444-4444-8444-444444444444');
++SELECT throws_ok(
++  $$INSERT INTO public.patients (tenant_id, branch_id, first_name, last_name, gender, status) VALUES ('synth_tenant_a','branch_north','Sec','Cross','female','active')$$,
++  '42501', NULL, '29. secretary DENIED INSERT into sibling branch_north'
++);
++SELECT pg_temp.set_actor('authenticated', '33333333-3333-4333-8333-333333333333');
++SELECT throws_ok(
++  $$INSERT INTO public.treatments (tenant_id, branch_id, patient_id, diagnosis, status, total_cost) VALUES ('synth_tenant_a','branch_north','aaaaaaaa-0002-4000-8000-000000000002','Cross','planned',100000)$$,
++  '42501', NULL, '30. dentist DENIED INSERT treatment into sibling branch_north'
++);
++
++-- ============================================================================
++-- SECTION 4: COMPLETE ROLE MATRIX — MANAGER (Tests 31-42)
++-- ============================================================================
++SELECT pg_temp.set_actor('authenticated', '22222222-2222-4222-8222-222222222222');
++
++SELECT lives_ok(
++  $$INSERT INTO public.patients (id, tenant_id, branch_id, first_name, last_name, gender, status) VALUES ('aaaa1111-0001-4000-8000-000000000001','synth_tenant_a','branch_main','Mgr','TempPat','male','active')$$,
++  '31. manager ALLOWED INSERT on patients'
++);
++SELECT lives_ok(
++  $$UPDATE public.patients SET notes = 'mgr-ok' WHERE id = 'aaaa1111-0001-4000-8000-000000000001'$$,
++  '32. manager ALLOWED UPDATE on patients'
++);
++SELECT lives_ok(
++  $$DELETE FROM public.patients WHERE id = 'aaaa1111-0001-4000-8000-000000000001'$$,
++  '33. manager ALLOWED DELETE on patient without clinical history'
++);
++SELECT throws_ok(
++  $$DELETE FROM public.patients WHERE id = 'aaaaaaaa-0001-4000-8000-000000000001'$$,
++  '23503', NULL, '34. V15 retention guard blocks hard-DELETE of patient with clinical history'
++);
++SELECT lives_ok(
++  $$INSERT INTO public.treatments (id, tenant_id, branch_id, patient_id, diagnosis, status, total_cost) VALUES ('dddd1111-0001-4000-8000-000000000001','synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001','Mgr Tx','planned',500000)$$,
++  '35. manager ALLOWED INSERT on treatments'
++);
++SELECT lives_ok(
++  $$DELETE FROM public.treatments WHERE id = 'dddd1111-0001-4000-8000-000000000001'$$,
++  '36. manager ALLOWED DELETE on treatments'
++);
++SELECT lives_ok(
++  $$INSERT INTO public.staff (id, tenant_id, branch_id, first_name, last_name, role, color) VALUES ('cccc1111-0001-4000-8000-000000000001','synth_tenant_a','branch_main','New','Staff','assistant','#10b981')$$,
++  '37. manager ALLOWED INSERT on staff (admin)'
++);
++SELECT lives_ok(
++  $$DELETE FROM public.staff WHERE id = 'cccc1111-0001-4000-8000-000000000001'$$,
++  '38. manager ALLOWED DELETE on staff (admin)'
++);
++SELECT is((SELECT count(*)::int FROM public.finance_transactions), 2, '39. manager ALLOWED SELECT on finance_transactions (ledger)');
++SELECT lives_ok(
++  $$DELETE FROM public.finance_transactions WHERE id = 'f0000002-0001-4000-8000-000000000001'$$,
++  '40. manager ALLOWED DELETE on draft finance_transactions'
++);
++SELECT throws_ok(
++  $$DELETE FROM public.finance_transactions WHERE id = 'f0000002-0002-4000-8000-000000000002'$$,
++  '42501', NULL, '41. V16 posted immutability trigger blocks DELETE of posted finance_transactions even for manager'
++);
++SELECT is((SELECT count(*)::int FROM public.staff_salaries), 2, '42. manager ALLOWED SELECT all staff_salaries (payroll)');
++
++-- ============================================================================
++-- SECTION 5: COMPLETE ROLE MATRIX — DENTIST (Tests 43-56)
++-- ============================================================================
++SELECT pg_temp.set_actor('authenticated', '33333333-3333-4333-8333-333333333333');
++
++SELECT is((SELECT count(*)::int FROM public.patients), 1, '43. dentist ALLOWED SELECT on patients');
++SELECT lives_ok(
++  $$INSERT INTO public.patients (id, tenant_id, branch_id, first_name, last_name, gender, status) VALUES ('aaaa2222-0001-4000-8000-000000000001','synth_tenant_a','branch_main','Den','Pat','female','active')$$,
++  '44. dentist ALLOWED INSERT on patients'
++);
++SELECT lives_ok(
++  $$UPDATE public.patients SET notes = 'den-ok' WHERE id = 'aaaa2222-0001-4000-8000-000000000001'$$,
++  '45. dentist ALLOWED UPDATE on patients'
++);
++WITH del AS (
++  DELETE FROM public.patients WHERE id = 'aaaa2222-0001-4000-8000-000000000001' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM del), 0, '46. dentist DENIED DELETE on patients (0 rows)');
++SELECT lives_ok(
++  $$INSERT INTO public.treatments (id, tenant_id, branch_id, patient_id, diagnosis, status, total_cost) VALUES ('dddd2222-0001-4000-8000-000000000001','synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001','Den Tx','planned',300000)$$,
++  '47. dentist ALLOWED INSERT on treatments (clinical)'
++);
++WITH del AS (
++  DELETE FROM public.treatments WHERE id = 'dddd2222-0001-4000-8000-000000000001' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM del), 0, '48. dentist DENIED DELETE on treatments (0 rows)');
++SELECT is((SELECT count(*)::int FROM public.payments), 0, '49. dentist DENIED SELECT on payments (billing -> 0 rows)');
++SELECT throws_ok(
++  $$INSERT INTO public.payments (tenant_id, branch_id, patient_id, amount, payment_method, payment_date, status) VALUES ('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',100000,'cash','2026-12-02','completed')$$,
++  '42501', NULL, '50. dentist DENIED INSERT on payments (billing)'
++);
++SELECT is((SELECT count(*)::int FROM public.finance_transactions), 0, '51. dentist DENIED SELECT on finance_transactions (ledger -> 0 rows)');
++SELECT is((SELECT count(*)::int FROM public.staff_salaries), 1, '52. dentist ALLOWED SELECT own payroll row ONLY (1 of 2 rows)');
++SELECT is((SELECT count(*)::int FROM public.staff_salaries WHERE auth_user_id = '88888888-8888-4888-8888-888888888888'), 0, '53. dentist DENIED SELECT other dentist payroll row');
++SELECT throws_ok(
++  $$INSERT INTO public.staff_salaries (tenant_id, branch_id, base_salary, pay_month, pay_year, status, auth_user_id) VALUES ('synth_tenant_a','branch_main',99999999,10,1405,'paid','33333333-3333-4333-8333-333333333333')$$,
++  '42501', NULL, '54. dentist DENIED INSERT on staff_salaries'
++);
++SELECT throws_ok(
++  $$INSERT INTO public.staff (tenant_id, branch_id, first_name, last_name, role, color) VALUES ('synth_tenant_a','branch_main','Unauth','Staff','assistant','#000000')$$,
++  '42501', NULL, '55. dentist DENIED INSERT on staff (admin)'
++);
++SELECT lives_ok(
++  $$INSERT INTO public.clinical_notes (id, tenant_id, branch_id, patient_id, note_status, assessment_diagnosis, authored_by) VALUES ('c0000001-0001-4000-8000-000000000001','synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001','signed','Dentist signed note','33333333-3333-4333-8333-333333333333')$$,
++  '56. dentist ALLOWED INSERT signed clinical_note'
++);
++
++-- ============================================================================
++-- SECTION 6: COMPLETE ROLE MATRIX — SECRETARY (Tests 57-69)
++-- ============================================================================
++SELECT pg_temp.set_actor('authenticated', '44444444-4444-4444-8444-444444444444');
++
++SELECT lives_ok(
++  $$INSERT INTO public.patients (id, tenant_id, branch_id, first_name, last_name, gender, status) VALUES ('aaaa3333-0001-4000-8000-000000000001','synth_tenant_a','branch_main','Sec','Pat','female','active')$$,
++  '57. secretary ALLOWED INSERT on patients'
++);
++SELECT lives_ok(
++  $$UPDATE public.patients SET notes = 'sec-ok' WHERE id = 'aaaa3333-0001-4000-8000-000000000001'$$,
++  '58. secretary ALLOWED UPDATE on patients'
++);
++WITH del AS (
++  DELETE FROM public.patients WHERE id = 'aaaa3333-0001-4000-8000-000000000001' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM del), 0, '59. secretary DENIED DELETE on patients (0 rows)');
++SELECT is((SELECT count(*)::int FROM public.treatments), 2, '60. secretary ALLOWED SELECT on treatments');
++SELECT throws_ok(
++  $$INSERT INTO public.treatments (tenant_id, branch_id, patient_id, diagnosis, status, total_cost) VALUES ('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001','Sec Unauth','planned',100000)$$,
++  '42501', NULL, '61. secretary DENIED INSERT on treatments (clinical is manager/dentist only)'
++);
++SELECT is((SELECT count(*)::int FROM public.payments), 1, '62. secretary ALLOWED SELECT on payments (billing)');
++SELECT lives_ok(
++  $$INSERT INTO public.payments (id, tenant_id, branch_id, patient_id, amount, payment_method, payment_date, status) VALUES ('f0000099-0001-4000-8000-000000000001','synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',250000,'cash','2026-12-02','completed')$$,
++  '63. secretary ALLOWED INSERT on payments (billing)'
++);
++WITH upd AS (
++  UPDATE public.payments SET amount = 1 WHERE id = 'f0000099-0001-4000-8000-000000000001' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM upd), 0, '64. secretary DENIED UPDATE on payments (approved V12 billing: SELECT/INSERT only)');
++WITH del AS (
++  DELETE FROM public.payments WHERE id = 'f0000099-0001-4000-8000-000000000001' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM del), 0, '65. secretary DENIED DELETE on payments');
++SELECT is((SELECT count(*)::int FROM public.finance_transactions), 0, '66. secretary DENIED SELECT on finance_transactions (ledger is manager-only)');
++SELECT throws_ok(
++  $$INSERT INTO public.finance_transactions (tenant_id, branch_id, type, category, amount, transaction_date, payment_method) VALUES ('synth_tenant_a','branch_main','expense','misc',1000,'2026-12-02','cash')$$,
++  '42501', NULL, '67. secretary DENIED INSERT on finance_transactions (ledger is manager-only)'
++);
++SELECT is((SELECT count(*)::int FROM public.staff_salaries), 0, '68. secretary DENIED SELECT on staff_salaries (payroll)');
++SELECT throws_ok(
++  $$INSERT INTO public.staff (tenant_id, branch_id, first_name, last_name, role, color) VALUES ('synth_tenant_a','branch_main','Sec','Staff','assistant','#000000')$$,
++  '42501', NULL, '69. secretary DENIED INSERT on staff (admin)'
++);
++
++-- ============================================================================
++-- SECTION 7: RECONCILED ASSISTANT PERMISSION MATRIX (Tests 70-87)
++-- Approved Policy:
++--   - patients:     SELECT OK; INSERT/UPDATE/DELETE DENIED
++--   - appointments: SELECT OK; INSERT/UPDATE/DELETE DENIED
++--   - treatments:   SELECT OK; INSERT/UPDATE/DELETE DENIED
++--   - inventory:    SELECT/INSERT/UPDATE OK; DELETE DENIED (operations)
++--   - payments:     SELECT/INSERT/UPDATE/DELETE DENIED (billing)
++--   - ledger:       SELECT/INSERT/UPDATE/DELETE DENIED (finance_transactions)
++--   - payroll:      SELECT/INSERT/UPDATE/DELETE DENIED (staff_salaries)
++--   - admin:        SELECT OK; INSERT/UPDATE/DELETE DENIED (staff)
++--   - V15 clinical_notes: draft INSERT OK; signed INSERT & UPDATE DENIED
++--   - V15 odontogram_observations: append-only INSERT OK; UPDATE/DELETE DENIED
++-- ============================================================================
++SELECT pg_temp.set_actor('authenticated', '55555555-5555-4555-8555-555555555555');
++
++SELECT is((SELECT count(*)::int FROM public.patients), 3, '70. assistant ALLOWED SELECT on patients (own branch)');
++SELECT throws_ok(
++  $$INSERT INTO public.patients (tenant_id, branch_id, first_name, last_name, gender, status) VALUES ('synth_tenant_a','branch_main','Asst','Blocked','male','active')$$,
++  '42501', NULL, '71. assistant DENIED INSERT on patients (reconciled with approved V12 policy)'
++);
++WITH upd AS (
++  UPDATE public.patients SET notes = 'asst-blocked' WHERE id = 'aaaaaaaa-0001-4000-8000-000000000001' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM upd), 0, '72. assistant DENIED UPDATE on patients (0 rows)');
++WITH del AS (
++  DELETE FROM public.patients WHERE id = 'aaaaaaaa-0001-4000-8000-000000000001' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM del), 0, '73. assistant DENIED DELETE on patients (0 rows)');
++SELECT throws_ok(
++  $$INSERT INTO public.appointments (tenant_id, branch_id, patient_id, appointment_date, appointment_time, duration_min, type, status) VALUES ('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001','2026-12-06','09:00',30,'checkup','confirmed')$$,
++  '42501', NULL, '74. assistant DENIED INSERT on appointments'
++);
++SELECT throws_ok(
++  $$INSERT INTO public.treatments (tenant_id, branch_id, patient_id, diagnosis, status, total_cost) VALUES ('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001','Asst Blocked','planned',100000)$$,
++  '42501', NULL, '75. assistant DENIED INSERT on treatments (clinical)'
++);
++SELECT lives_ok(
++  $$INSERT INTO public.inventory (id, tenant_id, branch_id, name, category, quantity, unit) VALUES ('eeee5555-0001-4000-8000-000000000001','synth_tenant_a','branch_main','Asst Masks','consumables',20,'box')$$,
++  '76. assistant ALLOWED INSERT on inventory (operations)'
++);
++SELECT lives_ok(
++  $$UPDATE public.inventory SET quantity = 25 WHERE id = 'eeee5555-0001-4000-8000-000000000001'$$,
++  '77. assistant ALLOWED UPDATE on inventory (operations)'
++);
++WITH del AS (
++  DELETE FROM public.inventory WHERE id = 'eeee5555-0001-4000-8000-000000000001' RETURNING id
++)
++SELECT is((SELECT count(*)::int FROM del), 0, '78. assistant DENIED DELETE on inventory (0 rows)');
++SELECT is((SELECT count(*)::int FROM public.payments), 0, '79. assistant DENIED SELECT on payments (billing)');
++SELECT throws_ok(
++  $$INSERT INTO public.payments (tenant_id, branch_id, patient_id, amount, payment_method, payment_date, status) VALUES ('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',50000,'cash','2026-12-02','completed')$$,
++  '42501', NULL, '80. assistant DENIED INSERT on payments (billing)'
++);
++SELECT is((SELECT count(*)::int FROM public.finance_transactions), 0, '81. assistant DENIED SELECT on finance_transactions (ledger)');
++SELECT is((SELECT count(*)::int FROM public.staff_salaries), 0, '82. assistant DENIED SELECT on staff_salaries (payroll)');
++SELECT throws_ok(
++  $$INSERT INTO public.staff (tenant_id, branch_id, first_name, last_name, role, color) VALUES ('synth_tenant_a','branch_main','Asst','Staff','assistant','#000')$$,
++  '42501', NULL, '83. assistant DENIED INSERT on staff (admin)'
++);
++SELECT lives_ok(
++  $$INSERT INTO public.clinical_notes (tenant_id, branch_id, patient_id, note_status, assessment_diagnosis, authored_by) VALUES ('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001','draft','Assistant draft observation','55555555-5555-4555-8555-555555555555')$$,
++  '84. assistant ALLOWED INSERT draft clinical_note (V15)'
++);
++SELECT throws_ok(
++  $$INSERT INTO public.clinical_notes (tenant_id, branch_id, patient_id, note_status, assessment_diagnosis, authored_by) VALUES ('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001','signed','Assistant illegal sign','55555555-5555-4555-8555-555555555555')$$,
++  '42501', NULL, '85. assistant DENIED INSERT signed clinical_note (V15)'
++);
++SELECT lives_ok(
++  $$INSERT INTO public.odontogram_observations (id, tenant_id, branch_id, patient_id, dentition, fdi_tooth_number, palmer_quadrant, palmer_code, finding_code, provenance_source, authored_by, authored_role) VALUES ('a1000001-0001-4000-8000-000000000001','synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001','permanent',16,'UR','UR6','caries','assistant_draft','55555555-5555-4555-8555-555555555555','assistant')$$,
++  '86. assistant ALLOWED append-only INSERT on odontogram_observations (V15)'
++);
++SELECT throws_ok(
++  $$DELETE FROM public.odontogram_observations WHERE id = 'a1000001-0001-4000-8000-000000000001'$$,
++  '42501', NULL, '87. assistant DENIED DELETE on append-only odontogram_observations (V15)'
++);
++
++-- ============================================================================
++-- SECTION 8: REAL POSTGRESQL RPCs — SCHEDULING & PAYMENT IDEMPOTENCY + ATOMICITY (Tests 88-108)
++-- ============================================================================
++-- 8a. Assistant denied scheduling RPC
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','asst-rpc-1',NULL,'aaaaaaaa-0001-4000-8000-000000000001',NULL,'Blocked','2026-12-10','09:00',30,'checkup','confirmed','U1',NULL)$$,
++  '42501', NULL, '88. assistant DENIED book_or_update_appointment_v14 RPC'
++);
++
++-- 8b. Secretary books appointment via real RPC + exact idempotent replay + conflict checks
++SELECT pg_temp.set_actor('authenticated', '44444444-4444-4444-8444-444444444444');
++
++CREATE TEMP TABLE pg_temp.rpc_capture (k text PRIMARY KEY, payload jsonb);
++
++INSERT INTO pg_temp.rpc_capture (k, payload)
++VALUES (
++  'appt_1',
++  public.book_or_update_appointment_v14(
++    'synth_tenant_a','branch_main','pgtap-appt-key-001',NULL,
++    'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001',
++    'Synthetic Visit','2026-12-10','09:00',30,'checkup','confirmed','Unit-1','initial'
++  )
++);
++
++INSERT INTO pg_temp.rpc_capture (k, payload)
++VALUES (
++  'appt_1_replay',
++  public.book_or_update_appointment_v14(
++    'synth_tenant_a','branch_main','pgtap-appt-key-001',NULL,
++    'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001',
++    'Synthetic Visit','2026-12-10','09:00',30,'checkup','confirmed','Unit-1','initial'
++  )
++);
++
++SELECT is((SELECT (payload->>'ok')::boolean FROM pg_temp.rpc_capture WHERE k = 'appt_1'), true, '89. book_or_update_appointment_v14 first call returns ok=true');
++SELECT is((SELECT (payload->>'idempotentReplay')::boolean FROM pg_temp.rpc_capture WHERE k = 'appt_1'), false, '90. book_or_update_appointment_v14 first call idempotentReplay=false');
++SELECT is((SELECT (payload->>'idempotentReplay')::boolean FROM pg_temp.rpc_capture WHERE k = 'appt_1_replay'), true, '91. book_or_update_appointment_v14 repeat call idempotentReplay=true');
++SELECT is(
++  (SELECT payload->'appointment'->>'id' FROM pg_temp.rpc_capture WHERE k = 'appt_1'),
++  (SELECT payload->'appointment'->>'id' FROM pg_temp.rpc_capture WHERE k = 'appt_1_replay'),
++  '92. book_or_update_appointment_v14 replay returns identical appointment UUID'
++);
++SELECT is((SELECT count(*)::int FROM public.appointments WHERE appointment_date = '2026-12-10'), 1, '93. Exactly 1 appointment row committed after duplicate request');
++
++-- Modified payload with same client_request_id -> 23505
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','pgtap-appt-key-001',NULL,'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001','Tampered','2026-12-10','11:00',30,'checkup','confirmed','Unit-1','tampered')$$,
++  '23505', NULL, '94. Reusing appointment client_request_id with modified payload raises 23505'
++);
++
++-- Overlapping room/staff slot with new key -> 23P01 + atomic rollback
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','pgtap-appt-overlap-002',NULL,'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001','Overlap','2026-12-10','09:15',30,'checkup','confirmed','Unit-1',NULL)$$,
++  '23P01', NULL, '95. Overlapping appointment slot raises 23P01 conflict'
++);
++SELECT is((SELECT count(*)::int FROM public.appointment_command_idempotency WHERE client_request_id = 'pgtap-appt-overlap-002'), 0, '96. Failed overlapping appointment rolls back idempotency row atomically');
++
++-- Cross-actor replay of secretary's client_request_id by dentist -> 42501
++SELECT pg_temp.set_actor('authenticated', '33333333-3333-4333-8333-333333333333');
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','pgtap-appt-key-001',NULL,'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001','Synthetic Visit','2026-12-10','09:00',30,'checkup','confirmed','Unit-1','initial')$$,
++  '42501', NULL, '97. Cross-actor replay of appointment client_request_id raises 42501'
++);
++
++-- Dentist denied post_patient_payment_v16 -> 42501
++SELECT throws_ok(
++  $$SELECT public.post_patient_payment_v16('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',500000,'card','2026-12-10','dentist-pay-blocked')$$,
++  '42501', NULL, '98. dentist DENIED post_patient_payment_v16 RPC'
++);
++
++-- 8c. Secretary posts patient payment via real post_patient_payment_v16 + allocations + replay + conflict
++SELECT pg_temp.set_actor('authenticated', '44444444-4444-4444-8444-444444444444');
++
++INSERT INTO pg_temp.rpc_capture (k, payload)
++VALUES (
++  'pay_1',
++  public.post_patient_payment_v16(
++    'synth_tenant_a',
++    'branch_main',
++    'aaaaaaaa-0001-4000-8000-000000000001',
++    1200000,
++    'card',
++    '2026-12-10',
++    'pgtap-pay-key-001',
++    '[{"chargeId":"dddddddd-0001-4000-8000-000000000001","amount":1000000}]'::jsonb,
++    'Synthetic payment + 200k unapplied credit',
++    'cccccccc-0001-4000-8000-000000000001'
++  )
++);
++
++INSERT INTO pg_temp.rpc_capture (k, payload)
++VALUES (
++  'pay_1_replay',
++  public.post_patient_payment_v16(
++    'synth_tenant_a',
++    'branch_main',
++    'aaaaaaaa-0001-4000-8000-000000000001',
++    1200000,
++    'card',
++    '2026-12-10',
++    'pgtap-pay-key-001',
++    '[{"chargeId":"dddddddd-0001-4000-8000-000000000001","amount":1000000}]'::jsonb,
++    'Synthetic payment + 200k unapplied credit',
++    'cccccccc-0001-4000-8000-000000000001'
++  )
++);
++
++SELECT is((SELECT (payload->>'idempotentReplay')::boolean FROM pg_temp.rpc_capture WHERE k = 'pay_1'), false, '99. post_patient_payment_v16 first call idempotentReplay=false');
++SELECT is((SELECT (payload->>'idempotentReplay')::boolean FROM pg_temp.rpc_capture WHERE k = 'pay_1_replay'), true, '100. post_patient_payment_v16 replay idempotentReplay=true');
++SELECT is(
++  (SELECT payload->>'paymentId' FROM pg_temp.rpc_capture WHERE k = 'pay_1'),
++  (SELECT payload->>'paymentId' FROM pg_temp.rpc_capture WHERE k = 'pay_1_replay'),
++  '101. post_patient_payment_v16 replay returns identical paymentId'
++);
++SELECT is((SELECT (payload->>'unappliedCreditToman')::bigint FROM pg_temp.rpc_capture WHERE k = 'pay_1'), 200000::bigint, '102. post_patient_payment_v16 splits 1,000,000 allocated + 200,000 unapplied credit');
++
++-- Modified payload with same idempotency_key -> 23505
++SELECT throws_ok(
++  $$SELECT public.post_patient_payment_v16('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',999999,'card','2026-12-10','pgtap-pay-key-001','[]'::jsonb)$$,
++  '23505', NULL, '103. Reusing payment idempotency_key with modified payload raises 23505'
++);
++
++-- Cross-actor replay of secretary's payment key by manager -> 42501
++SELECT pg_temp.set_actor('authenticated', '22222222-2222-4222-8222-222222222222');
++SELECT throws_ok(
++  $$SELECT public.post_patient_payment_v16('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',1200000,'card','2026-12-10','pgtap-pay-key-001','[{"chargeId":"dddddddd-0001-4000-8000-000000000001","amount":1000000}]'::jsonb)$$,
++  '42501', NULL, '104. Cross-actor replay of payment idempotency_key raises 42501'
++);
++
++-- Verify balanced double-entry journal + atomic rollback on over-allocation + closed business day
++SELECT is(
++  (SELECT SUM(debit_toman) - SUM(credit_toman) FROM public.journal_lines WHERE journal_entry_id = (SELECT (payload->>'journalEntryId')::uuid FROM pg_temp.rpc_capture WHERE k = 'pay_1')),
++  0::numeric,
++  '105. Double-entry journal_lines strictly balanced (SUM(debit) = SUM(credit) = 1,200,000)'
++);
++
++-- Over-allocation fails with 22023 and leaves ZERO orphan payments/journal/idempotency rows
++SELECT throws_ok(
++  $$SELECT public.post_patient_payment_v16('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',5000000,'card','2026-12-10','pgtap-pay-overalloc-rollback','[{"chargeId":"dddddddd-0001-4000-8000-000000000001","amount":5000000}]'::jsonb)$$,
++  '22023', NULL, '106. Over-allocation payment fails with 22023'
++);
++SELECT is(
++  (SELECT count(*)::int FROM public.payments WHERE idempotency_key = 'pgtap-pay-overalloc-rollback')
++  + (SELECT count(*)::int FROM public.finance_command_idempotency WHERE idempotency_key = 'pgtap-pay-overalloc-rollback'),
++  0,
++  '107. Failed over-allocation payment atomically rolls back payments & idempotency ledger (0 orphan rows)'
++);
++
++-- Close business day 2026-12-10 via reconcile_day_close_v16 -> further posting to closed date raises 42501
++SELECT public.reconcile_day_close_v16('synth_tenant_a', 'branch_main', '2026-12-10', 0, 0, 'close', 'Synthetic day close');
++SELECT throws_ok(
++  $$SELECT public.post_patient_payment_v16('synth_tenant_a','branch_main','aaaaaaaa-0001-4000-8000-000000000001',100000,'cash','2026-12-10','pgtap-pay-closed-day')$$,
++  '42501', NULL, '108. Posting payment to closed business date raises 42501 MINA_FIN_PERIOD_CLOSED'
++);
++
++SELECT * FROM finish();
++ROLLBACK;
+diff -ruN /tmp/ge0031-clean-diff/tests/p0-architecture-accessibility.test.ts /tmp/ge0032-curr-diff/tests/p0-architecture-accessibility.test.ts
+--- /tmp/ge0031-clean-diff/tests/p0-architecture-accessibility.test.ts	2026-11-28 11:04:58.000000000 +0000
++++ /tmp/ge0032-curr-diff/tests/p0-architecture-accessibility.test.ts	2026-11-28 12:07:17.276537523 +0000
+@@ -655,6 +655,7 @@
+     dispatchKey,
+     sessionStorageMap,
+     localStorageMap,
++    idbDatabases,
+     setIndexedDbFailureMode,
+     setIndexedDbPutDelayMs,
+     cleanup,
+@@ -2110,14 +2111,19 @@
+   );
+ 
+   // -------------------------------------------------------------------------
+-  // 17. GE-0031: Real Isolated SQL Database Execution of Supabase RLS Permissions & Server-Side Idempotency with Synthetic Data
++  // 17. GE-0031 [SIMULATION]: SQLite Unit Simulation of RBAC & Idempotency Logic
++  //     NOTE (GE-0032): This test runs on in-memory `node:sqlite` and is classified
++  //     strictly as a UNIT SIMULATION, NOT real PostgreSQL RLS verification.
++  //     Authoritative real PostgreSQL 15.20 + pgTAP RLS & RPC verification is in
++  //     `supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql` and
++  //     `scripts/run-ge0032-pg-verification.mjs`.
+   // -------------------------------------------------------------------------
+   await runCase(
+-    'P0-GE0031 #17: Real isolated SQL database execution (node:sqlite) of patients RLS (anon 42501 vs role-scoped authenticated) and server-side idempotency ledgers (book_or_update_appointment_v14 & post_patient_payment_v16) with synthetic data',
++    'P0-GE0031 #17 [SIMULATION — SQLite Unit Test, NOT Real PostgreSQL RLS]: Isolated node:sqlite unit simulation of RBAC & idempotency contract with synthetic data',
+     async () => {
+       const sqlDb = new DatabaseSync(':memory:');
+       try {
+-        // Provision real SQL tables mirroring V12/V14/V16/GE-0007 schema & constraints
++        // Provision in-memory SQLite tables simulating V12/V14/V16/GE-0007 contracts
+         sqlDb.exec(`
+           PRAGMA foreign_keys = ON;
+ 
+@@ -2669,6 +2675,153 @@
+       }
+     }
+   );
++
++  // -------------------------------------------------------------------------
++  // 18. GE-0032: IndexedDB Encryption Key Security & Threat-Model Verification
++  // -------------------------------------------------------------------------
++  await runCase(
++    'P0-GE0032 #18: IndexedDB clinicalDraftVault enforces non-extractable AES-GCM-256 CryptoKey (exportKey rejects), zero plaintext at rest, AAD tamper rejection, and cryptographic erasure on logout',
++    async () => {
++      const env = installDomHarness({ manualRaf: false });
++      try {
++        configureClinicalDraftSessionScopeResolver(() => ({
++          tenantId: 'synth_tenant_a',
++          branchId: 'branch_main',
++          userId: 'uid_den_ge0032',
++        }));
++        setClinicalDraftRuntimeAuthStatus('authenticated');
++        await purgeAllProtectedClinicalDrafts('ge0032_init');
++
++        const draftKey = {
++          patientId: 'pat_ge0032_001',
++          formKey: 'treatment_note',
++        };
++        const syntheticPhi = {
++          diagnosis: 'SYNTH_ENDO_TOOTH_26_SENSITIVE',
++          allergies: 'SYNTH_PENICILLIN_ANAPHYLAXIS',
++          notes: 'SYNTH_CONFIDENTIAL_CLINICAL_TEXT_998877',
++        };
++
++        const saved = await saveProtectedClinicalDraft(draftKey, syntheticPhi, {
++          clientRequestId: 'ge0032-req-001',
++          ttlMs: 15 * 60 * 1000,
++        });
++        assert(saved === true, 'saveProtectedClinicalDraft must persist encrypted record');
++
++        const vaultDb = Array.from(env.idbDatabases.values())[0];
++        assert(Boolean(vaultDb), 'Expected IndexedDB clinical draft vault database to be initialized');
++
++        // 1. Inspect stored CryptoKey directly from IndexedDB `draft_keys` store
++        const keyRecords = Array.from(vaultDb.stores.get('draft_keys')?.rows.values() ?? []) as Array<{
++          id: string;
++          epoch: string;
++          key: CryptoKey;
++        }>;
++        assert(keyRecords.length === 1, `Expected exactly 1 CryptoKey record in draft_keys, got ${keyRecords.length}`);
++        const storedKeyRecord = keyRecords[0];
++        assert(storedKeyRecord.key.extractable === false, 'Stored CryptoKey MUST have extractable === false');
++        assert(
++          (storedKeyRecord.key.algorithm as AesKeyAlgorithm).name === 'AES-GCM' &&
++            (storedKeyRecord.key.algorithm as AesKeyAlgorithm).length === 256,
++          'Stored CryptoKey MUST be AES-GCM 256-bit'
++        );
++
++        // 2. Attempt to extract raw and JWK key bytes via WebCrypto -> MUST REJECT!
++        let rawExportRejected = false;
++        try {
++          await crypto.subtle.exportKey('raw', storedKeyRecord.key);
++        } catch {
++          rawExportRejected = true;
++        }
++        assert(rawExportRejected, 'crypto.subtle.exportKey("raw") MUST reject on non-extractable draft key');
++
++        let jwkExportRejected = false;
++        try {
++          await crypto.subtle.exportKey('jwk', storedKeyRecord.key);
++        } catch {
++          jwkExportRejected = true;
++        }
++        assert(jwkExportRejected, 'crypto.subtle.exportKey("jwk") MUST reject on non-extractable draft key');
++
++        // 3. Verify ZERO plaintext PHI substrings exist anywhere in persisted IDB ciphertexts
++        const cipherRecords = Array.from(vaultDb.stores.get('draft_ciphertexts')?.rows.values() ?? []) as Array<{
++          scopeKey: string;
++          ivBase64: string;
++          cipherBase64: string;
++          epoch: string;
++        }>;
++        assert(cipherRecords.length === 1, 'Expected 1 encrypted draft record in draft_ciphertexts');
++        const serializedCipherStore = JSON.stringify(cipherRecords);
++        for (const forbidden of [
++          'SYNTH_ENDO_TOOTH_26_SENSITIVE',
++          'SYNTH_PENICILLIN_ANAPHYLAXIS',
++          'SYNTH_CONFIDENTIAL_CLINICAL_TEXT_998877',
++        ]) {
++          assert(
++            !serializedCipherStore.includes(forbidden),
++            `Plaintext PHI token "${forbidden}" leaked into IndexedDB draft_ciphertexts!`
++          );
++        }
++        assert(
++          env.localStorageMap.size === 0 && env.sessionStorageMap.size === 0,
++          'Zero PHI entries may be written to localStorage or sessionStorage'
++        );
++
++        // 4. Verify AAD cross-patient / cross-branch tamper rejection & ciphertext bit-flip rejection
++        const captured = cipherRecords[0];
++        const wrongPatientAad = buildClinicalDraftAad({
++          tenantId: 'synth_tenant_a',
++          branchId: 'branch_main',
++          userId: 'uid_den_ge0032',
++          patientId: 'pat_OTHER_PATIENT',
++          formKey: 'treatment_note',
++          epoch: captured.epoch,
++        });
++        const crossPatientDecrypt = await decryptProtectedClinicalDraftPayload({
++          key: storedKeyRecord.key,
++          aad: wrongPatientAad,
++          ivBase64: captured.ivBase64,
++          cipherBase64: captured.cipherBase64,
++        });
++        assert(crossPatientDecrypt === null, 'Decrypting ciphertext with mismatched patient AAD MUST fail (return null)');
++
++        const validAad = buildClinicalDraftAad({
++          tenantId: 'synth_tenant_a',
++          branchId: 'branch_main',
++          userId: 'uid_den_ge0032',
++          patientId: 'pat_ge0032_001',
++          formKey: 'treatment_note',
++          epoch: captured.epoch,
++        });
++        const tamperedCipher =
++          (captured.cipherBase64.startsWith('A') ? 'B' : 'A') + captured.cipherBase64.slice(1);
++        const tamperedDecrypt = await decryptProtectedClinicalDraftPayload({
++          key: storedKeyRecord.key,
++          aad: validAad,
++          ivBase64: captured.ivBase64,
++          cipherBase64: tamperedCipher,
++        });
++        assert(tamperedDecrypt === null, 'Decrypting bit-flipped ciphertext MUST fail GCM tag verification');
++
++        // 5. Cryptographic erasure on sign-out destroys BOTH key and ciphertext stores
++        await purgeAllProtectedClinicalDrafts('ge0032_logout_erasure');
++        const postPurgeAudit = await inspectEncryptedDraftVaultForAudit();
++        assert(
++          postPurgeAudit.keyCount === 0 &&
++            postPurgeAudit.ciphertextCount === 0 &&
++            postPurgeAudit.memoryCiphertextCount === 0,
++          `Post-logout cryptographic erasure must empty draft_keys & draft_ciphertexts, got ${JSON.stringify(postPurgeAudit)}`
++        );
++        const afterLogoutLoad = await loadProtectedClinicalDraft(draftKey);
++        assert(afterLogoutLoad === null, 'Draft MUST NOT be recoverable after cryptographic erasure');
++      } finally {
++        await purgeAllProtectedClinicalDrafts('ge0032_cleanup');
++        setClinicalDraftRuntimeAuthStatus('unauthenticated');
++        configureClinicalDraftSessionScopeResolver(null);
++        env.cleanup();
++      }
++    }
++  );
+ 
+   return results;
+ }

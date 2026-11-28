@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ArrowRight, ShieldCheck, Lock } from 'lucide-react';
+import { X, ArrowRight, ShieldCheck, Lock, AlertTriangle } from 'lucide-react';
 import { HapticEngine, playTactileFeedback } from '@/lib/hapticsAudio';
 import { useFocusTrap } from '@/platform/focusEngine';
+import { useOverlayLayer } from '@/platform/overlayStack';
 import { useUpdateSafePointGuard } from '@/services/updates';
 
 type SheetProps = {
@@ -12,6 +13,8 @@ type SheetProps = {
   subtitle?: string;
   icon?: ReactNode;
   color?: string;
+  /** Blocks accidental dismissal across ALL exit paths when an unsaved clinical form draft is active (default: true) */
+  guardUnsavedDraft?: boolean;
   children: ReactNode;
 };
 
@@ -21,18 +24,42 @@ export function Sheet({
   title,
   subtitle,
   icon,
-  color = '#3B82F6',
+  color = 'var(--md-primary)',
+  guardUnsavedDraft = true,
   children,
 }: SheetProps) {
   const sheetGuardId = useId();
   const titleId = useId();
+  const subtitleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+
   useUpdateSafePointGuard(
     `sheet_${sheetGuardId}`,
     open,
     `فرم باز: ${title || 'ثبت اطلاعات کلینیک'}`
   );
-  useFocusTrap(dialogRef, open, { onEscape: onClose });
+
+  const {
+    layerId,
+    zIndex,
+    requestClose,
+    handleBackdropClick,
+    blockedDismissReason,
+    clearBlockedDismiss,
+  } = useOverlayLayer({
+    open,
+    kind: 'sheet',
+    onClose,
+    closeOnEscape: true,
+    closeOnBackdrop: true,
+    closeOnSystemBack: true,
+    lockBodyScroll: true,
+    blockEdgeBack: true,
+    guardUnsavedDraft,
+    containerRef: dialogRef,
+  });
+
+  useFocusTrap(dialogRef, open, { onEscape: () => void requestClose('escape'), layerId });
 
   const [swipeBackX, setSwipeBackX] = useState(0);
   const swipeRef = useRef<{ active: boolean; startX: number; startY: number }>({
@@ -44,25 +71,22 @@ export function Sheet({
   useEffect(() => {
     if (!open) {
       setSwipeBackX(0);
-      return;
     }
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
   }, [open]);
 
   if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex flex-col justify-end sm:justify-center bg-slate-950/55 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 flex flex-col justify-end sm:justify-center bg-[var(--md-backdrop)] backdrop-blur-md animate-fade-in"
+      style={{ zIndex }}
       dir="rtl"
       data-testid="fullscreen_modal_sheet"
+      data-overlay-layer-id={layerId}
       onClick={() => {
-        playTactileFeedback('soft');
-        onClose();
+        if (handleBackdropClick()) {
+          playTactileFeedback('soft');
+        }
       }}
     >
       {/* Full-Screen Push Route on Mobile (100dvh), Centered Sheet on iPad/Desktop */}
@@ -71,12 +95,13 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={subtitleId}
         data-testid="ios27_registration_sheet"
-        className="ios27-sheet-surface relative w-full h-[100dvh] sm:h-[92dvh] max-w-2xl mx-auto flex flex-col bg-[#F4F5F9] rounded-none sm:rounded-[32px] shadow-2xl overflow-hidden animate-scale-in border-0 sm:border sm:border-white/80 safe-top safe-bottom"
+        className="ios27-sheet-surface relative w-full h-[100dvh] sm:h-[92dvh] max-w-2xl mx-auto flex flex-col bg-[var(--md-bg)] rounded-none sm:rounded-[var(--radius-card)] shadow-2xl overflow-hidden animate-scale-in border-0 sm:border sm:border-[var(--md-border)] safe-top safe-bottom"
         style={{
           boxShadow: '0 -12px 48px rgba(15, 23, 42, 0.24), 0 20px 60px rgba(15, 23, 42, 0.28)',
           transform: swipeBackX < 0 ? `translateX(${swipeBackX}px)` : undefined,
-          transition: swipeRef.current.active ? 'none' : 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: swipeRef.current.active ? 'none' : 'transform var(--md-motion-base) var(--ease-out)',
         }}
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => {
@@ -104,8 +129,9 @@ export function Sheet({
           swipeRef.current.active = false;
           setSwipeBackX(0);
           if (dx < -72) {
-            HapticEngine.selection();
-            onClose();
+            if (requestClose('swipe')) {
+              HapticEngine.selection();
+            }
           }
         }}
         onPointerCancel={() => {
@@ -113,41 +139,37 @@ export function Sheet({
           setSwipeBackX(0);
         }}
       >
-        {/* Top Grabber Pill */}
+        {/* Decorative Top Grabber Indicator */}
         <div
-          className="pt-2 pb-1 flex flex-col items-center justify-center bg-white/92 dark:bg-[#11202E]/95 backdrop-blur-2xl shrink-0 cursor-pointer"
-          onClick={() => {
-            playTactileFeedback('soft');
-            onClose();
-          }}
+          aria-hidden="true"
+          className="pt-2 pb-1 flex flex-col items-center justify-center bg-[var(--md-surface)]/95 backdrop-blur-2xl shrink-0"
           data-testid="ios27_sheet_grabber_pill"
         >
-          <div className="w-10 h-1.5 rounded-full bg-slate-300/90 dark:bg-slate-600/90 transition-transform active:scale-95" />
+          <div className="w-10 h-1.5 rounded-full bg-[var(--md-border)]" />
         </div>
 
         {/* Sticky Navigation Bar Header */}
-        <header
-          className="ios27-sheet-navbar sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-white/92 dark:bg-[#11202E]/95 backdrop-blur-2xl border-b border-slate-200/85 dark:border-[#25394D] shrink-0"
-        >
+        <header className="ios27-sheet-navbar sticky top-0 z-20 flex items-center justify-between gap-2 px-4 py-2.5 bg-[var(--md-surface)]/95 dark:bg-[#11202E] backdrop-blur-2xl border-b border-[var(--md-border)] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => {
-                playTactileFeedback('soft');
-                onClose();
+                if (requestClose('close_button')) {
+                  playTactileFeedback('soft');
+                }
               }}
               aria-label="بازگشت و بستن"
-              className="w-11 h-11 rounded-full flex items-center justify-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 transition-all haptic active:scale-90 shrink-0"
+              className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-full flex items-center justify-center bg-[var(--md-surface-subtle)] hover:bg-[var(--md-surface-hover)] text-[var(--md-ink)] border border-[var(--md-border)] transition-all haptic active:scale-90 shrink-0"
             >
-              <ArrowRight size={18} />
+              <ArrowRight size={18} aria-hidden="true" />
             </button>
 
             {icon && (
               <div
+                aria-hidden="true"
                 className="w-9 h-9 rounded-2xl flex items-center justify-center text-white shadow-sm shrink-0"
                 style={{
-                  background: `linear-gradient(135deg, ${color}, ${color}dd)`,
-                  boxShadow: `0 4px 12px ${color}35`,
+                  background: color.startsWith('var(') ? color : `linear-gradient(135deg, ${color}, ${color}dd)`,
                 }}
               >
                 {icon}
@@ -155,8 +177,10 @@ export function Sheet({
             )}
 
             <div className="min-w-0">
-              <h2 id={titleId} className="text-[15px] font-black text-slate-900 dark:text-slate-100 truncate leading-tight">{title}</h2>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
+              <h2 id={titleId} className="text-[0.9375rem] font-black text-[var(--md-ink)] truncate leading-tight">
+                {title}
+              </h2>
+              <p id={subtitleId} className="text-xs font-medium text-[var(--md-ink-secondary)] truncate mt-0.5">
                 {subtitle || 'فرم ثبت تمام‌صفحه • مینادنتال'}
               </p>
             </div>
@@ -165,17 +189,54 @@ export function Sheet({
           <button
             type="button"
             onClick={() => {
-              playTactileFeedback('soft');
-              onClose();
+              if (requestClose('close_button')) {
+                playTactileFeedback('soft');
+              }
             }}
             aria-label="بستن پنجره"
             data-testid="close_fullscreen_modal_btn"
-            className="px-3.5 py-2 rounded-full flex items-center gap-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/90 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-xs border border-slate-200/80 dark:border-slate-700 transition-all haptic active:scale-92 shrink-0 min-h-[40px]"
+            className="px-3.5 py-2 rounded-full flex items-center gap-1.5 bg-[var(--md-surface-subtle)] hover:bg-[var(--md-surface-hover)] text-[var(--md-ink)] font-extrabold text-xs border border-[var(--md-border)] transition-all haptic active:scale-92 shrink-0 min-h-[var(--md-touch-min)] min-w-[var(--md-touch-min)]"
           >
-            <X size={15} />
+            <X size={16} aria-hidden="true" />
             <span>بستن</span>
           </button>
         </header>
+
+        {/* GE-0027 Clinical-Safe Unsaved Draft Guard Banner */}
+        {blockedDismissReason && guardUnsavedDraft && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            data-testid="unsaved_draft_discard_guard"
+            className="px-4 py-3 bg-[var(--md-critical-bg)] border-b border-[var(--md-critical-border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shrink-0"
+          >
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--md-critical)]">
+              <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />
+              <span>پیش‌نویس ذخیره‌نشده بیمار در این فرم وجود دارد. برای حفظ اطلاعات ادامه دهید یا خروج را صراحتاً تأیید کنید.</span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+              <button
+                type="button"
+                data-testid="unsaved_draft_keep_editing_btn"
+                onClick={clearBlockedDismiss}
+                className="flex-1 sm:flex-none min-h-[var(--md-touch-min)] px-3.5 rounded-[var(--radius-btn)] bg-[var(--md-surface)] border border-[var(--md-border)] text-[var(--md-ink)] text-xs font-extrabold"
+              >
+                ادامه ویرایش
+              </button>
+              <button
+                type="button"
+                data-testid="unsaved_draft_confirm_discard_btn"
+                onClick={() => {
+                  playTactileFeedback('warning');
+                  requestClose('explicit_action', { force: true });
+                }}
+                className="flex-1 sm:flex-none min-h-[var(--md-touch-min)] px-3.5 rounded-[var(--radius-btn)] bg-[var(--md-critical)] text-white text-xs font-extrabold"
+              >
+                بستن بدون ذخیره
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Scrollable Inset Grouped Content Area */}
         <div
@@ -204,6 +265,12 @@ type ConfirmDialogProps = {
   expectedPin?: string;
 };
 
+/**
+ * GE-0027 Clinical-Safe Two-Step Confirmation Dialog:
+ * - Routes ALL exits through Single Overlay Controller (`clinicalCritical: true`)
+ * - Blocks accidental backdrop, Escape, swipe, System Back & route navigation
+ * - Initial focus lands safely on explicit Cancel button
+ */
 export function ConfirmDialog({
   open,
   onClose,
@@ -211,7 +278,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = 'تایید',
-  color = '#EF4444',
+  color = 'var(--md-critical)',
   twoStep = true,
   expectedPin,
 }: ConfirmDialogProps) {
@@ -219,8 +286,31 @@ export function ConfirmDialog({
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
 
+  const titleId = useId();
+  const descId = useId();
+  const pinInputId = useId();
+  const pinErrorId = useId();
   const confirmDialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(confirmDialogRef, open, { onEscape: onClose });
+  const cancelBtnRef = useRef<HTMLButtonElement>(null);
+
+  const { layerId, zIndex, requestClose, handleBackdropClick } = useOverlayLayer({
+    open,
+    kind: 'alertdialog',
+    onClose,
+    closeOnEscape: false,
+    closeOnBackdrop: false,
+    closeOnSystemBack: false,
+    lockBodyScroll: true,
+    blockEdgeBack: true,
+    clinicalCritical: true,
+    containerRef: confirmDialogRef,
+    initialFocusRef: cancelBtnRef,
+  });
+
+  useFocusTrap(confirmDialogRef, open, {
+    layerId,
+    initialFocusRef: cancelBtnRef,
+  });
 
   useEffect(() => {
     if (open) {
@@ -245,45 +335,57 @@ export function ConfirmDialog({
     }
     playTactileFeedback('success');
     onConfirm();
-    onClose();
+    requestClose('explicit_action', { force: true });
   };
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-6"
+      className="fixed inset-0 flex items-center justify-center p-4 sm:p-6"
+      style={{ zIndex }}
       dir="rtl"
-      onClick={onClose}
+      onClick={() => {
+        // Routed through single overlay controller; clinicalCritical=true strictly blocks accidental dismissal
+        handleBackdropClick();
+      }}
       data-testid="two_step_confirm_dialog"
+      data-overlay-layer-id={layerId}
+      data-clinical-critical="true"
     >
       <div className="absolute inset-0 sheet-overlay animate-fade-in" />
       <div
         ref={confirmDialogRef}
         role="alertdialog"
         aria-modal="true"
-        aria-label={title}
-        className="relative glass-card p-6 w-full max-w-sm animate-bounce-in bg-white/98 dark:bg-[#11202E] shadow-2xl border border-slate-200 dark:border-[#25394D]"
-        style={{ borderRadius: 28 }}
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        className="relative glass-card p-6 w-full max-w-sm animate-bounce-in bg-[var(--md-surface)] shadow-2xl border border-[var(--md-border)] rounded-[var(--radius-card)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Two-Step Progress Pill */}
         {twoStep && (
           <div className="flex items-center justify-between mb-3">
-            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-              {step === 1 ? <ShieldCheck size={12} className="text-amber-600" /> : <Lock size={12} className="text-rose-600" />}
+            <span className="inline-flex items-center gap-1 text-xs font-black px-2.5 py-1 rounded-full bg-[var(--md-surface-subtle)] text-[var(--md-ink)]">
+              {step === 1 ? (
+                <ShieldCheck size={13} className="text-[var(--md-warning)]" aria-hidden="true" />
+              ) : (
+                <Lock size={13} className="text-[var(--md-critical)]" aria-hidden="true" />
+              )}
               {step === 1 ? 'تایید دو مرحله‌ای (گام ۱ از ۲)' : 'تایید نهایی (گام ۲ از ۲)'}
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1" aria-hidden="true">
               <span className="w-4 h-1.5 rounded-full" style={{ background: color }} />
               <span
                 className="w-4 h-1.5 rounded-full transition-colors"
-                style={{ background: step === 2 ? color : '#E2E8F0' }}
+                style={{ background: step === 2 ? color : 'var(--md-border)' }}
               />
             </div>
           </div>
         )}
 
-        <h3 className="text-base font-black text-slate-800 dark:text-slate-100 mb-2">{title}</h3>
-        <p className="text-sm text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
+        <h3 id={titleId} className="text-base font-black text-[var(--md-ink)] mb-2">
+          {title}
+        </h3>
+        <p id={descId} className="text-sm text-[var(--md-ink-secondary)] mb-4 leading-relaxed">
           {step === 1
             ? message
             : 'برای اطمینان کامل و حفظ یکپارچگی اطلاعات کلینیک، تایید نهایی را لمس کنید (نسخه پشتیبان خودکار در گاوصندوق ضدحذف ذخیره می‌شود).'}
@@ -291,22 +393,33 @@ export function ConfirmDialog({
 
         {step === 2 && expectedPin && (
           <div className="mb-4">
-            <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
+            <label
+              htmlFor={pinInputId}
+              className="text-xs font-bold text-[var(--md-ink)] block mb-1.5"
+            >
               رمز تایید مدیر کلینیک:
             </label>
             <input
+              id={pinInputId}
               type="password"
               inputMode="numeric"
               value={pinInput}
+              aria-invalid={pinError || undefined}
+              aria-describedby={pinError ? pinErrorId : undefined}
               onChange={(e) => {
                 setPinInput(e.target.value);
                 setPinError(false);
               }}
               placeholder="رمز ۴ رقمی..."
-              className="ios27-input w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-center font-mono font-black tracking-widest text-sm"
+              className="ios27-input w-full min-h-[var(--md-touch-min)] px-3.5 py-2.5 rounded-[var(--radius-btn)] bg-[var(--md-surface-subtle)] border border-[var(--md-border)] text-[var(--md-ink)] text-center font-mono font-black tracking-widest text-sm"
             />
             {pinError && (
-              <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1 text-center">
+              <p
+                id={pinErrorId}
+                role="alert"
+                aria-live="assertive"
+                className="text-xs font-bold text-[var(--md-critical)] mt-1.5 text-center"
+              >
                 رمز تایید اشتباه است.
               </p>
             )}
@@ -315,12 +428,14 @@ export function ConfirmDialog({
 
         <div className="flex gap-3">
           <button
+            ref={cancelBtnRef}
             type="button"
+            data-testid="confirm_cancel_btn"
             onClick={() => {
               playTactileFeedback('soft');
-              onClose();
+              requestClose('close_button', { force: true });
             }}
-            className="flex-1 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-all haptic active:scale-95"
+            className="flex-1 min-h-[var(--md-touch-min)] py-2.5 px-3 rounded-[var(--radius-btn)] bg-[var(--md-surface-subtle)] text-[var(--md-ink)] font-bold text-sm hover:bg-[var(--md-surface-hover)] border border-[var(--md-border)] transition-all haptic active:scale-95"
           >
             انصراف
           </button>
@@ -328,10 +443,9 @@ export function ConfirmDialog({
             type="button"
             data-testid={step === 1 ? 'confirm_step_1_btn' : 'confirm_step_2_final_btn'}
             onClick={handlePrimaryClick}
-            className="flex-1 py-2.5 rounded-2xl text-white font-extrabold text-sm hover:opacity-95 transition-all haptic active:scale-95"
+            className="flex-1 min-h-[var(--md-touch-min)] py-2.5 px-3 rounded-[var(--radius-btn)] text-white font-extrabold text-sm hover:opacity-95 transition-all haptic active:scale-95"
             style={{
-              background: step === 1 && twoStep ? '#334155' : color,
-              boxShadow: `0 4px 14px ${(step === 1 && twoStep ? '#334155' : color)}40`,
+              background: step === 1 && twoStep ? 'var(--md-navy)' : color,
             }}
           >
             {twoStep && step === 1 ? 'ادامه به گام ۲' : confirmLabel}
@@ -342,4 +456,3 @@ export function ConfirmDialog({
     document.body
   );
 }
-

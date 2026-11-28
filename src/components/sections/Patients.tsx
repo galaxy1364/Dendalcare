@@ -12,6 +12,7 @@ import {
 } from '@/lib/supabase';
 import { Sheet, ConfirmDialog } from '@/components/ui/Sheet';
 import { Input, EmptyState } from '@/components/ui/Form';
+import { SectionStatusBanner } from '@/components/shared/SectionStatusBanner';
 import { PatientGalleryModal } from '@/components/ui/PatientGalleryModal';
 import { PrintInvoiceModal } from '@/components/ui/PrintInvoiceModal';
 import { ConsentModal } from '@/components/ui/ConsentModal';
@@ -34,7 +35,13 @@ import { LAB_STATUS, IMPLANT_STAGES } from '@/features/patients/PatientFinanceAn
 import { PatientDetail } from '@/features/patients/PatientDetailHub';
 
 export function Patients() {
-  const { data: patients, refresh } = useRealtimeTable<Patient>('patients');
+  const {
+    data: patients,
+    status: patientsStatus,
+    isStale: patientsStale,
+    error: patientsError,
+    refresh,
+  } = useRealtimeTable<Patient>('patients');
   const { data: appointments } = useRealtimeTable<Appointment>('appointments');
   const { data: treatments } = useRealtimeTable<Treatment>('treatments');
   const { data: payments } = useRealtimeTable<Payment>('payments');
@@ -193,6 +200,12 @@ export function Patients() {
 
   return (
     <div className="space-y-2.5 pb-32 animate-fade-in-up">
+      <SectionStatusBanner
+        status={patientsStatus}
+        isStale={patientsStale}
+        errorMessage={patientsError}
+        onRetry={refresh}
+      />
       <div className="glass-card p-2.5">
         <div className="flex items-center gap-1.5">
           <button

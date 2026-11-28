@@ -1,0 +1,37 @@
+MinaDental / Dendalcare — GE-0032 Build Identity & Diff Record
+==============================================================
+Generated UTC: 2026-11-28T12:24:05Z
+
+1. Build Identity (authoritative version.json === dist/version.json):
+   - Version:          4.18.0
+   - Release Sequence: 230
+   - Build ID:         v4.18.0-8414a26cb1
+   - Content Digest:   8414a26cb12e6314c65bbd151c9985a68a77197579c6c1a704ae3d6e45938d37
+   - Production src/ Changes in GE-0032: 0 files (dist/ bundle v4.18.0-8414a26cb1 unchanged)
+
+2. Git Repository & Diff Disclosure:
+   - Canonical GitHub Branch / PR / Base Commit (per governance record):
+     Branch:      feat/ge0019-adaptive-shell
+     PR:          #17
+     Base Commit: ecd58331af5d6d5f0264169afa9f475172c1189e
+   - Local Sandbox .git Directory: NOT PRESENT in AI Studio container (git diff: NOT RUN locally).
+   - Authoritative Complete Unified Diff Provided Instead:
+     File: artifacts-ge0032/ge0031-to-ge0032.diff (1959 lines)
+     Baseline: minadental-ge0031-full-source-snapshot.zip (SHA-256: 77225280699da53b81e0ea9fc6d3ebfb214123c321a2f813e178657ce8de1b9e)
+     Target:   GE-0032 workspace source tree
+
+3. Files Modified or Added Between GE-0031 and GE-0032:
+AUDIT_LOG.md
+docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md
+HANDOVER.md
+KNOWN_ISSUES.md
+PROJECT_STATE.md
+QUALITY_GATES.md
+scripts/run-ge0032-pg-verification.mjs
+supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql
+supabase/migrations/20261130000000_v15_clinical_record_odontogram_and_patient_safety.sql
+supabase/migrations/20261201000000_v16_financial_intelligence_ledger_and_reconciliation.sql
+supabase/migrations/20261202000000_ge0004_manager_auth_membership_rls_recovery.sql
+supabase/migrations/20261203000000_ge0007_authenticated_grants_and_rls_audit.sql
+supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql
+tests/p0-architecture-accessibility.test.ts

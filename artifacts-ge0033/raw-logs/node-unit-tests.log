@@ -1,0 +1,635 @@
+
+> minadental-clinic-platform@4.18.0 test
+> node --test tests/clinic-audit.test.mjs tests/v10-sw-navigation.test.mjs && node tests/run-production-tests.mjs
+
+TAP version 13
+# Subtest: Phase 1 [TRC-MINA-CORE-9001-A]: Core Engine & Perpetual Calendar Math
+    # Subtest: converts Persian New Year 1403 (March 20, 2024) accurately
+    ok 1 - converts Persian New Year 1403 (March 20, 2024) accurately
+      ---
+      duration_ms: 1.220289
+      type: 'test'
+      ...
+    # Subtest: handles Persian calendar leap year calculation properly
+    ok 2 - handles Persian calendar leap year calculation properly
+      ---
+      duration_ms: 0.378003
+      type: 'test'
+      ...
+    # Subtest: correctly converts ASCII digits to Persian digits
+    ok 3 - correctly converts ASCII digits to Persian digits
+      ---
+      duration_ms: 0.375163
+      type: 'test'
+      ...
+    1..3
+ok 1 - Phase 1 [TRC-MINA-CORE-9001-A]: Core Engine & Perpetual Calendar Math
+  ---
+  duration_ms: 3.603312
+  type: 'suite'
+  ...
+# Subtest: Phase 2 [TRC-MINA-CLINIC-9002-B]: Clinical Patient Triage & Safety
+    # Subtest: identifies critical medical alerts in patient history
+    ok 1 - identifies critical medical alerts in patient history
+      ---
+      duration_ms: 0.344093
+      type: 'test'
+      ...
+    # Subtest: validates FDI international two-digit tooth numbering
+    ok 2 - validates FDI international two-digit tooth numbering
+      ---
+      duration_ms: 0.331213
+      type: 'test'
+      ...
+    1..2
+ok 2 - Phase 2 [TRC-MINA-CLINIC-9002-B]: Clinical Patient Triage & Safety
+  ---
+  duration_ms: 1.193636
+  type: 'suite'
+  ...
+# Subtest: Phase 3 [TRC-MINA-RADAR-9003-C]: 360-Degree Smart Reminder & Radar Logic
+    # Subtest: flags overdue bank checks and due dates
+    ok 1 - flags overdue bank checks and due dates
+      ---
+      duration_ms: 2.50107
+      type: 'test'
+      ...
+    # Subtest: calculates implant osseointegration recovery interval (90 days)
+    ok 2 - calculates implant osseointegration recovery interval (90 days)
+      ---
+      duration_ms: 0.81553
+      type: 'test'
+      ...
+    # Subtest: triggers inventory low-stock alert below reorder threshold
+    ok 3 - triggers inventory low-stock alert below reorder threshold
+      ---
+      duration_ms: 0.437522
+      type: 'test'
+      ...
+    1..3
+ok 3 - Phase 3 [TRC-MINA-RADAR-9003-C]: 360-Degree Smart Reminder & Radar Logic
+  ---
+  duration_ms: 4.17524
+  type: 'suite'
+  ...
+# Subtest: Phase 4 [TRC-MINA-FINSEC-9004-D]: Financial Integrity & Role-Based Access Control
+    # Subtest: only managers have authority to edit treatment tariff prices
+    ok 1 - only managers have authority to edit treatment tariff prices
+      ---
+      duration_ms: 0.354902
+      type: 'test'
+      ...
+    # Subtest: correctly calculates doctor percentage commission and clinic share
+    ok 2 - correctly calculates doctor percentage commission and clinic share
+      ---
+      duration_ms: 0.314849
+      type: 'test'
+      ...
+    1..2
+ok 4 - Phase 4 [TRC-MINA-FINSEC-9004-D]: Financial Integrity & Role-Based Access Control
+  ---
+  duration_ms: 0.820088
+  type: 'suite'
+  ...
+# Subtest: Phase 5 [TRC-MINA-CLOUD-9005-E]: OmniRoute, MemPalace & Verifiable Trace Lock
+    # Subtest: verifies all 6 locked roadmap milestones have valid verifiable trace IDs
+    ok 1 - verifies all 6 locked roadmap milestones have valid verifiable trace IDs
+      ---
+      duration_ms: 0.393339
+      type: 'test'
+      ...
+    # Subtest: generates verifiable audit stamps with ISO timestamps
+    ok 2 - generates verifiable audit stamps with ISO timestamps
+      ---
+      duration_ms: 0.411438
+      type: 'test'
+      ...
+    1..2
+ok 5 - Phase 5 [TRC-MINA-CLOUD-9005-E]: OmniRoute, MemPalace & Verifiable Trace Lock
+  ---
+  duration_ms: 0.994124
+  type: 'suite'
+  ...
+# Subtest: Phase 6 [TRC-MINA-VAULT-9006-F]: Codebase Super-Audit (10/10 Lock Verification)
+    # Subtest: all 13 modules have strictly unique non-repeating colors and CSS theme classes including theme-calendar
+    ok 1 - all 13 modules have strictly unique non-repeating colors and CSS theme classes including theme-calendar
+      ---
+      duration_ms: 0.929296
+      type: 'test'
+      ...
+    # Subtest: Zero-Delete Vault covers all 20 real Cloud SQL tables and zero broken table names remain in Settings/Integrations
+    ok 2 - Zero-Delete Vault covers all 20 real Cloud SQL tables and zero broken table names remain in Settings/Integrations
+      ---
+      duration_ms: 2.437346
+      type: 'test'
+      ...
+    # Subtest: Google Drive API v3 multipart uploader and unified v61 GitHub sync are wired without mock timeouts
+    ok 3 - Google Drive API v3 multipart uploader and unified v61 GitHub sync are wired without mock timeouts
+      ---
+      duration_ms: 0.866222
+      type: 'test'
+      ...
+    # Subtest: PWA manifest, service worker, and index.html typography/installability stay 100% intact
+    ok 4 - PWA manifest, service worker, and index.html typography/installability stay 100% intact
+      ---
+      duration_ms: 1.967365
+      type: 'test'
+      ...
+    1..4
+ok 6 - Phase 6 [TRC-MINA-VAULT-9006-F]: Codebase Super-Audit (10/10 Lock Verification)
+  ---
+  duration_ms: 6.387856
+  type: 'suite'
+  ...
+# Subtest: Phase 7 [TRC-MINA-GUARD-9007-G]: App-Wide Zero-Delete Guardian, Offline Queue & 3-Mode Doctor Share Engine
+    # Subtest: supabase.ts exports Guarded Proxy wrapping all 18 sections with eqFilters sharing, Zero-Delete archival & Offline Queue
+    ok 1 - supabase.ts exports Guarded Proxy wrapping all 18 sections with eqFilters sharing, Zero-Delete archival & Offline Queue
+      ---
+      duration_ms: 0.632742
+      type: 'test'
+      ...
+    # Subtest: 3-Mode Doctor Share formulas (net_half_after_lab, fixed, percentage) and Manager Net Margin compute accurately
+    ok 2 - 3-Mode Doctor Share formulas (net_half_after_lab, fixed, percentage) and Manager Net Margin compute accurately
+      ---
+      duration_ms: 0.94786
+      type: 'test'
+      ...
+    # Subtest: AppProviders & AppShell surface Guardian Toasts & 1-click Offline Queue flush and MemPalace locks all 7 roadmap phases
+    ok 3 - AppProviders & AppShell surface Guardian Toasts & 1-click Offline Queue flush and MemPalace locks all 7 roadmap phases
+      ---
+      duration_ms: 2.11445
+      type: 'test'
+      ...
+    1..3
+ok 7 - Phase 7 [TRC-MINA-GUARD-9007-G]: App-Wide Zero-Delete Guardian, Offline Queue & 3-Mode Doctor Share Engine
+  ---
+  duration_ms: 3.886945
+  type: 'suite'
+  ...
+# Subtest: Phase 8 [TRC-MINA-QBANK-9008-H]: Authentic QBank Curved-Notch UI, Project Folder, Right Draggable Drawer, Real OS Notifications, iOS 27 Haptics & Clinic-Paid Implant Fixture
+    # Subtest: QBankTile implements authentic concave SVG notch cutout and renders in FavoriteModules & QBankFoldersOverlay cleanly
+    ok 1 - QBankTile implements authentic concave SVG notch cutout and renders in FavoriteModules & QBankFoldersOverlay cleanly
+      ---
+      duration_ms: 0.905483
+      type: 'test'
+      ...
+    # Subtest: AppShell & OverlayManager enforce ultra-clean Top Bar, Project Folder Sheet, Right-Edge Draggable Handle, Auto-Hide Banners & Real OS Notifications
+    ok 2 - AppShell & OverlayManager enforce ultra-clean Top Bar, Project Folder Sheet, Right-Edge Draggable Handle, Auto-Hide Banners & Real OS Notifications
+      ---
+      duration_ms: 2.720534
+      type: 'test'
+      ...
+    # Subtest: Platform Haptics/Sound, Pageable ModuleChipPager, Two-Step ConfirmDialog & Username Sync are wired
+    ok 3 - Platform Haptics/Sound, Pageable ModuleChipPager, Two-Step ConfirmDialog & Username Sync are wired
+      ---
+      duration_ms: 0.751109
+      type: 'test'
+      ...
+    # Subtest: Doctor Share enforces Work-Only Independence and 100% Clinic-Paid Implant Fixture rule, and MemPalace locks all 8 phases
+    ok 4 - Doctor Share enforces Work-Only Independence and 100% Clinic-Paid Implant Fixture rule, and MemPalace locks all 8 phases
+      ---
+      duration_ms: 2.24431
+      type: 'test'
+      ...
+    1..4
+ok 8 - Phase 8 [TRC-MINA-QBANK-9008-H]: Authentic QBank Curved-Notch UI, Project Folder, Right Draggable Drawer, Real OS Notifications, iOS 27 Haptics & Clinic-Paid Implant Fixture
+  ---
+  duration_ms: 7.02872
+  type: 'suite'
+  ...
+# Subtest: Phase 9 [TRC-MINA-XPLAT-9009-I]: 4-Platform Engine (iPhone/Android/iPad/Windows), Manager-Exclusive Audit in Settings, Smart Cross-Role Workflow Popups & Zero-AI-Fingerprint
+    # Subtest: platform/capabilities & NavigationRail provide native iPhone, Android, iPad & Windows 10/11 support
+    ok 1 - platform/capabilities & NavigationRail provide native iPhone, Android, iPad & Windows 10/11 support
+      ---
+      duration_ms: 1.713932
+      type: 'test'
+      ...
+    # Subtest: Super-Audit & Version Download are moved to SettingsSection (Manager & Upgrader exclusive) and removed from Top Bar & Dashboard top
+    ok 2 - Super-Audit & Version Download are moved to SettingsSection (Manager & Upgrader exclusive) and removed from Top Bar & Dashboard top
+      ---
+      duration_ms: 3.276016
+      type: 'test'
+      ...
+    # Subtest: Smart Cross-Role Real-Time Workflow Popup, Registration Sheets & QBank Project Folder Cards work with rich data
+    ok 3 - Smart Cross-Role Real-Time Workflow Popup, Registration Sheets & QBank Project Folder Cards work with rich data
+      ---
+      duration_ms: 2.100819
+      type: 'test'
+      ...
+    # Subtest: Zero-Loss Persistent Notification Ledger & Dynamic Island Live Activity Reminder Popup prevent any lost reminder and connect to real Phone OS notifications
+    ok 4 - Zero-Loss Persistent Notification Ledger & Dynamic Island Live Activity Reminder Popup prevent any lost reminder and connect to real Phone OS notifications
+      ---
+      duration_ms: 3.632688
+      type: 'test'
+      ...
+    # Subtest: MemPalace locks 4-Stage Global Benchmark & 10/10 Gate Protocol and Home KPIs + 3-Day Morning Huddle stay cleanly separated
+    ok 5 - MemPalace locks 4-Stage Global Benchmark & 10/10 Gate Protocol and Home KPIs + 3-Day Morning Huddle stay cleanly separated
+      ---
+      duration_ms: 1.383696
+      type: 'test'
+      ...
+    # Subtest: 29. Autonomous Cloud SQL (20-Table) + Google Drive Activation & Unified Atomic Auto/Manual Update Engine
+    ok 6 - 29. Autonomous Cloud SQL (20-Table) + Google Drive Activation & Unified Atomic Auto/Manual Update Engine
+      ---
+      duration_ms: 2.894612
+      type: 'test'
+      ...
+    # Subtest: 30. Root-Cause GitHub Pages Bundle Auto-Sync (gh-pages-dist/app.js), Zero-Overlap Offline Queue Reconciliation & 8 Active UI Libraries + 7 Simultaneous Skills Engine
+    ok 7 - 30. Root-Cause GitHub Pages Bundle Auto-Sync (gh-pages-dist/app.js), Zero-Overlap Offline Queue Reconciliation & 8 Active UI Libraries + 7 Simultaneous Skills Engine
+      ---
+      duration_ms: 2.189413
+      type: 'test'
+      ...
+    # Subtest: 31. End-to-End Word-for-Word Verification of All 13 Modules, Palmer Chart, Collapsible Patient/Lab/Implant Timelines, Perpetual Calendar, 3-Mode Doctor Share, Caller-ID, Zero-Delete Vault & Pure Dashboard
+    ok 8 - 31. End-to-End Word-for-Word Verification of All 13 Modules, Palmer Chart, Collapsible Patient/Lab/Implant Timelines, Perpetual Calendar, 3-Mode Doctor Share, Caller-ID, Zero-Delete Vault & Pure Dashboard
+      ---
+      duration_ms: 3.655078
+      type: 'test'
+      ...
+    # Subtest: 32. Standard 60-30-10 SSOT Design Token Engine, Zero-Bleed Opaque Notifications, WCAG AA+ Contrast & Colored Spring QBank Tiles
+    ok 9 - 32. Standard 60-30-10 SSOT Design Token Engine, Zero-Bleed Opaque Notifications, WCAG AA+ Contrast & Colored Spring QBank Tiles
+      ---
+      duration_ms: 4.563531
+      type: 'test'
+      ...
+    # Subtest: 33. 1/3 Shorter QBank Tiles (72px/64px), Reliable Right-Edge Bell Tap/Swipe & Modern Gesture NotificationDrawer
+    ok 10 - 33. 1/3 Shorter QBank Tiles (72px/64px), Reliable Right-Edge Bell Tap/Swipe & Modern Gesture NotificationDrawer
+      ---
+      duration_ms: 2.221836
+      type: 'test'
+      ...
+    # Subtest: 34. Global Search, Cross-Module Deep-Linking, Popstate Back & Swipeable Reminders
+    ok 11 - 34. Global Search, Cross-Module Deep-Linking, Popstate Back & Swipeable Reminders
+      ---
+      duration_ms: 3.05913
+      type: 'test'
+      ...
+    1..11
+ok 9 - Phase 9 [TRC-MINA-XPLAT-9009-I]: 4-Platform Engine (iPhone/Android/iPad/Windows), Manager-Exclusive Audit in Settings, Smart Cross-Role Workflow Popups & Zero-AI-Fingerprint
+  ---
+  duration_ms: 31.40687
+  type: 'suite'
+  ...
+# Subtest: Phase 11 [TRC-MINA-IOS27-V2-9011-K]: V2 Viewport-Based No-Scroll Home, Full-Screen Navigation Stack, Global Haptic Engine, Server-Confirmed Mutations, Appearance & Honest Platform Capabilities
+    # Subtest: 35. IOS27-OVERRIDE.fa.md lock & Strict No-Scroll Home Screen Caps (4 Indicators, 4 Services, 1 Summary, 1 Priority, 1 Conditional Next Appointment)
+    ok 1 - 35. IOS27-OVERRIDE.fa.md lock & Strict No-Scroll Home Screen Caps (4 Indicators, 4 Services, 1 Summary, 1 Priority, 1 Conditional Next Appointment)
+      ---
+      duration_ms: 2.456435
+      type: 'test'
+      ...
+    # Subtest: 36. Full-Screen Routing (services screen + h-[100dvh] mobile sheets), Per-Route Scroll Ledger & Interactive RTL Swipe Back
+    ok 2 - 36. Full-Screen Routing (services screen + h-[100dvh] mobile sheets), Per-Route Scroll Ledger & Interactive RTL Swipe Back
+      ---
+      duration_ms: 1.891803
+      type: 'test'
+      ...
+    # Subtest: 37. Global Haptic Engine + Android View Bridge & Strict Server-Confirmed Mutation Gating
+    ok 3 - 37. Global Haptic Engine + Android View Bridge & Strict Server-Confirmed Mutation Gating
+      ---
+      duration_ms: 3.6028
+      type: 'test'
+      ...
+    # Subtest: 38. System Appearance (Light/Dark/System, Dynamic Type, Reduce Motion, Safe Area), Context Menus & Honest Platform Capabilities
+    ok 4 - 38. System Appearance (Light/Dark/System, Dynamic Type, Reduce Motion, Safe Area), Context Menus & Honest Platform Capabilities
+      ---
+      duration_ms: 2.553536
+      type: 'test'
+      ...
+    1..4
+ok 10 - Phase 11 [TRC-MINA-IOS27-V2-9011-K]: V2 Viewport-Based No-Scroll Home, Full-Screen Navigation Stack, Global Haptic Engine, Server-Confirmed Mutations, Appearance & Honest Platform Capabilities
+  ---
+  duration_ms: 10.809429
+  type: 'suite'
+  ...
+# Subtest: Phase 12 [TRC-MINA-AUDIT-9012-L]: Master Audit Remediation (Phases 01–10 Verification)
+    # Subtest: 39. Phase 01 — Zero Artificial KPI Constants, Solar Month + Asia/Tehran Filtering, Real Capacity & Payment Deduplication
+    ok 1 - 39. Phase 01 — Zero Artificial KPI Constants, Solar Month + Asia/Tehran Filtering, Real Capacity & Payment Deduplication
+      ---
+      duration_ms: 1.100316
+      type: 'test'
+      ...
+    # Subtest: 40. Phase 02 — Zero Prod Seed Fallback, Empty Server Clears Cache, Scoped Cache Without Plaintext PII/PINs, Salted Hashing & Deduplicated Realtime
+    ok 2 - 40. Phase 02 — Zero Prod Seed Fallback, Empty Server Clears Cache, Scoped Cache Without Plaintext PII/PINs, Salted Hashing & Deduplicated Realtime
+      ---
+      duration_ms: 1.134507
+      type: 'test'
+      ...
+    # Subtest: 41. Phases 03–09 — Modular Shell, Viewport-Bounded Home, Unified Nav + RBAC, Self-Hosted Fonts, WCAG AA Tokens, Honest Capabilities & Intelligence
+    ok 3 - 41. Phases 03–09 — Modular Shell, Viewport-Bounded Home, Unified Nav + RBAC, Self-Hosted Fonts, WCAG AA Tokens, Honest Capabilities & Intelligence
+      ---
+      duration_ms: 1.14697
+      type: 'test'
+      ...
+    1..3
+ok 11 - Phase 12 [TRC-MINA-AUDIT-9012-L]: Master Audit Remediation (Phases 01–10 Verification)
+  ---
+  duration_ms: 3.588173
+  type: 'suite'
+  ...
+# Subtest: Phase 13 [TRC-MINA-SECOND-AUDIT-9013-M]: Second Audit Remediation (QBank Visual Fidelity, Live Aurora, Duotone Icons, Full-Screen Forms, Accounting & Multi-Tenant RLS)
+    # Subtest: 42. FIX 01–03 — Live Aurora Mesh Background, Exact QBank Notch Geometry (96–108px / 22px) & Custom Filled Duotone Icons
+    ok 1 - 42. FIX 01–03 — Live Aurora Mesh Background, Exact QBank Notch Geometry (96–108px / 22px) & Custom Filled Duotone Icons
+      ---
+      duration_ms: 2.656472
+      type: 'test'
+      ...
+    # Subtest: 43. FIX 04–06 — Dedicated Full-Screen Reports & Operational Form Routes (patient_form, appointment_form, treatment_form)
+    ok 2 - 43. FIX 04–06 — Dedicated Full-Screen Reports & Operational Form Routes (patient_form, appointment_form, treatment_form)
+      ---
+      duration_ms: 2.446532
+      type: 'test'
+      ...
+    # Subtest: 44. FIX 07 — Accrual Profit vs Cash Flow, Guarantee Check Isolation, Deterministic payment_id Dedup & Zero-Default Capacity
+    ok 3 - 44. FIX 07 — Accrual Profit vs Cash Flow, Guarantee Check Isolation, Deterministic payment_id Dedup & Zero-Default Capacity
+      ---
+      duration_ms: 0.824247
+      type: 'test'
+      ...
+    # Subtest: 45. FIX 08 — Multi-Tenant & Multi-Branch RLS Migration, Composite IndexedDB Vault Keys & Fail-Closed RBAC
+    ok 4 - 45. FIX 08 — Multi-Tenant & Multi-Branch RLS Migration, Composite IndexedDB Vault Keys & Fail-Closed RBAC
+      ---
+      duration_ms: 1.463866
+      type: 'test'
+      ...
+    1..4
+ok 12 - Phase 13 [TRC-MINA-SECOND-AUDIT-9013-M]: Second Audit Remediation (QBank Visual Fidelity, Live Aurora, Duotone Icons, Full-Screen Forms, Accounting & Multi-Tenant RLS)
+  ---
+  duration_ms: 7.622173
+  type: 'suite'
+  ...
+# Subtest: Phase 14 [TRC-MINA-THIRD-AUDIT-9014-N]: Third Audit Final Correction (Fail-Closed RLS, Zero Column-Stripping, Financial Truth, Exact QBank Dock/Launcher/Home, URL Routing & Request Cancellation)
+    # Subtest: 46. FIX 01 — Fail-Closed RLS Migration, Financial Table Restrictions, AES-GCM Vault Encryption, Cross-User/Cross-Branch/Cross-Role Matrix & Switch Cleanup
+    ok 1 - 46. FIX 01 — Fail-Closed RLS Migration, Financial Table Restrictions, AES-GCM Vault Encryption, Cross-User/Cross-Branch/Cross-Role Matrix & Switch Cleanup
+      ---
+      duration_ms: 78.871273
+      type: 'test'
+      ...
+    # Subtest: 47. FIX 02 & FIX 09 — No Silent 42703 Column Stripping, Explicit migration_required Banner, Per-Source Statuses, 14-Source refreshAll & Stale Request Guard
+    ok 2 - 47. FIX 02 & FIX 09 — No Silent 42703 Column Stripping, Explicit migration_required Banner, Per-Source Statuses, 14-Source refreshAll & Stale Request Guard
+      ---
+      duration_ms: 1.218102
+      type: 'test'
+      ...
+    # Subtest: 48. FIX 03 — Realized-Only Accrual Profit, Linked Direct-Cost Dedup, Deterministic payment_id Dedup, Nullable Incomplete Financials & Closed-Day Capacity
+    ok 3 - 48. FIX 03 — Realized-Only Accrual Profit, Linked Direct-Cost Dedup, Deterministic payment_id Dedup, Nullable Incomplete Financials & Closed-Day Capacity
+      ---
+      duration_ms: 1.397626
+      type: 'test'
+      ...
+    # Subtest: 49. FIX 04–07 — Exact 4-Tab QBank Dock, Direct All-Services Button, Pure 3-Col Launcher, Dedicated Customizer, Final Home Layout & Pixel-True QBankTile
+    ok 4 - 49. FIX 04–07 — Exact 4-Tab QBank Dock, Direct All-Services Button, Pure 3-Col Launcher, Dedicated Customizer, Final Home Layout & Pixel-True QBankTile
+      ---
+      duration_ms: 1.67035
+      type: 'test'
+      ...
+    # Subtest: 50. FIX 08 — True Hash URL Routing (pushState/popstate/hashchange) & Form Draft Preservation
+    ok 5 - 50. FIX 08 — True Hash URL Routing (pushState/popstate/hashchange) & Form Draft Preservation
+      ---
+      duration_ms: 14.649917
+      type: 'test'
+      ...
+    1..5
+ok 13 - Phase 14 [TRC-MINA-THIRD-AUDIT-9014-N]: Third Audit Final Correction (Fail-Closed RLS, Zero Column-Stripping, Financial Truth, Exact QBank Dock/Launcher/Home, URL Routing & Request Cancellation)
+  ---
+  duration_ms: 98.214937
+  type: 'suite'
+  ...
+# Subtest: MinaDental V10 P0 — Service Worker Navigation Structural Validation & Cache Poisoning Immunity
+    # Subtest: V10-SW-01: Valid build-matched compiled HTML is served and cached in active shell cache
+    ok 1 - V10-SW-01: Valid build-matched compiled HTML is served and cached in active shell cache
+      ---
+      duration_ms: 89.167264
+      type: 'test'
+      ...
+    # Subtest: V10-SW-02: Raw TSX (src/main.tsx) or dev-local HTML is REJECTED from cache and falls back to healthy cached shell
+    ok 2 - V10-SW-02: Raw TSX (src/main.tsx) or dev-local HTML is REJECTED from cache and falls back to healthy cached shell
+      ---
+      duration_ms: 4.824121
+      type: 'test'
+      ...
+    # Subtest: V10-SW-03: Mismatched newer build HTML is served cleanly without poisoning current worker cache
+    ok 3 - V10-SW-03: Mismatched newer build HTML is served cleanly without poisoning current worker cache
+      ---
+      duration_ms: 3.339896
+      type: 'test'
+      ...
+    # Subtest: V10-SW-04: Captive portal HTML without minadental-build-id or compiled entry script NEVER poisons cache
+    ok 4 - V10-SW-04: Captive portal HTML without minadental-build-id or compiled entry script NEVER poisons cache
+      ---
+      duration_ms: 3.728357
+      type: 'test'
+      ...
+    # Subtest: V10-SW-05: HTTP 404/503 or offline navigation falls back to healthy cached shell (or 503 offline HTML if empty)
+    ok 5 - V10-SW-05: HTTP 404/503 or offline navigation falls back to healthy cached shell (or 503 offline HTML if empty)
+      ---
+      duration_ms: 9.070302
+      type: 'test'
+      ...
+    # Subtest: V10-SW-06: HTML-for-JS MIME is never cached and QuotaExceededError on cache.put does not crash response
+    ok 6 - V10-SW-06: HTML-for-JS MIME is never cached and QuotaExceededError on cache.put does not crash response
+      ---
+      duration_ms: 8.376557
+      type: 'test'
+      ...
+    # Subtest: V10-SW-07: Sensitive API / Auth / token query URLs bypass SW cache; PRUNE preserves LKG, leased & third-party caches
+    ok 7 - V10-SW-07: Sensitive API / Auth / token query URLs bypass SW cache; PRUNE preserves LKG, leased & third-party caches
+      ---
+      duration_ms: 5.511326
+      type: 'test'
+      ...
+    # Subtest: V10-SW-08: SKIP_WAITING rejects missing/mismatched targetReleaseId and cross-origin messages
+    ok 8 - V10-SW-08: SKIP_WAITING rejects missing/mismatched targetReleaseId and cross-origin messages
+      ---
+      duration_ms: 3.564656
+      type: 'test'
+      ...
+    1..8
+ok 14 - MinaDental V10 P0 — Service Worker Navigation Structural Validation & Cache Poisoning Immunity
+  ---
+  duration_ms: 130.059378
+  type: 'suite'
+  ...
+1..14
+# tests 58
+# suites 14
+# pass 58
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 357.729583
+(node:35714) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ P0-01: >500-record dataset (650 treatments + 650 payments) matches exact independent sum with zero truncation
+✔ P0-02: Accrual revenue recognizes strictly on performed_at/completed_at (never created_at) and counts unverified completed treatments
+✔ P0-03: Refunds are deducted from collected cash, voided/cancelled payments are excluded, and duplicate payment_id vs PAY:MANUAL is exact
+✔ P0-04: Linked treatment direct-cost expense is deduplicated while clinic rent is preserved; guarantee checks stay isolated from receivables
+✔ P0-05: Strict fail-closed tenant & branch isolation rejects missing/empty/mismatched tenant_id or branch_id
+✔ P0-06: Percentages are NEVER clamped at 100%, and chair capacity refuses silent 30m default when unconfigured
+✔ P0-07: Server RPC summary drives authoritative metrics when tenant/branch match, and is rejected fail-closed on scope mismatch
+✔ P0-08: Data minimization (no phone PII on Dashboard patients) + partial/locked_offline/migration_required status handling
+✔ P0-09: Real WebCrypto AES-GCM 256-bit non-extractable Vault encryption enforces AAD binding, tampering rejection, TTL expiry, and key wipe lock
+✔ P1-01: Access control, hash URL routing, integer money conversion, and QBank pixel-true SVG path invariants
+✔ V5-01 [P0-02]: Hanging request times out per-attempt without aborting parentSignal and terminates with status=timeout (never stuck loading)
+✔ V5-02 [P0-02]: Transient failure recovers on retry with bounded jittered exponential backoff
+✔ V5-03 [P0-02]: Retry exhaustion terminates cleanly with error status
+✔ V5-04 [P0-02]: Non-retryable 42703 migration_required & 403 unauthorized exit immediately on attempt 1
+✔ V5-05 [P0-02]: Account/branch switch aborts parentSignal and rejects late stale response
+✔ V5-06 [P0-02]: Pagination fetchAllPages detects true end-of-data vs ceiling truncation (partial) & empty
+✔ V5-07 [P0-02]: React StrictMode double mount/unmount/remount cancels mount 1 cleanly and commits mount 2
+✔ V5-08 [P0-02]: Dashboard evaluateDashboardSourceStatuses handles timeout & runSettledDashboardRefresh isolates partial failures
+✔ V5-09 [P0-03]: Service Worker behavioral verification — cache fallback ordering, build identity, storage failures, offline recovery, corrupted HTML rejection & cross-release isolation
+✔ V5-10 [P0-04]: Bootstrap state machine, PII/JWT log sanitization, lazyWithRetry single-reload guard & ErrorBoundary resetKey
+✔ V6-01 [P0-Boot]: Dotted/hyphenated BUILD_ID stamping never corrupts inline JS, RootErrorBoundary wraps App, and SW validates critical assets atomically
+✔ V6-02 [P0-Runtime]: lazyWithRetry enforces per-attempt importTimeoutMs deadline so stalled dynamic imports never hang forever
+✔ V7-01: Real A -> B upgrade with ECDSA P-256 signature, SHA-256 byte progress, single reload & post-boot INSTALLED
+✔ V7-02: Same SemVer content upgrade passes; same sequence with different digest fails with SEQUENCE_CONFLICT
+✔ V7-03: Offline, HTTP 503, and request timeout return OFFLINE / CHECK_FAILED (never UP_TO_DATE)
+✔ V7-04: Missing asset 404, HTML-for-JS MIME, and SHA-256 tamper fail closed without corrupting active release
+✔ V7-05: Bad signature, unpinned/revoked key, and untrusted HTTP/origin URLs rejected
+✔ V7-06: Safe-point consensus blocks activation while dirty form or offline queue exists and resumes cleanly
+✔ V7-07: Boot mismatch enters ROLLBACK_PENDING -> ROLLED_BACK and reload cap prevents infinite loops
+✔ V7-08: Downgrade, replay, revocation, schema mismatch rejected; forward rollback release accepted
+✔ V7-09: Untrusted Realtime hint without valid releaseId is ignored and client broadcast never claims install authority
+✔ V7-10: Android WebView & iOS App Store adapters report NATIVE_STORE_REQUIRED with zero fake install
+✔ V7-11: State transition table strictness, SHA-256 parity, and zero PII/token leakage in diagnostics
+✔ V8-01: Autonomous auto-update transitions A->B->BOOT_VERIFYING when idle; manual mode stops at AVAILABLE
+✔ V8-02: Auto-update pauses while dirty clinical form is active and auto-activates when form clears
+✔ V8-03: Cross-tab leader lease uses monotonic fencing token and rejects colliding tab
+✔ V8-04: Streaming body-read stall after HTTP 200 headers aborts cleanly with TIMEOUT
+✔ V8-05: SIZE_MISMATCH, STORAGE_QUOTA_EXCEEDED, cross-origin redirect, and %252e%252e traversal rejected
+✔ V8-06: SW activation fails closed on worker mismatch/missing inventory and sw.js forbids FORCE_UPDATE
+✔ V8-07: Unverified LKG refuses fake ROLLED_BACK; verified LKG passes live handshake into ROLLED_BACK
+✔ V8-08: Channel mismatch, expired manifest, and contentDigest conflict rejected cleanly
+✔ V8-09: Android and iOS adapters default to explicit remote HTTPS platform pointers and honest storeUrl
+✔ V8-10: V8.1 Boot recovery outside #app-splash, early listener order, watchdog cancel, milestones & auth timeout
+✔ V8-11: ci-release-gate rejects injection/decreasing sequence and detects raw src/main.tsx remote deploy leak
+✔ V9-01: Font, icon, manifest, preload, and stylesheet load errors are strictly NON-FATAL
+✔ V9-02: Non-fatal pre-mount unhandled rejections (Supabase, AbortError, fonts, release-pointer) do NOT block boot
+✔ V9-03: Fatal <script> error stops splash spinner, detects raw .tsx, and locks root cause against watchdog overwrite
+✔ V9-04: Scoped safe recovery unregisters ONLY /Dendalcare/ SW & minadental caches while preserving sibling apps & offline queue
+✔ V9-05: Real Persian font magic bytes (WOFF2 wOF2 + TTF 00010000) & coherent dist/404.html verified on disk
+✔ V9-06: CI monotonic sequence fails CLOSED on network failure even with bootstrap authorization; only confirmed initial migration may bootstrap
+✔ V9-07: Fail-closed signature verification rejects unsigned manifest whenever pinnedKeys are configured (without explicit requireSignature)
+✔ V10-ARCH-01: V10 architecture spec, ADR-001, and MemPalace milestone-12 are permanently locked
+✔ V10-ARCH-02: Global shell realtime projections exclude sensitive PHI/PII columns
+✔ V10-ARCH-03: buildUnifiedNotificationAlerts preserves exact deduplication and mapping parity
+✔ V10-ARCH-04: AppProviders composes independent AppearanceProvider and UpdateProvider while preserving facade
+✔ V11-01: Exclusive V11 config validation rejects obsolete URL, legacy anon key, and secret keys
+✔ V11-02: Zero obsolete project refs and zero secret/service_role keys in source & .env.example
+✔ V11-03: Complete empty-DB migrations cover 20 clinic tables, patients fix, strict grants/triggers/storage, and zero fake data
+✔ V11-04: Offline Vault, AES-GCM AAD, Offline Queue & Scoped Cache are strictly project-namespaced and block cross-backend replay
+✔ V11-05: Schema migration detection catches PGRST205 and 42P01 for unmigrated databases
+✔ V12-01: resolveMembershipSession fails closed on missing, revoked, invalid, or branch-mismatched memberships
+✔ V12-02: getVerifiedSupabaseSession ignores app_metadata claims and cross-checks app_resolve_verified_role
+✔ V12-03: signInWithSupabaseEmail fails closed when auth user has no active membership
+✔ V12-04: resolveEffectiveRole fails closed to unauthorized on unauthorized session even with local manager role
+✔ V12-05: V12 SQL baselines enforce membership-only resolution, FORCE RLS on 23 tables, and zero fake data
+✔ UX-V1-01: Permanent Global UX Master Specification, ADR-002, and MemPalace milestone-14 are stored & locked
+✔ UX-V1-02: accessControl fails closed on missing, empty, or unauthorized roles with zero secretary fallback
+✔ UX-V1-03: Shared appointmentCommandService rejects invalid duration, conflicts, illegal transitions, and bypasses across write entry points
+✔ V13-01: V13 contract, ADR-003 wrapper inventory, and MemPalace milestone-15 are persisted and locked
+✔ V13-02: Platform capability matrix and bridge handshake report honest availability and fail closed on untrusted origins/timeouts
+✔ V13-03: Adaptive 4-band breakpoints, role-aware FloatingDock & NavigationRail, and draft-safe RTL edge swipe
+✔ V14-01: AppProviders uses resolveStrictMembershipRole and eliminates all permissive role fallbacks across runtime, guardian, and offline replay
+✔ V14-02: Incremental V14 PostgreSQL migration enforces transactional scheduling, persistent idempotency, advisory locking, direct-API trigger protection, and legal transitions without replaying V12 migrations
+✔ V14-03: appointmentCommandService enforces concurrency deduplication, persistent idempotency conflict detection, transactional RPC execution, zero-row update rejection, and honest offline queueing
+✔ V14-04: Unified 9-Stage Clinical Patient Journey connects reception -> appointment -> check_in -> waiting -> examination -> treatment_planning -> treatment_execution -> billing -> follow_up with exact financial math and HL7 FHIR R4 mapping
+✔ V15-P0-01: V14 scheduling idempotency ledger enforces actor ownership, blocks missing schema in production, and flags network timeouts as unknown
+✔ V15-CL01-01: ISO 3950 (FDI) and Palmer coordinates convert bijectively across all 32 permanent and 20 deciduous teeth
+✔ V15-CL01-02: Bare legacy tooth_number 1..8 rows without quadrant are flagged ambiguous_requires_reconciliation and never auto-guessed
+✔ V15-CL02-01: Uncharted teeth default to not_examined; marking a tooth healthy appends an observation without deleting history and merges concurrent surface findings
+✔ V15-CL03-01: Printed unsigned consent is distinct from signed consent; signed consent requires online clinician confirmation, locks against in-place edits, and invalidates on plan change
+✔ V15-CL04-01: Past completed treatments or payments never falsely complete a newly scheduled, arrived, waiting, no-show, cancelled, or interrupted encounter
+✔ V15-CL05-01: Patients with clinical/financial history cannot be hard-deleted (archived instead); clinical notes follow draft -> signed -> amended without overwriting signed notes
+✔ V15-CL06-01: Empty free-text allergy field defaults to not_asked (never no_known), and structured 4-state allergy verification distinguishes not_asked, unknown, no_known, and present
+✔ V15-CL07-01: Patients.tsx and PalmerChart.tsx are modularized under 500 lines and V15 architecture artifacts and milestone-17 exist
+✔ V15-P0-02: Allergy reviews, signed consents, clinical notes, and odontogram persist via server confirmation, fail closed on zero-row/offline, and hydrate across memory resets
+✔ FIN-01: IRR_TOMAN localized Persian/Arabic digits, zero float drift, strict invalid rejection
+✔ FIN-02: Planned treatment estimates are excluded from confirmed receivables and debt
+✔ FIN-03: Eliminates Math.max(directPaid, payments) so refunds restore owed debt accurately
+✔ FIN-04: Guarantee check & safteh held in collateral without inflating collectible checks or cash
+✔ FIN-05: Installment plan linked to treatment never doubles patient debt (600k remains 600k)
+✔ FIN-06: Overpayment allocates up to posted charges and preserves remainder as unappliedCredit
+✔ FIN-07: Cross-period refund leaves prior month gross collections intact and reduces current period net
+✔ FIN-08: Payment command fails closed without partial writes on RPC error
+✔ FIN-09: Same idempotency key returns idempotent replay; modified payload with same key is rejected
+✔ FIN-10: Concurrent in-flight same-key submission is blocked instead of posting twice
+✔ FIN-11: SQL migration enforces posted finance_transactions immutability & balanced journal trigger
+✔ FIN-12: Posting to closed business date is rejected unless manager explicitly reopens
+✔ FIN-13: Dentist/assistant/unauthorized blocked from payments; secretary blocked from refunds
+✔ FIN-14: Foreign tenant or branch records are strictly excluded from clinic operating & receivables KPIs
+✔ FIN-15: Doctor share 3 modes independent of guarantee checks/debt + 100% clinic fixture cost
+✔ FIN-16: Receivables aging uses contractual due dates (never patient registration created_at)
+✔ FIN-17: Internal transfers between clinic accounts are excluded from revenue & operating expense
+✔ FIN-18: Dashboard, Finance ledger & PatientDetail compute matching collections and receivables
+✔ FIN-19: Financial metrics mark dataCompleteness partial_or_truncated when pageLimit reached
+✔ FIN-20: Offline queued draft stays outside confirmed cash and replay blocks revoked sessions
+✔ FIN-21: Deterministic stable sourceKey prevents duplicate reminders and omits PHI/debt from lock screen
+✔ FIN-22: Zero-affected-rows RPC response never emits confirmed success
+✔ FIN-23: Daily close detects cash drawer variance and prevents silent balanced close
+✔ FIN-24: Duplicate receipt & unlinked treasury tx flagged + explainable AR priority score
+✔ FIN-25: Finance.tsx and all /src/features/finance/*.ts(x) + Patient finance tabs stay <= 500 lines
+✔ GE-0002 P0-1a: getVerifiedSupabaseSession recovers manager from stale localStorage branch and verifies via RPC
+✔ GE-0002 P0-1b: verified manager retains price-edit & delete privileges despite stale local flags while unauthorized/non-manager fail closed
+✔ GE-0002 P0-1c: supabaseCore enables persistSession and useRealtimeTable subscribes to minadental-auth-changed
+✔ GE-0002 P0-2a: real HTTP A -> B release install resolves assets from immutable /releases/<id>/ even when root HTML is stale CDN
+✔ GE-0002 P0-2b: byte-size tampering is still strictly rejected with SIZE_MISMATCH + diagnostics
+✔ GE-0002 P0-2c: public/sw.js bypasses cache on no-store / reload / immutable releases paths
+✔ GE-0002 Adaptive Shell & Screenshot Remediation contracts present across Shell, Dock, Bell, Settings, Drawer & Forms
+✔ GE-0003 #1: Dead duplicate navigation files (BottomDock, DesktopSidebar) are removed
+✔ GE-0003 #2: Duolingo-style emotional iridescent tooth mascot is unified across app, notifications & launcher icons
+✔ GE-0003 #3: Unified Focus Engine & ARIA dialog contracts are wired across all primary overlays
+✔ GE-0003 #4: Platform Design Language resolution (Apple HIG / Material 3 / Fluent) & Intelligent Density tokens
+✔ GE-0003 #5: Intelligent Form Engine normalizes Persian/Arabic digits and protects unsaved drafts
+✔ GE-0003 #6: Git tracking excludes Playwright reports/traces & deploy.yml enforces full CI release parity
+✔ GE-0004 P0-1: all_branches manager accesses every tenant branch; branch-scoped manager stays isolated
+✔ GE-0004 P0-1: GE-0004 SQL migration removes JWT fallback and defines app_get_my_verified_memberships
+✔ GE-0004 P0-2: Sequence reconciled monotonically past live #166/#223 across repo & workflows
+✔ GE-0004 P0-2: UpdateCoordinator & NativePlatformUpdateAdapter strictly separate web, server, and native versions
+✔ GE-0004 P1: Semantic surfaces (Liquid Glass/M3/Fluent), 200% scaling, Bento Grid, and Progressive Disclosure verified
+✔ GE-0005 #1: AppShell.tsx is refactored from 696 lines to <=300 lines with 5 dedicated src/app/shell/* modules
+✔ GE-0005 #2: AppProviders subscribes to onAuthStateChange, useRealtimeTable cleans up auth listener, and dashboard uses verified tenant
+✔ GE-0005 #3: Server-verified manager membership passes RPC cross-check across branches while revocations & cross-tenant fail closed
+✔ GE-0005 #4: Non-truncating permission banners, RTL-aligned auto-update toggle & WCAG 2.2 AA skip link verified
+✔ GE-0006 #1: All GitHub Actions workflows pin ubuntu-24.04 (preventing Playwright 1.52 ubuntu-latest failure) and enforce --verify-parity
+✔ GE-0006 #2: Web (dist, gh-pages-dist, root version.json) and Android (app/src/main/assets/www + build.gradle.kts) share ONE reconciled build identity >= #167
+✔ GE-0006 #3: Real ECDSA P-256 signed A->B update (#166 -> #168) verifies signature, exact bytes & SHA-256, and rejects tampered manifest/asset
+✔ GE-0006 #4: SettingsSection install card reads authoritative runtime installedWeb releaseSequence (zero static #116 drift)
+✔ GE-0006 #5: Manager RLS migration enforces strict server-verified clinic_memberships without JWT fallback and supports all_branches
+✔ GE-0006 #6: WebPwaUpdateAdapter uses window.location.reload() on same-document hash URLs (prevents silent no-op reload on Samsung Browser/Safari)
+✔ GE-0007 P0-PWA: dist/index.html links root ./manifest.json (never Vite-hashed /assets/manifest-*.json) with valid 192 & 512 PNG icons
+✔ GE-0007 P0-PWA: SW registers explicit scope ./, serves manifest.json network-first & preserves ignoreSearch offline start_url shell fallback
+✔ GE-0007 P0-APK & CI Parity: android-apk.yml uses monotonic MINA_RELEASE_SEQUENCE (>= 224), enforces verify-apk-artifact.mjs & aligns Gradle + Vite
+✔ GE-0007 P0-APK Verifier: scripts/verify-apk-artifact.mjs rejects HTML spoof, parses apksigner certs & enforces repo version parity
+✔ GE-0007 P0-APK: downloadHelper verifies PK\x03\x04 magic bytes, rejects HTML 404, and targets GitHub Releases android-latest
+✔ GE-0007 Always-Active Auto-Update: UpdateLedger defaults ON & self-heals invalid values; coordinator immediately handles SW/online/focus & READY_TO_ACTIVATE
+✔ GE-0007 P0-DATABASE: SQL migration revokes anon, restores authenticated DML grants with FORCE RLS & adds app_diagnose_my_db_access()
+✔ GE-0007 P1-UX: Eliminates duplicate floating notification bell, unclips SmartBrief & Settings capabilities, and removes false-positive manifest fallback
+✔ GE-0008 #1: scripts/sync-version.mjs verifies parity and repairs drifted Gradle/version.json without touching signingConfigs
+✔ GE-0008 #2: scripts/verify-apk-artifact.mjs parses keytool output, detects debug certs & supports CI build reports
+✔ GE-0008 #3: Unified GitHub Actions release pipeline exports env vars BEFORE node, forbids debug signing & avoids stale APK metadata race
+✔ GE-0008 #4: Emotional 3D Mascot is frameless everywhere in-app (44-56px), has 7 deterministic states & zero patient PHI
+✔ GE-0008 #5: Edge-to-Edge CSS & progressive WebView fallbacks (Note8 -> S26 Ultra / iPhone / iPad / Windows)
+✔ GE-0008 #6: Permanent OTA anti-stale-CDN defenses (SW sequence guard, ./sw.js?v= CDN bypass & release-pointer cache-buster)
+✔ P0-GE0027 #1: Focus race immunity (focusEpoch + cancelAnimationFrame), StrictMode double-mount & rapid 20-cycle churn
+✔ P0-GE0027 #2: 3 simultaneous nested overlays (L1 sheet -> L2 modal -> L3 alertdialog) with inert stack, Tab trap & LIFO restore
+✔ P0-GE0027 #3: Unsaved clinical draft blocks ALL 6 exit paths (escape, backdrop, close_button, swipe, system_back, navigation) & ZERO PHI in Web Storage
+✔ P0-GE0027 #4: Clinical-critical alertdialog blocks escape, backdrop, swipe, system_back & navigation until explicit action
+✔ P0-GE0027 #5: ContextMenu full WAI-ARIA keyboard navigation (ArrowDown/ArrowUp/Home/End, wrap-around, Shift+F10, ContextMenu key, focus trap)
+✔ P0-GE0027 #6: Unrounded WCAG 2.2 AA contrast validation SSOT (wcagMath.ts === colors.ts === accessibility.ts)
+✔ P0-GE0027 #7: Real Appearance Settings engine drives Dark Mode, 200% Text Scale, Reduced Motion, Z-Index/Motion tokens & Safe Area viewport sync
+✔ P0-GE0027 #8: Real React SSR form rendering (Field, Input, Select, CurrencyInput, IntelligentForm) links labels, aria-invalid, aria-describedby, role=alert & volatile RAM drafts
+✔ P0-GE0027 #9: Single Source of Truth Design Tokens (no duplicate luminance, no MOTION_TOKENS_P0, no duplicate hexes/touch sizes)
+✔ P0-GE0027 #10: AdaptiveTopBar removes overflow-hidden clipping, E2E has zero Math.round/manual fontSize fakes, all overlays use central requestClose
+✔ P0-GE0028 #11: Strict patient/user/branch/tenant isolation for clinical drafts, route drafts & radiographs + TTL expiry & logout/switch purge
+✔ P0-GE0028 #12: Synchronous double-submit idempotency guard, safe recovery on failure, beforeunload dirty guard & forceDismissAllForSessionReset
+✔ P0-GE0028 #13: W3C WAI-ARIA APG (ContextMenu orientation/roving/typeahead, Form aria-errormessage/aria-busy) & ZERO conditional E2E tests
+✔ P0-GE0029 #14: Protected AES-GCM 256 non-extractable clinical draft recovery, AAD tampering rejection, TTL expiry, and fail-closed session/logout cryptographic purge
+✔ P0-GE0029 #15: Server-side RPC idempotency (book_or_update_appointment_v14 & post_patient_payment_v16) and offline queue deduplication prevent duplicate commits on mid-flight disconnect & retry
+✔ P0-GE0031 #16: Post-logout / user-switch draft save race condition is fenced (zero residual ciphertext/keys) and real IndexedDB failures return false without false success
+✔ P0-GE0031 #17 [SIMULATION — SQLite Unit Test, NOT Real PostgreSQL RLS]: Isolated node:sqlite unit simulation of RBAC & idempotency contract with synthetic data
+✔ P0-GE0032 #18: IndexedDB clinicalDraftVault enforces non-extractable AES-GCM-256 CryptoKey (exportKey rejects), zero plaintext at rest, AAD tamper rejection, and cryptographic erasure on logout
+✔ P0-GE0033 #19: clinicalDraftVault reports real IndexedDB purge failure (returns false + INDEXEDDB_PURGE_FAILED) and blocks residual draft recovery across browser close/reopen
+
+Production-Import Tests (V4..V16 + GE-0002..GE-0008 + P0): 171 passed, 0 failed (total 171)

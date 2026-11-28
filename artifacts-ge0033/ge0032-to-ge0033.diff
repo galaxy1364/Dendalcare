@@ -1,0 +1,1717 @@
+--- /tmp/ge0032-baseline/src/services/security/clinicalDraftVault.ts	2026-11-28 11:07:03.000000000 +0000
++++ /tmp/ge0033-diff-cur/src/services/security/clinicalDraftVault.ts	2026-11-28 13:16:53.165142314 +0000
+@@ -37,11 +37,15 @@
+ const STORE_CIPHERS = 'draft_ciphertexts';
+ const KEY_RECORD_ID = 'active_session_draft_key';
+ 
++export const CLINICAL_DRAFT_PENDING_PURGE_SENTINEL_KEY = `minadental_vault_pending_purge_v1__${SUPABASE_PROJECT_REF}`;
++
+ export type DraftVaultErrorCode =
+   | 'WEBCRYPTO_UNAVAILABLE'
+   | 'INDEXEDDB_UNAVAILABLE'
+   | 'INDEXEDDB_KEY_PUT_FAILED'
+   | 'INDEXEDDB_CIPHER_PUT_FAILED'
++  | 'INDEXEDDB_PURGE_FAILED'
++  | 'PURGE_INCOMPLETE_RECOVERY_BLOCKED'
+   | 'UNAUTHORIZED_SESSION'
+   | 'PURGED_DURING_WRITE'
+   | 'SCOPE_MISMATCH_DURING_WRITE';
+@@ -96,9 +100,78 @@
+ let memoryKeyRecord: StoredDraftKeyRecord | null = null;
+ let cachedEpoch = '';
+ let purgeEpochCounter = 0;
++let purgeIncompleteBlocked = false;
++const revokedKeyEpochs = new Set<string>();
+ let lastDraftVaultError: DraftVaultFailureInfo | null = null;
+ const inFlightWriteTasks = new Set<Promise<unknown>>();
+ 
++interface PendingPurgeSentinel {
++  pendingPurge: true;
++  revokedEpoch?: string;
++  failedAt: number;
++}
++
++function readPendingPurgeSentinel(): PendingPurgeSentinel | null {
++  try {
++    if (typeof localStorage === 'undefined' || !localStorage) return null;
++    const raw = localStorage.getItem(CLINICAL_DRAFT_PENDING_PURGE_SENTINEL_KEY);
++    if (!raw) return null;
++    const parsed = JSON.parse(raw) as Partial<PendingPurgeSentinel>;
++    if (parsed && parsed.pendingPurge === true) {
++      return {
++        pendingPurge: true,
++        ...(typeof parsed.revokedEpoch === 'string' && parsed.revokedEpoch ? { revokedEpoch: parsed.revokedEpoch } : {}),
++        failedAt: Number(parsed.failedAt || Date.now()),
++      };
++    }
++    return null;
++  } catch {
++    return null;
++  }
++}
++
++function writePendingPurgeSentinel(revokedEpoch?: string): void {
++  try {
++    if (typeof localStorage === 'undefined' || !localStorage) return;
++    // ZERO PHI: stores only opaque boolean flag, timestamp, and random hex epoch (never clinical/patient/user data).
++    const payload: PendingPurgeSentinel = {
++      pendingPurge: true,
++      ...(revokedEpoch ? { revokedEpoch } : {}),
++      failedAt: Date.now(),
++    };
++    localStorage.setItem(CLINICAL_DRAFT_PENDING_PURGE_SENTINEL_KEY, JSON.stringify(payload));
++  } catch {
++    // Even if storage is unavailable, in-memory purgeIncompleteBlocked remains enforced.
++  }
++}
++
++function clearPendingPurgeSentinel(): void {
++  try {
++    if (typeof localStorage === 'undefined' || !localStorage) return;
++    localStorage.removeItem(CLINICAL_DRAFT_PENDING_PURGE_SENTINEL_KEY);
++  } catch {
++    // ignore storage removal errors
++  }
++}
++
++function isVaultPurgePending(): boolean {
++  return purgeIncompleteBlocked || readPendingPurgeSentinel() !== null;
++}
++
++/**
++ * Simulates a full browser close/reopen in unit tests by wiping ONLY volatile
++ * JS module memory while preserving persistent IndexedDB and Web Storage state.
++ */
++export function resetClinicalDraftVaultMemoryForBrowserReopenTest(): void {
++  memoryEncryptedStore.clear();
++  memoryKeyRecord = null;
++  cachedEpoch = '';
++  purgeEpochCounter = 0;
++  purgeIncompleteBlocked = false;
++  revokedKeyEpochs.clear();
++  lastDraftVaultError = null;
++}
++
+ export function getLastDraftVaultError(): DraftVaultFailureInfo | null {
+   return lastDraftVaultError;
+ }
+@@ -295,20 +368,47 @@
+   }
+ }
+ 
+-async function idbClearAllStores(): Promise<void> {
++async function idbDeleteStrict(storeName: string, key: string): Promise<boolean> {
+   const db = await openDraftVaultDb();
+-  if (!db) return;
++  if (!db) return false;
+   try {
+-    await new Promise<void>((resolve) => {
++    return await new Promise<boolean>((resolve) => {
+       try {
+-        const tx = db.transaction([STORE_KEYS, STORE_CIPHERS], 'readwrite');
+-        tx.objectStore(STORE_KEYS).clear();
+-        tx.objectStore(STORE_CIPHERS).clear();
+-        tx.oncomplete = () => resolve();
+-        tx.onerror = () => resolve();
+-        tx.onabort = () => resolve();
++        const tx = db.transaction(storeName, 'readwrite');
++        const req = tx.objectStore(storeName).delete(key);
++        let reqFailed = false;
++        if (req && typeof req === 'object') {
++          req.onerror = () => {
++            reqFailed = true;
++            resolve(false);
++          };
++        }
++        tx.oncomplete = () => resolve(!reqFailed);
++        tx.onerror = () => resolve(false);
++        tx.onabort = () => resolve(false);
+       } catch {
+-        resolve();
++        resolve(false);
++      }
++    });
++  } finally {
++    db.close();
++  }
++}
++
++async function idbCount(storeName: string): Promise<number> {
++  const db = await openDraftVaultDb();
++  if (!db) return -1;
++  try {
++    return await new Promise<number>((resolve) => {
++      try {
++        const tx = db.transaction(storeName, 'readonly');
++        const req = tx.objectStore(storeName).count();
++        req.onsuccess = () => resolve(typeof req.result === 'number' ? req.result : -1);
++        req.onerror = () => resolve(-1);
++        tx.onerror = () => resolve(-1);
++        tx.onabort = () => resolve(-1);
++      } catch {
++        resolve(-1);
+       }
+     });
+   } finally {
+@@ -316,6 +416,110 @@
+   }
+ }
+ 
++async function idbDeleteDatabaseFallback(): Promise<boolean> {
++  if (!isIndexedDbSupported() || typeof indexedDB.deleteDatabase !== 'function') {
++    return false;
++  }
++  return await new Promise<boolean>((resolve) => {
++    try {
++      const req = indexedDB.deleteDatabase(CLINICAL_DRAFT_IDB_NAME);
++      req.onsuccess = () => resolve(true);
++      req.onerror = () => resolve(false);
++      req.onblocked = () => resolve(false);
++    } catch {
++      resolve(false);
++    }
++  });
++}
++
++interface IdbPurgeResult {
++  ok: boolean;
++  error?: string;
++  residualKeys: number;
++  residualCiphertexts: number;
++}
++
++async function idbClearAllStores(): Promise<IdbPurgeResult> {
++  if (!isIndexedDbSupported()) {
++    return {
++      ok: false,
++      error: 'INDEXEDDB_UNAVAILABLE',
++      residualKeys: -1,
++      residualCiphertexts: -1,
++    };
++  }
++
++  let clearTxOk = false;
++  let clearError = '';
++
++  const db = await openDraftVaultDb();
++  if (!db) {
++    clearError = 'INDEXEDDB_OPEN_FAILED';
++  } else {
++    try {
++      clearTxOk = await new Promise<boolean>((resolve) => {
++        try {
++          const tx = db.transaction([STORE_KEYS, STORE_CIPHERS], 'readwrite');
++          const keyReq = tx.objectStore(STORE_KEYS).clear();
++          const cipherReq = tx.objectStore(STORE_CIPHERS).clear();
++          let failed = false;
++          const markFail = (reason: string) => {
++            if (!failed) {
++              failed = true;
++              clearError = reason;
++            }
++            resolve(false);
++          };
++          if (keyReq && typeof keyReq === 'object') {
++            keyReq.onerror = () => markFail('INDEXEDDB_KEYS_CLEAR_ERROR');
++          }
++          if (cipherReq && typeof cipherReq === 'object') {
++            cipherReq.onerror = () => markFail('INDEXEDDB_CIPHERS_CLEAR_ERROR');
++          }
++          tx.oncomplete = () => resolve(!failed);
++          tx.onerror = () => markFail('INDEXEDDB_PURGE_TX_ERROR');
++          tx.onabort = () => markFail('INDEXEDDB_PURGE_TX_ABORT');
++        } catch (err) {
++          clearError = err instanceof Error ? err.message : 'INDEXEDDB_PURGE_TX_EXCEPTION';
++          resolve(false);
++        }
++      });
++    } finally {
++      db.close();
++    }
++  }
++
++  // Fallback recovery if clear() transaction failed: destroy key record explicitly and/or drop DB
++  if (!clearTxOk) {
++    await idbDeleteStrict(STORE_KEYS, KEY_RECORD_ID);
++    const deletedDb = await idbDeleteDatabaseFallback();
++    if (deletedDb) {
++      clearTxOk = true;
++      clearError = '';
++    }
++  }
++
++  // Post-purge verification: confirm BOTH stores are genuinely empty (0 keys, 0 ciphertexts)
++  const residualKeys = await idbCount(STORE_KEYS);
++  const residualCiphertexts = await idbCount(STORE_CIPHERS);
++  const verifiedEmpty = clearTxOk && residualKeys === 0 && residualCiphertexts === 0;
++
++  if (!verifiedEmpty) {
++    return {
++      ok: false,
++      error: clearError || 'INDEXEDDB_PURGE_RESIDUAL_DATA',
++      residualKeys,
++      residualCiphertexts,
++    };
++  }
++
++  return {
++    ok: true,
++    residualKeys: 0,
++    residualCiphertexts: 0,
++  };
++}
++
+ export function buildClinicalDraftScopeStorageKey(input: ClinicalDraftKeyInput): string {
+   const s = normalizeClinicalDraftScope(input);
+   return `${SUPABASE_PROJECT_REF}::${s.tenantId}::${s.branchId}::${s.userId}::${s.patientId}::${s.formKey}`;
+@@ -375,7 +579,12 @@
+     return null;
+   }
+ 
+-  if (persisted?.key && persisted?.epoch && (!cachedEpoch || persisted.epoch === cachedEpoch)) {
++  if (
++    persisted?.key &&
++    persisted?.epoch &&
++    !revokedKeyEpochs.has(persisted.epoch) &&
++    (!cachedEpoch || persisted.epoch === cachedEpoch)
++  ) {
+     memoryKeyRecord = persisted;
+     cachedEpoch = persisted.epoch;
+     return persisted;
+@@ -539,6 +748,17 @@
+     return false;
+   }
+ 
++  if (isVaultPurgePending()) {
++    const recoveredPurge = await purgeAllProtectedClinicalDrafts('retry_pending_purge_before_save');
++    if (!recoveredPurge) {
++      recordDraftVaultError(
++        'PURGE_INCOMPLETE_RECOVERY_BLOCKED',
++        'پاکسازی قبلی IndexedDB کامل نشده است؛ ذخیره پیش‌نویس جدید تا تکمیل پاکسازی مسدود شد.'
++      );
++      return false;
++    }
++  }
++
+   const startPurgeCounter = purgeEpochCounter;
+   const startAuthStatus = getClinicalDraftRuntimeAuthStatus();
+   const startSessionScope = getActiveClinicalDraftSessionScope();
+@@ -672,6 +892,15 @@
+     return null;
+   }
+ 
++  if (isVaultPurgePending()) {
++    recordDraftVaultError(
++      'PURGE_INCOMPLETE_RECOVERY_BLOCKED',
++      'به‌دلیل شکست پاکسازی قبلی IndexedDB، بازیابی پیش‌نویس باقیمانده مسدود و پاکسازی مجدداً اجرا شد.'
++    );
++    await purgeAllProtectedClinicalDrafts('retry_pending_purge_on_load');
++    return null;
++  }
++
+   const startPurgeCounter = purgeEpochCounter;
+   const scope = normalizeClinicalDraftScope(draftKey);
+   const activeScope = getActiveClinicalDraftSessionScope();
+@@ -749,7 +978,11 @@
+  * - Waits for any in-flight write tasks to observe the fence and exit, then clears both
+  *   `draft_ciphertexts` and `draft_keys` object stores in IndexedDB
+  */
+-export async function purgeAllProtectedClinicalDrafts(_reason = 'security_purge'): Promise<void> {
++export async function purgeAllProtectedClinicalDrafts(_reason = 'security_purge'): Promise<boolean> {
++  const previousEpoch = memoryKeyRecord?.epoch || cachedEpoch || '';
++  if (previousEpoch) {
++    revokedKeyEpochs.add(previousEpoch);
++  }
+   purgeEpochCounter += 1;
+   memoryEncryptedStore.clear();
+   memoryKeyRecord = null;
+@@ -762,7 +995,21 @@
+ 
+   memoryEncryptedStore.clear();
+   memoryKeyRecord = null;
+-  await idbClearAllStores();
++
++  const purgeResult = await idbClearAllStores();
++  if (!purgeResult.ok) {
++    purgeIncompleteBlocked = true;
++    writePendingPurgeSentinel(previousEpoch || undefined);
++    recordDraftVaultError(
++      'INDEXEDDB_PURGE_FAILED',
++      `پاکسازی امن IndexedDB با خطا مواجه شد (${purgeResult.error || 'unknown'})؛ بازیابی داده‌های باقیمانده مسدود شد.`
++    );
++    return false;
++  }
++
++  purgeIncompleteBlocked = false;
++  clearPendingPurgeSentinel();
++  return true;
+ }
+ 
+ export async function purgeAuthenticatedDraftsIfSessionExpired(): Promise<boolean> {
+@@ -779,8 +1026,7 @@
+     hasAuthBoundDraft = persisted.some((rec) => rec.createdWhileAuthenticated);
+   }
+   if (hasAuthBoundDraft || getClinicalDraftRuntimeAuthStatus() === 'unauthorized') {
+-    await purgeAllProtectedClinicalDrafts('session_expired_or_unauthorized');
+-    return true;
++    return await purgeAllProtectedClinicalDrafts('session_expired_or_unauthorized');
+   }
+   return false;
+ }
+@@ -809,6 +1055,8 @@
+   ciphertextCount: number;
+   memoryCiphertextCount: number;
+   purgeEpochCounter: number;
++  purgeIncompleteBlocked: boolean;
++  hasPendingPurgeSentinel: boolean;
+   lastError: DraftVaultFailureInfo | null;
+   records: StoredEncryptedDraftRecord[];
+ }> {
+@@ -820,6 +1068,8 @@
+     ciphertextCount: records.length,
+     memoryCiphertextCount: memoryEncryptedStore.size,
+     purgeEpochCounter,
++    purgeIncompleteBlocked,
++    hasPendingPurgeSentinel: readPendingPurgeSentinel() !== null,
+     lastError: lastDraftVaultError,
+     records,
+   };
+--- /tmp/ge0032-baseline/src/lib/cloudSyncEngine.ts	2026-11-28 03:34:07.000000000 +0000
++++ /tmp/ge0033-diff-cur/src/lib/cloudSyncEngine.ts	2026-11-28 13:16:53.176663640 +0000
+@@ -139,7 +139,7 @@
+ const ACTIVE_USER_STORAGE_KEY = 'minadental_active_user_id_v4';
+ const BACKUP_CONFIG_STORAGE_KEY = 'minadental_auto_backup_config_v4';
+ export const CURRENT_APP_VERSION = '4.18.0';
+-export const CURRENT_APP_BUILD = 230;
++export const CURRENT_APP_BUILD = 309;
+ 
+ export type UserRole = ClinicUserRole;
+ export const ROLE_LABELS: Record<UserRole, string> = {
+--- /tmp/ge0032-baseline/public/version.json	2026-11-28 03:34:06.000000000 +0000
++++ /tmp/ge0033-diff-cur/public/version.json	2026-11-28 13:16:53.187956716 +0000
+@@ -1,8 +1,8 @@
+ {
+   "version": "4.18.0",
+   "semver": "4.18.0",
+-  "build": 230,
+-  "releaseSequence": 230,
++  "build": 309,
++  "releaseSequence": 309,
+   "channel": "stable",
+   "releaseNotes": "نسخه v4.18.0 (انتشار #224) — رفع دائمی خطای کش CDN و Service Worker در آپدیت خودکار، طراحی لبه به لبه (Edge-to-Edge)، لوگوی سه‌بعدی بدون کادر ۷-حالته، و یکپارچه‌سازی کامل انتشار وب و APK امضاشده (GE-0008)"
+ }
+--- /tmp/ge0032-baseline/supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql	2026-11-28 11:57:07.000000000 +0000
++++ /tmp/ge0033-diff-cur/supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql	2026-11-28 13:16:53.200514615 +0000
+@@ -348,6 +348,8 @@
+   v_actor_id uuid := (SELECT auth.uid());
+   v_role text;
+   v_payload_hash text;
++  v_payload_hash_legacy text;
++  v_legacy_payload_matches boolean;
+   v_existing_idem record;
+   v_saved public.appointments%ROWTYPE;
+   v_affected integer := 0;
+@@ -384,16 +386,32 @@
+     hashtext('mina_appt_idemp:' || p_tenant_id || ':' || p_branch_id || ':' || btrim(p_client_request_id))
+   );
+ 
+-  v_payload_hash := md5(
+-    COALESCE(p_appointment_id::text, 'new') || '|' ||
+-    COALESCE(p_patient_id::text, '') || '|' ||
+-    COALESCE(p_staff_id::text, '') || '|' ||
+-    COALESCE(p_appointment_date::text, '') || '|' ||
+-    COALESCE(p_appointment_time::text, '') || '|' ||
+-    COALESCE(p_duration_min::text, '') || '|' ||
+-    COALESCE(p_type, '') || '|' ||
+-    COALESCE(p_status, '') || '|' ||
+-    COALESCE(p_room, '')
++  -- Structured, unambiguous canonical SHA-256 payload hash covering ALL effective parameters
++  -- (including p_title and p_notes). Uses jsonb_build_object so field boundaries, escaping,
++  -- and NULL vs empty string cannot collide.
++  v_payload_hash := 'v2:' || encode(
++    extensions.digest(
++      convert_to(
++        jsonb_build_object(
++          'tenant_id', p_tenant_id,
++          'branch_id', p_branch_id,
++          'appointment_id', p_appointment_id,
++          'patient_id', p_patient_id,
++          'staff_id', p_staff_id,
++          'title', p_title,
++          'appointment_date', p_appointment_date,
++          'appointment_time', p_appointment_time,
++          'duration_min', p_duration_min,
++          'type', p_type,
++          'status', p_status,
++          'room', p_room,
++          'notes', p_notes
++        )::text,
++        'UTF8'
++      ),
++      'sha256'
++    ),
++    'hex'
+   );
+ 
+   SELECT appointment_id, actor_id, payload_hash, response_payload
+@@ -409,10 +427,39 @@
+         p_client_request_id
+         USING ERRCODE = '42501';
+     END IF;
+-    IF v_existing_idem.payload_hash <> v_payload_hash THEN
+-      RAISE EXCEPTION 'MINA_APPT_IDEMPOTENCY_CONFLICT: client_request_id % was already used with different parameters',
+-        p_client_request_id
+-        USING ERRCODE = '23505';
++    IF v_existing_idem.payload_hash LIKE 'v2:%' THEN
++      IF v_existing_idem.payload_hash <> v_payload_hash THEN
++        RAISE EXCEPTION 'MINA_APPT_IDEMPOTENCY_CONFLICT: client_request_id % was already used with different parameters',
++          p_client_request_id
++          USING ERRCODE = '23505';
++      END IF;
++    ELSE
++      -- Backward compatibility for pre-existing legacy V1 (MD5 pipe-delimited) idempotency records:
++      -- match legacy hash AND verify p_title / p_notes against the stored canonical appointment snapshot.
++      v_payload_hash_legacy := md5(
++        COALESCE(p_appointment_id::text, 'new') || '|' ||
++        COALESCE(p_patient_id::text, '') || '|' ||
++        COALESCE(p_staff_id::text, '') || '|' ||
++        COALESCE(p_appointment_date::text, '') || '|' ||
++        COALESCE(p_appointment_time::text, '') || '|' ||
++        COALESCE(p_duration_min::text, '') || '|' ||
++        COALESCE(p_type, '') || '|' ||
++        COALESCE(p_status, '') || '|' ||
++        COALESCE(p_room, '')
++      );
++      v_legacy_payload_matches := (v_existing_idem.payload_hash = v_payload_hash_legacy)
++        AND (
++          NOT (v_existing_idem.response_payload ? 'appointment')
++          OR (
++            (v_existing_idem.response_payload->'appointment'->>'title') IS NOT DISTINCT FROM p_title
++            AND (v_existing_idem.response_payload->'appointment'->>'notes') IS NOT DISTINCT FROM p_notes
++          )
++        );
++      IF NOT v_legacy_payload_matches THEN
++        RAISE EXCEPTION 'MINA_APPT_IDEMPOTENCY_CONFLICT: client_request_id % was already used with different parameters',
++          p_client_request_id
++          USING ERRCODE = '23505';
++      END IF;
+     END IF;
+     RETURN v_existing_idem.response_payload || jsonb_build_object('idempotentReplay', true);
+   END IF;
+--- /tmp/ge0032-baseline/supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql	2026-11-28 12:00:46.000000000 +0000
++++ /tmp/ge0033-diff-cur/supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql	2026-11-28 13:16:53.211510773 +0000
+@@ -1,5 +1,12 @@
+ -- ============================================================================
+--- MINADENTAL GE-0032 — REAL POSTGRESQL 15 + pgTAP SECURITY VERIFICATION SUITE
++-- MINADENTAL GE-0032 / GE-0033 — REAL POSTGRESQL 15 + pgTAP SECURITY SUITE
++--
++-- IMPORTANT SCOPE DISTINCTION (GE-0033 Requirement #5):
++--   This suite tests REAL PostgreSQL 15.20 RLS, triggers, constraints & RPCs
++--   using a LOCAL `auth.uid()` / `request.jwt.claims` JWT shim.
++--   It is STRICTLY DISTINCT from live Supabase Auth (GoTrue JWT issuance,
++--   refresh, revocation, and PostgREST HTTP gateway), which is reported
++--   separately as NOT RUN in this isolated sandbox.
+ --
+ -- Scope (Isolated Local PostgreSQL 15.20 — Strictly Synthetic Data):
+ --   1. Anonymous (`anon`) zero-access enforcement across tables & RPCs.
+@@ -11,20 +18,21 @@
+ --        - assistant (reconciled with approved V12 policy & accessControl.ts)
+ --   3. Cross-Tenant isolation (synth_tenant_a vs synth_tenant_b).
+ --   4. Cross-Branch isolation (branch_main vs branch_north).
+---   5. Expired JWT session (`exp` in past -> auth.uid() IS NULL -> fail closed).
++--   5. Expired JWT claims (`exp` in past -> local shim auth.uid() IS NULL -> fail closed).
+ --   6. Revoked membership (`active = false` -> fail closed).
+ --   7. Authoritative RPCs (`book_or_update_appointment_v14`,
+ --      `post_patient_payment_v16`, `reconcile_day_close_v16`):
+ --        - Idempotent replay (exact 1 committed row)
+---        - Modified payload conflict (23505)
+---        - Cross-actor replay rejection (42501)
++--        - Structured canonical SHA-256 hash covering p_title, p_notes & pipe-delimiter immunity
++--        - Backward compatibility with legacy V1 MD5 idempotency records
++--        - Modified payload conflict (23505) & Cross-actor replay rejection (42501)
+ --        - Overlapping slot conflict (23P01) + atomic rollback
+ --        - Balanced double-entry journal & atomic rollback on closed period
+ -- ============================================================================
+ 
+ BEGIN;
+ 
+-SELECT plan(108);
++SELECT plan(115);
+ 
+ -- ----------------------------------------------------------------------------
+ -- Helper: Simulate Supabase PostgREST JWT context with real `exp` validation
+@@ -613,5 +621,121 @@
+   '42501', NULL, '108. Posting payment to closed business date raises 42501 MINA_FIN_PERIOD_CLOSED'
+ );
+ 
++-- ============================================================================
++-- SECTION 9 (GE-0033): V14 STRUCTURED CANONICAL SHA-256 HASH & LEGACY COMPAT
++-- ============================================================================
++SELECT pg_temp.set_actor('authenticated', '44444444-4444-4444-8444-444444444444');
++
++-- 109. Newly stored appointment idempotency hash uses canonical v2 SHA-256 format ('v2:' + 64 hex chars = 67 chars)
++SELECT is(
++  (SELECT (payload_hash LIKE 'v2:%' AND char_length(payload_hash) = 67)
++   FROM public.appointment_command_idempotency
++   WHERE tenant_id = 'synth_tenant_a' AND branch_id = 'branch_main' AND client_request_id = 'pgtap-appt-key-001'),
++  true,
++  '109. V14 appointment idempotency ledger stores v2 structured SHA-256 hash (67 chars)'
++);
++
++-- 110. Reusing same client_request_id with ONLY p_title changed -> 23505
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','pgtap-appt-key-001',NULL,'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001','MODIFIED_TITLE_ONLY','2026-12-10','09:00',30,'checkup','confirmed','Unit-1','initial')$$,
++  '23505', NULL, '110. Reusing appointment client_request_id with ONLY p_title modified raises 23505'
++);
++
++-- 111. Reusing same client_request_id with ONLY p_notes changed -> 23505
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','pgtap-appt-key-001',NULL,'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001','Synthetic Visit','2026-12-10','09:00',30,'checkup','confirmed','Unit-1','MODIFIED_NOTES_ONLY')$$,
++  '23505', NULL, '111. Reusing appointment client_request_id with ONLY p_notes modified raises 23505'
++);
++
++-- 112. Reusing same client_request_id with p_notes changed from non-null to NULL -> 23505
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','pgtap-appt-key-001',NULL,'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001','Synthetic Visit','2026-12-10','09:00',30,'checkup','confirmed','Unit-1',NULL)$$,
++  '23505', NULL, '112. Reusing appointment client_request_id with p_notes changed to NULL raises 23505'
++);
++
++-- 113. Pipe-delimiter boundary shift immunity (structured JSONB vs naive '|' concatenation)
++INSERT INTO pg_temp.rpc_capture (k, payload)
++VALUES (
++  'appt_pipe',
++  public.book_or_update_appointment_v14(
++    'synth_tenant_a','branch_main','pgtap-appt-pipe-001',NULL,
++    'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001',
++    'Pipe Test','2026-12-11','10:00',30,'checkup','confirmed','A|B','C'
++  )
++);
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','pgtap-appt-pipe-001',NULL,'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001','Pipe Test','2026-12-11','10:00',30,'checkup','confirmed','A','B|C')$$,
++  '23505', NULL, '113. Structured JSONB hash prevents pipe-delimiter boundary shift collision (23505)'
++);
++
++-- 114 & 115. Backward compatibility for pre-existing legacy V1 MD5 idempotency records
++RESET ROLE;
++SELECT set_config('request.jwt.claims', json_build_object('role','authenticated','sub','44444444-4444-4444-8444-444444444444','exp',FLOOR(EXTRACT(EPOCH FROM now()))::bigint + 3600)::text, true);
++SELECT set_config('mina.in_appointment_rpc', 'true', true);
++
++INSERT INTO public.appointments (
++  id, tenant_id, branch_id, patient_id, staff_id, title, appointment_date, appointment_time, duration_min, type, status, room, notes
++) VALUES (
++  'eeee1111-0001-4000-8000-000000000001', 'synth_tenant_a', 'branch_main',
++  'aaaaaaaa-0001-4000-8000-000000000001', 'cccccccc-0001-4000-8000-000000000001',
++  'Legacy V1 Visit', '2026-12-12', '10:00', 30, 'checkup', 'confirmed', 'Unit-Legacy', 'legacy-note'
++);
++
++INSERT INTO public.appointment_command_idempotency (
++  tenant_id, branch_id, client_request_id, appointment_id, actor_id, operation, payload_hash, response_payload
++) VALUES (
++  'synth_tenant_a', 'branch_main', 'pgtap-legacy-v1-key-001',
++  'eeee1111-0001-4000-8000-000000000001',
++  '44444444-4444-4444-8444-444444444444',
++  'INSERT',
++  md5(
++    'new|' ||
++    'aaaaaaaa-0001-4000-8000-000000000001|' ||
++    'cccccccc-0001-4000-8000-000000000001|' ||
++    '2026-12-12|' ||
++    '10:00:00|' ||
++    '30|' ||
++    'checkup|' ||
++    'confirmed|' ||
++    'Unit-Legacy'
++  ),
++  jsonb_build_object(
++    'ok', true,
++    'affectedRows', 1,
++    'idempotentReplay', false,
++    'clientRequestId', 'pgtap-legacy-v1-key-001',
++    'appointment', jsonb_build_object(
++      'id', 'eeee1111-0001-4000-8000-000000000001',
++      'title', 'Legacy V1 Visit',
++      'notes', 'legacy-note'
++    )
++  )
++);
++
++SELECT set_config('mina.in_appointment_rpc', '', true);
++SELECT pg_temp.set_actor('authenticated', '44444444-4444-4444-8444-444444444444');
++
++INSERT INTO pg_temp.rpc_capture (k, payload)
++VALUES (
++  'legacy_replay',
++  public.book_or_update_appointment_v14(
++    'synth_tenant_a','branch_main','pgtap-legacy-v1-key-001',NULL,
++    'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001',
++    'Legacy V1 Visit','2026-12-12','10:00',30,'checkup','confirmed','Unit-Legacy','legacy-note'
++  )
++);
++
++SELECT is(
++  (SELECT (payload->>'idempotentReplay')::boolean AND (payload->'appointment'->>'id') = 'eeee1111-0001-4000-8000-000000000001'
++   FROM pg_temp.rpc_capture WHERE k = 'legacy_replay'),
++  true,
++  '114. Legacy V1 MD5 idempotency record replays cleanly with identical appointment UUID'
++);
++
++SELECT throws_ok(
++  $$SELECT public.book_or_update_appointment_v14('synth_tenant_a','branch_main','pgtap-legacy-v1-key-001',NULL,'aaaaaaaa-0001-4000-8000-000000000001','cccccccc-0001-4000-8000-000000000001','TAMPERED_LEGACY_TITLE','2026-12-12','10:00',30,'checkup','confirmed','Unit-Legacy','legacy-note')$$,
++  '23505', NULL, '115. Replaying legacy V1 idempotency key with tampered p_title raises 23505'
++);
++
+ SELECT * FROM finish();
+ ROLLBACK;
+--- /tmp/ge0032-baseline/tests/p0-architecture-accessibility.test.ts	2026-11-28 12:07:17.000000000 +0000
++++ /tmp/ge0033-diff-cur/tests/p0-architecture-accessibility.test.ts	2026-11-28 13:16:53.222654820 +0000
+@@ -80,6 +80,7 @@
+ import {
+   buildClinicalDraftAad,
+   clearLastDraftVaultError,
++  CLINICAL_DRAFT_PENDING_PURGE_SENTINEL_KEY,
+   decryptProtectedClinicalDraftPayload,
+   encryptProtectedClinicalDraftPayload,
+   getLastDraftVaultError,
+@@ -88,6 +89,7 @@
+   loadProtectedClinicalDraft,
+   purgeAllProtectedClinicalDrafts,
+   purgeAuthenticatedDraftsIfSessionExpired,
++  resetClinicalDraftVaultMemoryForBrowserReopenTest,
+ } from '@/services/security/clinicalDraftVault';
+ import { setClinicalDraftRuntimeAuthStatus } from '@/services/security/clinicalDraftScope';
+ import {
+@@ -370,7 +372,7 @@
+       stores: Map<string, { keyPath: string; rows: Map<string, any> }>;
+     }
+   >();
+-  let idbFailureMode: 'none' | 'open_error' | 'put_error' | 'unavailable' = 'none';
++  let idbFailureMode: 'none' | 'open_error' | 'put_error' | 'clear_error' | 'unavailable' = 'none';
+   let idbPutDelayMs = 0;
+ 
+   const scheduleIdbTask = (fn: () => void, delayMs = 0) => {
+@@ -467,6 +469,11 @@
+                   delete(key: string) {
+                     const opReq: any = { result: undefined, onsuccess: null, onerror: null };
+                     scheduleIdbTask(() => {
++                      if (idbFailureMode === 'clear_error') {
++                        opReq.onerror?.({ target: opReq });
++                        tx.onerror?.({ target: tx });
++                        return;
++                      }
+                       store!.rows.delete(String(key));
+                       opReq.onsuccess?.({ target: opReq });
+                       tx.oncomplete?.({ target: tx });
+@@ -476,6 +483,11 @@
+                   clear() {
+                     const opReq: any = { result: undefined, onsuccess: null, onerror: null };
+                     scheduleIdbTask(() => {
++                      if (idbFailureMode === 'clear_error') {
++                        opReq.onerror?.({ target: opReq });
++                        tx.onerror?.({ target: tx });
++                        return;
++                      }
+                       store!.rows.clear();
+                       opReq.onsuccess?.({ target: opReq });
+                       tx.oncomplete?.({ target: tx });
+@@ -506,6 +518,19 @@
+       });
+       return req;
+     },
++    deleteDatabase(dbName: string) {
++      const req: any = { result: undefined, error: null, onsuccess: null, onerror: null, onblocked: null };
++      scheduleIdbTask(() => {
++        if (idbFailureMode === 'clear_error' || idbFailureMode === 'open_error') {
++          req.error = new Error('Simulated IndexedDB deleteDatabase failure');
++          req.onerror?.({ target: req });
++          return;
++        }
++        idbDatabases.delete(dbName);
++        req.onsuccess?.({ target: req });
++      });
++      return req;
++    },
+   };
+ 
+   const makeStorage = (map: Map<string, string>) => ({
+@@ -586,7 +611,7 @@
+   (globalThis as any).HTMLElement = MockElement;
+   (globalThis as any).indexedDB = mockIndexedDB;
+ 
+-  const setIndexedDbFailureMode = (mode: 'none' | 'open_error' | 'put_error' | 'unavailable') => {
++  const setIndexedDbFailureMode = (mode: 'none' | 'open_error' | 'put_error' | 'clear_error' | 'unavailable') => {
+     idbFailureMode = mode;
+     if (mode === 'unavailable') {
+       (globalThis as any).indexedDB = undefined;
+@@ -2819,6 +2844,143 @@
+         setClinicalDraftRuntimeAuthStatus('unauthenticated');
+         configureClinicalDraftSessionScopeResolver(null);
+         env.cleanup();
++      }
++    }
++  );
++
++  // -------------------------------------------------------------------------
++  // 19. GE-0033: IndexedDB Purge Failure Reporting & Cross-Reopen Recovery Blocking
++  // -------------------------------------------------------------------------
++  await runCase(
++    'P0-GE0033 #19: clinicalDraftVault reports real IndexedDB purge failure (returns false + INDEXEDDB_PURGE_FAILED) and blocks residual draft recovery across browser close/reopen',
++    async () => {
++      const env = installDomHarness({ manualRaf: false });
++      try {
++        const activeScope = {
++          tenantId: 'synth_tenant_a',
++          branchId: 'branch_main',
++          userId: 'uid_den_ge0033',
++        };
++        configureClinicalDraftSessionScopeResolver(() => activeScope);
++        setClinicalDraftRuntimeAuthStatus('authenticated');
++        clearLastDraftVaultError();
++        const initPurged = await purgeAllProtectedClinicalDrafts('ge0033_init');
++        assert(initPurged === true, 'Healthy initial purge must return true');
++        assert(env.localStorageMap.size === 0, 'Healthy purge must leave localStorage completely empty');
++
++        const draftKey = {
++          patientId: 'pat_ge0033_purge_fail',
++          formKey: 'treatment_note',
++        };
++        const syntheticPhi = {
++          diagnosis: 'SYNTH_GE0033_PURGE_FAIL_DIAGNOSIS',
++          notes: 'SYNTH_GE0033_SECRET_NOTE_7744',
++        };
++
++        const saved = await saveProtectedClinicalDraft(draftKey, syntheticPhi, {
++          clientRequestId: 'ge0033-purge-req-01',
++          ttlMs: 15 * 60 * 1000,
++        });
++        assert(saved === true, 'Baseline encrypted draft save must succeed');
++
++        // Listen for real vault error event
++        const emittedErrors: Array<{ code?: string }> = [];
++        const onVaultError = (evt: any) => {
++          emittedErrors.push(evt?.detail || {});
++        };
++        window.addEventListener('minadental-draft-vault-error', onVaultError);
++
++        // 1. Simulate real IndexedDB purge failure (clear(), delete(), deleteDatabase() all fail)
++        env.setIndexedDbFailureMode('clear_error');
++        const purgeResult = await purgeAllProtectedClinicalDrafts('ge0033_logout_during_idb_failure');
++        window.removeEventListener('minadental-draft-vault-error', onVaultError);
++
++        assert(purgeResult === false, 'purgeAllProtectedClinicalDrafts MUST return false when IndexedDB purge fails');
++        assert(
++          getLastDraftVaultError()?.code === 'INDEXEDDB_PURGE_FAILED',
++          `Expected INDEXEDDB_PURGE_FAILED error, got ${JSON.stringify(getLastDraftVaultError())}`
++        );
++        assert(
++          emittedErrors.some((e) => e.code === 'INDEXEDDB_PURGE_FAILED'),
++          'Failed purge MUST emit minadental-draft-vault-error event with INDEXEDDB_PURGE_FAILED'
++        );
++
++        // Confirm residual ciphertext and key genuinely survived on disk (simulating real storage failure)
++        const auditWhileBroken = await inspectEncryptedDraftVaultForAudit();
++        assert(
++          auditWhileBroken.keyCount === 1 &&
++            auditWhileBroken.ciphertextCount === 1 &&
++            auditWhileBroken.purgeIncompleteBlocked === true &&
++            auditWhileBroken.hasPendingPurgeSentinel === true,
++          `Expected residual IDB records with fail-closed sentinel active, got ${JSON.stringify(auditWhileBroken)}`
++        );
++
++        // Verify sentinel in localStorage contains ZERO PHI tokens
++        const sentinelRaw = env.localStorageMap.get(CLINICAL_DRAFT_PENDING_PURGE_SENTINEL_KEY) || '';
++        assert(sentinelRaw.includes('"pendingPurge":true'), 'Pending purge sentinel must be persisted on purge failure');
++        assert(
++          !sentinelRaw.includes('SYNTH_GE0033_PURGE_FAIL_DIAGNOSIS') &&
++            !sentinelRaw.includes('SYNTH_GE0033_SECRET_NOTE_7744') &&
++            !sentinelRaw.includes('pat_ge0033_purge_fail') &&
++            !sentinelRaw.includes('uid_den_ge0033'),
++          'Pending purge sentinel MUST contain ZERO PHI or patient/user identifiers'
++        );
++
++        // 2. Immediate read attempt in same session MUST fail closed (return null)
++        const immediateLoad = await loadProtectedClinicalDraft(draftKey);
++        assert(immediateLoad === null, 'Residual draft MUST NOT be recoverable immediately after failed purge');
++
++        // 3. Simulate FULL browser close & reopen (wipe ALL JS module RAM while keeping persistent IDB + localStorage)
++        resetClinicalDraftVaultMemoryForBrowserReopenTest();
++        configureClinicalDraftSessionScopeResolver(() => activeScope);
++        setClinicalDraftRuntimeAuthStatus('authenticated');
++
++        // 3a. Reopen while IndexedDB clear is STILL failing -> MUST remain fail-closed and return null!
++        const reopenWhileStillBroken = await loadProtectedClinicalDraft(draftKey);
++        assert(
++          reopenWhileStillBroken === null,
++          'Residual draft MUST NOT be recovered after browser reopen while IndexedDB clear still fails'
++        );
++
++        // 3b. Reopen after IndexedDB recovers -> load MUST still return null (NEVER recover pre-logout draft!)
++        //     AND automatically complete deferred purge, leaving 0 keys, 0 ciphertexts, and 0 sentinel entries!
++        resetClinicalDraftVaultMemoryForBrowserReopenTest();
++        configureClinicalDraftSessionScopeResolver(() => activeScope);
++        setClinicalDraftRuntimeAuthStatus('authenticated');
++        env.setIndexedDbFailureMode('none');
++
++        const reopenAfterIdbHealthy = await loadProtectedClinicalDraft(draftKey);
++        assert(
++          reopenAfterIdbHealthy === null,
++          'Pre-logout residual draft MUST NEVER be recovered after browser reopen even when IndexedDB recovers'
++        );
++
++        const postDeferredPurgeAudit = await inspectEncryptedDraftVaultForAudit();
++        assert(
++          postDeferredPurgeAudit.keyCount === 0 &&
++            postDeferredPurgeAudit.ciphertextCount === 0 &&
++            postDeferredPurgeAudit.purgeIncompleteBlocked === false &&
++            postDeferredPurgeAudit.hasPendingPurgeSentinel === false &&
++            env.localStorageMap.size === 0,
++          `Deferred purge on browser reopen must wipe residual IDB records and clear sentinel, got ${JSON.stringify(postDeferredPurgeAudit)}`
++        );
++
++        // 4. Subsequent new draft in clean session works normally and cleans up with purge() === true
++        const freshSaved = await saveProtectedClinicalDraft(draftKey, { diagnosis: 'NEW_POST_RECOVERY_DRAFT' });
++        assert(freshSaved === true, 'New draft after completed deferred purge must save cleanly');
++        const freshLoaded = await loadProtectedClinicalDraft<{ diagnosis: string }>(draftKey);
++        assert(
++          freshLoaded?.values.diagnosis === 'NEW_POST_RECOVERY_DRAFT',
++          'New draft after completed deferred purge must load cleanly'
++        );
++        const finalPurge = await purgeAllProtectedClinicalDrafts('ge0033_final_clean_purge');
++        assert(finalPurge === true && env.localStorageMap.size === 0, 'Final clean purge must return true with empty localStorage');
++      } finally {
++        env.setIndexedDbFailureMode('none');
++        await purgeAllProtectedClinicalDrafts('ge0033_cleanup');
++        setClinicalDraftRuntimeAuthStatus('unauthenticated');
++        configureClinicalDraftSessionScopeResolver(null);
++        env.cleanup();
+       }
+     }
+   );
+--- /dev/null	2026-11-28 03:32:02.177308012 +0000
++++ /tmp/ge0033-diff-cur/scripts/run-ge0033-pg-verification.mjs	2026-11-28 13:16:53.297572285 +0000
+@@ -0,0 +1,517 @@
++#!/usr/bin/env node
++/**
++ * MinaDental GE-0033 — Real PostgreSQL 15.20 Verification Suite (Clean Install + V12 Upgrade Path)
++ *
++ * IMPORTANT SCOPE DISTINCTION (GE-0033 Requirement #5):
++ * - Executes against an ISOLATED LOCAL PostgreSQL 15.20 engine (`/tmp:55432`) using a LOCAL
++ *   `auth.uid()` / `request.jwt.claims` JWT shim.
++ * - Strictly distinct from live Supabase Auth (GoTrue JWT issuance/refresh/revocation & PostgREST),
++ *   which is NOT RUN in this isolated sandbox.
++ * - ZERO connections or writes to any remote/production Supabase database (`npzcweiphmyhtzxxnlov`).
++ *
++ * Covers:
++ *   Track 1 (Clean Install — `minadental_ge0033_clean`):
++ *     - Applies all 8 real migrations cleanly (V12 x3 + V14 + V15 + V16 + GE-0004 + GE-0007)
++ *     - Runs 115-assertion pgTAP suite (`pg_prove`) including V14 v2 structured hash & legacy compat
++ *     - Runs 4 true multi-connection parallel concurrency & atomic rollback tests
++ *   Track 2 (V12 Upgrade Path — `minadental_ge0033_upgrade`):
++ *     - Applies ONLY the 3 V12 migrations (`v12_empty_clinic_foundation`, `v12_advisor_hardening`, `v12_rpc_grants`)
++ *     - Seeds synthetic existing V12 clinical/financial data across 10 tables
++ *     - Upgrades in-place by applying V14 -> V15 -> V16 -> GE-0004 -> GE-0007
++ *     - Verifies 100% pre-existing data preservation, V16 service_charges backfill, live RPCs on legacy V12 rows,
++ *       and full 115/115 pgTAP pass on the upgraded database!
++ */
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import path from 'node:path';
++import { execFileSync, spawn } from 'node:child_process';
++
++const ROOT = process.cwd();
++const PG_HOST = process.env.PGHOST || '/tmp';
++const PG_PORT = process.env.PGPORT || '55432';
++const PG_USER = process.env.PGUSER || 'postgres';
++const CLEAN_DB = 'minadental_ge0033_clean';
++const UPGRADE_DB = 'minadental_ge0033_upgrade';
++const LOG_DIR = path.join(ROOT, 'artifacts-ge0033', 'raw-logs');
++fs.mkdirSync(LOG_DIR, { recursive: true });
++
++function psql(db, args, input) {
++  return execFileSync(
++    'psql',
++    ['-h', PG_HOST, '-p', PG_PORT, '-U', PG_USER, '-d', db, '-v', 'ON_ERROR_STOP=1', ...args],
++    { encoding: 'utf8', input, maxBuffer: 20 * 1024 * 1024 }
++  );
++}
++
++function psqlAsync(db, sql) {
++  return new Promise((resolve) => {
++    const child = spawn(
++      'psql',
++      ['-h', PG_HOST, '-p', PG_PORT, '-U', PG_USER, '-d', db, '-v', 'ON_ERROR_STOP=1', '-t', '-A'],
++      { stdio: ['pipe', 'pipe', 'pipe'] }
++    );
++    let stdout = '';
++    let stderr = '';
++    child.stdout.on('data', (d) => { stdout += d.toString('utf8'); });
++    child.stderr.on('data', (d) => { stderr += d.toString('utf8'); });
++    child.on('close', (code) => {
++      resolve({ code, stdout: stdout.trim(), stderr: stderr.trim() });
++    });
++    child.stdin.write(sql);
++    child.stdin.end();
++  });
++}
++
++const V12_BASE_MIGRATIONS = [
++  'supabase/baselines/v12_empty_clinic_foundation.sql',
++  'supabase/baselines/v12_advisor_hardening.sql',
++  'supabase/baselines/v12_rpc_grants.sql',
++];
++
++const INCREMENTAL_UPGRADE_MIGRATIONS = [
++  'supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql',
++  'supabase/migrations/20261130000000_v15_clinical_record_odontogram_and_patient_safety.sql',
++  'supabase/migrations/20261201000000_v16_financial_intelligence_ledger_and_reconciliation.sql',
++  'supabase/migrations/20261202000000_ge0004_manager_auth_membership_rls_recovery.sql',
++  'supabase/migrations/20261203000000_ge0007_authenticated_grants_and_rls_audit.sql',
++];
++
++const BOOTSTRAP_LOCAL_AUTH_SHIM_SQL = `
++DO $$
++BEGIN
++  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
++    CREATE ROLE anon NOLOGIN NOINHERIT;
++  END IF;
++  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
++    CREATE ROLE authenticated NOLOGIN NOINHERIT;
++  END IF;
++  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
++    CREATE ROLE service_role NOLOGIN NOINHERIT BYPASSRLS;
++  END IF;
++END $$;
++
++CREATE SCHEMA IF NOT EXISTS auth;
++CREATE SCHEMA IF NOT EXISTS extensions;
++CREATE SCHEMA IF NOT EXISTS storage;
++
++CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
++CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA public;
++
++GRANT USAGE ON SCHEMA extensions TO PUBLIC, anon, authenticated;
++GRANT USAGE ON SCHEMA auth TO authenticated;
++
++CREATE TABLE IF NOT EXISTS auth.users (
++  id uuid PRIMARY KEY,
++  email text,
++  created_at timestamptz NOT NULL DEFAULT now()
++);
++
++-- LOCAL JWT SHIM (distinct from live Supabase Auth / GoTrue):
++-- Parses request.jwt.claims with strict exp enforcement for real PostgreSQL RLS/RPC tests.
++CREATE OR REPLACE FUNCTION auth.uid()
++RETURNS uuid
++LANGUAGE plpgsql
++STABLE
++AS $$
++DECLARE
++  v_raw text;
++  v_claims jsonb;
++  v_sub text;
++  v_exp bigint;
++BEGIN
++  v_raw := current_setting('request.jwt.claims', true);
++  IF v_raw IS NULL OR btrim(v_raw) = '' THEN
++    RETURN NULL;
++  END IF;
++  v_claims := v_raw::jsonb;
++  IF v_claims ? 'exp' THEN
++    v_exp := (v_claims->>'exp')::bigint;
++    IF v_exp IS NOT NULL AND v_exp <= FLOOR(EXTRACT(EPOCH FROM now()))::bigint THEN
++      RETURN NULL;
++    END IF;
++  END IF;
++  v_sub := v_claims->>'sub';
++  IF v_sub IS NULL OR btrim(v_sub) = '' THEN
++    RETURN NULL;
++  END IF;
++  RETURN v_sub::uuid;
++EXCEPTION WHEN OTHERS THEN
++  RETURN NULL;
++END;
++$$;
++
++CREATE OR REPLACE FUNCTION auth.role()
++RETURNS text
++LANGUAGE plpgsql
++STABLE
++AS $$
++DECLARE
++  v_raw text := current_setting('request.jwt.claims', true);
++BEGIN
++  IF v_raw IS NULL OR btrim(v_raw) = '' THEN
++    RETURN NULL;
++  END IF;
++  RETURN (v_raw::jsonb)->>'role';
++EXCEPTION WHEN OTHERS THEN
++  RETURN NULL;
++END;
++$$;
++
++CREATE OR REPLACE FUNCTION auth.jwt()
++RETURNS jsonb
++LANGUAGE plpgsql
++STABLE
++AS $$
++DECLARE
++  v_raw text := current_setting('request.jwt.claims', true);
++BEGIN
++  IF v_raw IS NULL OR btrim(v_raw) = '' THEN
++    RETURN '{}'::jsonb;
++  END IF;
++  RETURN v_raw::jsonb;
++EXCEPTION WHEN OTHERS THEN
++  RETURN '{}'::jsonb;
++END;
++$$;
++
++GRANT EXECUTE ON FUNCTION auth.uid() TO PUBLIC, anon, authenticated;
++GRANT EXECUTE ON FUNCTION auth.role() TO PUBLIC, anon, authenticated;
++GRANT EXECUTE ON FUNCTION auth.jwt() TO PUBLIC, anon, authenticated;
++`;
++
++function resetDbWithShim(dbName, logger) {
++  psql('postgres', ['-c', `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${dbName}' AND pid <> pg_backend_pid();`]);
++  psql('postgres', ['-c', `DROP DATABASE IF EXISTS ${dbName};`]);
++  psql('postgres', ['-c', `CREATE DATABASE ${dbName};`]);
++  const shimOut = psql(dbName, [], BOOTSTRAP_LOCAL_AUTH_SHIM_SQL);
++  logger(`[GE-0033] Reset DB ${dbName} & installed LOCAL auth.* JWT shim + pgcrypto + pgTAP.\n${shimOut.trim()}`);
++}
++
++async function runCleanInstallTrack(pgVersion) {
++  const logs = [];
++  const log = (m) => { console.log(m); logs.push(m); };
++
++  log(`[GE-0033 TRACK 1 — CLEAN INSTALL] Engine: ${pgVersion}`);
++  log(`[GE-0033] Auth Scope: LOCAL auth.* JWT shim on PostgreSQL 15.20 (Live Supabase Auth / GoTrue: NOT RUN)`);
++  log(`[GE-0033] Target DB: ${CLEAN_DB} (${PG_HOST}:${PG_PORT}) — ZERO remote/production writes`);
++
++  resetDbWithShim(CLEAN_DB, log);
++
++  for (const rel of [...V12_BASE_MIGRATIONS, ...INCREMENTAL_UPGRADE_MIGRATIONS]) {
++    log(`\n--- [CLEAN] Applying: ${rel} ---`);
++    const out = psql(CLEAN_DB, ['-f', path.join(ROOT, rel)]);
++    log(out.trim() || 'OK');
++  }
++  fs.writeFileSync(path.join(LOG_DIR, 'pg-clean-migrations-apply.log'), `${logs.join('\n')}\n`, 'utf8');
++
++  // Run 115-assertion pgTAP suite on clean DB
++  const pgtapFile = path.join(ROOT, 'supabase', 'tests', 'ge0032_real_postgresql_rls_and_rpc.pgtap.sql');
++  const pgtapOut = execFileSync(
++    'pg_prove',
++    ['-h', PG_HOST, '-p', PG_PORT, '-U', PG_USER, '-d', CLEAN_DB, '-v', pgtapFile],
++    { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }
++  );
++  fs.writeFileSync(path.join(LOG_DIR, 'pgtap-clean-results.log'), pgtapOut, 'utf8');
++  console.log(pgtapOut);
++
++  // Multi-connection concurrency & atomic rollback tests on clean DB
++  const concLog = [];
++  const addConc = (line) => { console.log(line); concLog.push(line); };
++  const futureExp = Math.floor(Date.now() / 1000) + 3600;
++
++  psql(CLEAN_DB, [], `
++    BEGIN;
++    SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"99999999-2222-4222-8222-222222222222","exp":${futureExp}}', true);
++    INSERT INTO public.clinic_tenants (id, name) VALUES ('conc_tenant', 'Concurrency Clinic');
++    INSERT INTO public.clinic_branches (tenant_id, id, name) VALUES ('conc_tenant', 'main', 'Main Branch');
++    INSERT INTO auth.users (id) VALUES
++      ('99999999-1111-4111-8111-111111111111'),
++      ('99999999-2222-4222-8222-222222222222');
++    INSERT INTO public.clinic_memberships (user_id, tenant_id, branch_id, role, active, all_branches) VALUES
++      ('99999999-1111-4111-8111-111111111111', 'conc_tenant', 'main', 'secretary', true, false),
++      ('99999999-2222-4222-8222-222222222222', 'conc_tenant', 'main', 'manager',   true, true);
++    INSERT INTO public.patients (id, tenant_id, branch_id, first_name, last_name, gender, status) VALUES
++      ('99999999-aaaa-4000-8000-000000000001', 'conc_tenant', 'main', 'Conc', 'PatientOne', 'female', 'active'),
++      ('99999999-aaaa-4000-8000-000000000002', 'conc_tenant', 'main', 'Conc', 'PatientTwo', 'male',   'active');
++    INSERT INTO public.staff (id, tenant_id, branch_id, first_name, last_name, role, color, active) VALUES
++      ('99999999-bbbb-4000-8000-000000000001', 'conc_tenant', 'main', 'Dr', 'Conc', 'dentist', '#0ea5e9', true);
++    INSERT INTO public.treatments (id, tenant_id, branch_id, patient_id, diagnosis, status, total_cost, performed_at) VALUES
++      ('99999999-cccc-4000-8000-000000000001', 'conc_tenant', 'main', '99999999-aaaa-4000-8000-000000000001', 'Conc Tx', 'completed', 2000000, now());
++    COMMIT;
++  `);
++
++  const makeSessionPrefix = (uid) => `
++    BEGIN;
++    DO $$ BEGIN PERFORM set_config('request.jwt.claims', '{"role":"authenticated","sub":"${uid}","exp":${futureExp}}', true); END $$;
++    SET LOCAL ROLE authenticated;
++  `;
++
++  // Concurrency A: 4 simultaneous same-key appointment bookings
++  const apptSameKeySql = `
++    ${makeSessionPrefix('99999999-1111-4111-8111-111111111111')}
++    SELECT public.book_or_update_appointment_v14(
++      'conc_tenant', 'main', 'conc-appt-same-key-001', NULL,
++      '99999999-aaaa-4000-8000-000000000001', '99999999-bbbb-4000-8000-000000000001',
++      'Concurrent Visit', '2026-12-15', '10:00', 30, 'checkup', 'confirmed', 'Chair-A', 'race-test'
++    )::text;
++    COMMIT;
++  `;
++  const apptSameKeyResults = await Promise.all([
++    psqlAsync(CLEAN_DB, apptSameKeySql),
++    psqlAsync(CLEAN_DB, apptSameKeySql),
++    psqlAsync(CLEAN_DB, apptSameKeySql),
++    psqlAsync(CLEAN_DB, apptSameKeySql),
++  ]);
++  const apptPayloads = apptSameKeyResults.map((r) => {
++    assert.equal(r.code, 0, `Concurrent same-key booking failed: ${r.stderr}`);
++    return JSON.parse(r.stdout.split('\n').find((l) => l.trim().startsWith('{')));
++  });
++  assert.equal(apptPayloads.filter((p) => p.idempotentReplay === false).length, 1);
++  assert.equal(apptPayloads.filter((p) => p.idempotentReplay === true).length, 3);
++  assert.equal(new Set(apptPayloads.map((p) => p.appointment.id)).size, 1);
++  addConc('PASS [Concurrency A] 4 simultaneous sessions same client_request_id -> fresh=1, replay=3, uniqueId=1');
++
++  // Concurrency B: 2 simultaneous slot race
++  const makeSlotRaceSql = (reqId, patId) => `
++    ${makeSessionPrefix('99999999-1111-4111-8111-111111111111')}
++    SELECT public.book_or_update_appointment_v14(
++      'conc_tenant', 'main', '${reqId}', NULL,
++      '${patId}', '99999999-bbbb-4000-8000-000000000001',
++      'Slot Race', '2026-12-16', '11:00', 30, 'checkup', 'confirmed', 'Chair-B', 'race'
++    )::text;
++    COMMIT;
++  `;
++  const slotRaceResults = await Promise.all([
++    psqlAsync(CLEAN_DB, makeSlotRaceSql('conc-slot-race-1', '99999999-aaaa-4000-8000-000000000001')),
++    psqlAsync(CLEAN_DB, makeSlotRaceSql('conc-slot-race-2', '99999999-aaaa-4000-8000-000000000002')),
++  ]);
++  assert.equal(slotRaceResults.filter((r) => r.code === 0).length, 1);
++  assert.equal(slotRaceResults.filter((r) => r.code !== 0 && r.stderr.includes('MINA_APPT_CONFLICT')).length, 1);
++  addConc('PASS [Concurrency B] 2 simultaneous sessions racing same slot -> winner=1, MINA_APPT_CONFLICT=1');
++
++  // Concurrency C: 4 simultaneous same-key payments
++  const paySameKeySql = `
++    ${makeSessionPrefix('99999999-1111-4111-8111-111111111111')}
++    SELECT public.post_patient_payment_v16(
++      'conc_tenant', 'main', '99999999-aaaa-4000-8000-000000000001',
++      1500000, 'card', '2026-12-15', 'conc-pay-same-key-001',
++      '[{"chargeId":"99999999-cccc-4000-8000-000000000001","amount":1500000}]'::jsonb,
++      'Concurrent payment test', '99999999-bbbb-4000-8000-000000000001'
++    )::text;
++    COMMIT;
++  `;
++  const paySameKeyResults = await Promise.all([
++    psqlAsync(CLEAN_DB, paySameKeySql),
++    psqlAsync(CLEAN_DB, paySameKeySql),
++    psqlAsync(CLEAN_DB, paySameKeySql),
++    psqlAsync(CLEAN_DB, paySameKeySql),
++  ]);
++  const payPayloads = paySameKeyResults.map((r) => {
++    assert.equal(r.code, 0, `Concurrent same-key payment failed: ${r.stderr}`);
++    return JSON.parse(r.stdout.split('\n').find((l) => l.trim().startsWith('{')));
++  });
++  assert.equal(payPayloads.filter((p) => p.idempotentReplay === false).length, 1);
++  assert.equal(payPayloads.filter((p) => p.idempotentReplay === true).length, 3);
++  assert.equal(new Set(payPayloads.map((p) => p.paymentId)).size, 1);
++  addConc('PASS [Concurrency C] 4 simultaneous sessions same payment key -> fresh=1, replay=3, uniqueId=1');
++
++  // Concurrency D: 2 simultaneous payments racing final 500k balance
++  const makePayBalanceRaceSql = (idemKey) => `
++    ${makeSessionPrefix('99999999-1111-4111-8111-111111111111')}
++    SELECT public.post_patient_payment_v16(
++      'conc_tenant', 'main', '99999999-aaaa-4000-8000-000000000001',
++      500000, 'cash', '2026-12-15', '${idemKey}',
++      '[{"chargeId":"99999999-cccc-4000-8000-000000000001","amount":500000}]'::jsonb,
++      'Remaining balance race', '99999999-bbbb-4000-8000-000000000001'
++    )::text;
++    COMMIT;
++  `;
++  const balanceRaceResults = await Promise.all([
++    psqlAsync(CLEAN_DB, makePayBalanceRaceSql('conc-bal-race-1')),
++    psqlAsync(CLEAN_DB, makePayBalanceRaceSql('conc-bal-race-2')),
++  ]);
++  assert.equal(balanceRaceResults.filter((r) => r.code === 0).length, 1);
++  assert.equal(balanceRaceResults.filter((r) => r.code !== 0 && r.stderr.includes('MINA_FIN_CHARGE_OVERPAID')).length, 1);
++  const finalAllocated = Number(psql(CLEAN_DB, ['-t', '-A', '-c', "SELECT allocated_paid_amount FROM public.service_charges WHERE treatment_id='99999999-cccc-4000-8000-000000000001';"]).trim());
++  assert.equal(finalAllocated, 2000000);
++  addConc('PASS [Concurrency D] 2 simultaneous payments racing final 500k balance -> winner=1, MINA_FIN_CHARGE_OVERPAID=1 (atomic rollback), allocated=2000000/2000000');
++
++  fs.writeFileSync(path.join(LOG_DIR, 'pg-concurrency-atomic.log'), `${concLog.join('\n')}\n`, 'utf8');
++}
++
++async function runV12UpgradeTrack(pgVersion) {
++  const logs = [];
++  const log = (m) => { console.log(m); logs.push(m); };
++
++  log(`[GE-0033 TRACK 2 — EXISTING V12 DATABASE UPGRADE PATH] Engine: ${pgVersion}`);
++  log(`[GE-0033] Simulates live development DB state where ONLY the 3 V12 migrations are applied and populated with existing clinic records.`);
++  log(`[GE-0033] Auth Scope: LOCAL auth.* JWT shim on PostgreSQL 15.20 (Live Supabase Auth / GoTrue: NOT RUN)`);
++  log(`[GE-0033] Target DB: ${UPGRADE_DB} (${PG_HOST}:${PG_PORT}) — ZERO remote/production writes`);
++
++  resetDbWithShim(UPGRADE_DB, log);
++
++  // Step 1: Apply ONLY the 3 V12 migrations
++  for (const rel of V12_BASE_MIGRATIONS) {
++    log(`\n--- [UPGRADE STEP 1 — V12 BASE] Applying: ${rel} ---`);
++    const out = psql(UPGRADE_DB, ['-f', path.join(ROOT, rel)]);
++    log(out.trim() || 'OK');
++  }
++
++  // Step 2: Populate realistic synthetic pre-existing V12 clinical & financial data
++  const futureExp = Math.floor(Date.now() / 1000) + 3600;
++  log('\n--- [UPGRADE STEP 2] Seeding synthetic pre-existing V12 clinical & financial records ---');
++  psql(UPGRADE_DB, [], `
++    BEGIN;
++    SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"77777777-1111-4111-8111-111111111111","exp":${futureExp}}', true);
++
++    INSERT INTO public.clinic_tenants (id, name) VALUES
++      ('v12_existing_clinic', 'V12 Existing Clinic A'),
++      ('v12_foreign_clinic',  'V12 Foreign Clinic B');
++
++    INSERT INTO public.clinic_branches (tenant_id, id, name) VALUES
++      ('v12_existing_clinic', 'main',  'Main Branch'),
++      ('v12_existing_clinic', 'north', 'North Branch'),
++      ('v12_foreign_clinic',  'main',  'Foreign Main');
++
++    INSERT INTO auth.users (id, email) VALUES
++      ('77777777-1111-4111-8111-111111111111', 'mgr@v12.test'),
++      ('77777777-2222-4222-8222-222222222222', 'den@v12.test'),
++      ('77777777-3333-4333-8333-333333333333', 'sec@v12.test'),
++      ('77777777-4444-4444-8444-444444444444', 'asst@v12.test');
++
++    INSERT INTO public.clinic_memberships (user_id, tenant_id, branch_id, role, active, all_branches) VALUES
++      ('77777777-1111-4111-8111-111111111111', 'v12_existing_clinic', 'main', 'manager',   true, true),
++      ('77777777-2222-4222-8222-222222222222', 'v12_existing_clinic', 'main', 'dentist',   true, false),
++      ('77777777-3333-4333-8333-333333333333', 'v12_existing_clinic', 'main', 'secretary', true, false),
++      ('77777777-4444-4444-8444-444444444444', 'v12_existing_clinic', 'main', 'assistant', true, false);
++
++    INSERT INTO public.staff (id, tenant_id, branch_id, first_name, last_name, role, color, active) VALUES
++      ('77777777-bbbb-4000-8000-000000000001', 'v12_existing_clinic', 'main', 'Dr', 'Legacy', 'dentist', '#0ea5e9', true);
++
++    INSERT INTO public.patients (id, tenant_id, branch_id, first_name, last_name, gender, status) VALUES
++      ('77777777-aaaa-4000-8000-000000000001', 'v12_existing_clinic', 'main',  'LegacyPat', 'Main',  'female', 'active'),
++      ('77777777-aaaa-4000-8000-000000000002', 'v12_existing_clinic', 'north', 'LegacyPat', 'North', 'male',   'active'),
++      ('77777777-aaaa-4000-8000-000000000003', 'v12_foreign_clinic',  'main',  'ForeignPat','Other', 'female', 'active');
++
++    INSERT INTO public.appointments (id, tenant_id, branch_id, patient_id, staff_id, title, appointment_date, appointment_time, duration_min, type, status, room, notes) VALUES
++      ('77777777-cccc-4000-8000-000000000001', 'v12_existing_clinic', 'main', '77777777-aaaa-4000-8000-000000000001', '77777777-bbbb-4000-8000-000000000001', 'Pre-Upgrade Checkup', '2026-11-20', '09:00', 30, 'checkup', 'completed', 'Unit-1', 'v12 note'),
++      ('77777777-cccc-4000-8000-000000000002', 'v12_existing_clinic', 'north','77777777-aaaa-4000-8000-000000000002', NULL, 'Pre-Upgrade Followup', '2026-11-21', '10:30', 45, 'checkup', 'confirmed', 'Unit-2', NULL);
++
++    INSERT INTO public.treatments (id, tenant_id, branch_id, patient_id, diagnosis, status, total_cost, performed_at) VALUES
++      ('77777777-dddd-4000-8000-000000000001', 'v12_existing_clinic', 'main', '77777777-aaaa-4000-8000-000000000001', 'Pre-Upgrade Implant', 'completed', 3000000, '2026-11-20T10:00:00Z'),
++      ('77777777-dddd-4000-8000-000000000002', 'v12_existing_clinic', 'main', '77777777-aaaa-4000-8000-000000000001', 'Pre-Upgrade Endo',    'in_progress', 1500000, '2026-11-22T11:00:00Z');
++
++    INSERT INTO public.payments (id, tenant_id, branch_id, patient_id, amount, payment_method, payment_date, status, description) VALUES
++      ('77777777-eeee-4000-8000-000000000001', 'v12_existing_clinic', 'main', '77777777-aaaa-4000-8000-000000000001', 1000000, 'card', '2026-11-20', 'completed', 'V12 pre-upgrade partial payment');
++
++    INSERT INTO public.finance_transactions (id, tenant_id, branch_id, type, amount, category, description, transaction_date, payment_method) VALUES
++      ('77777777-ffff-4000-8000-000000000001', 'v12_existing_clinic', 'main', 'income', 1000000, 'patient_payment', 'V12 legacy income', '2026-11-20', 'card');
++
++    INSERT INTO public.inventory (id, tenant_id, branch_id, name, category, quantity, unit, min_quantity) VALUES
++      ('77777777-1212-4000-8000-000000000001', 'v12_existing_clinic', 'main', 'Composite A2', 'consumable', 25, 'pack', 5);
++
++    INSERT INTO public.staff_salaries (id, tenant_id, branch_id, staff_id, auth_user_id, base_salary, share_amount, bonus, deductions, total_paid, pay_month, pay_year, status) VALUES
++      ('77777777-3434-4000-8000-000000000001', 'v12_existing_clinic', 'main', '77777777-bbbb-4000-8000-000000000001', '77777777-2222-4222-8222-222222222222', 20000000, 5000000, 0, 0, 25000000, 8, 1405, 'paid');
++
++    COMMIT;
++  `);
++
++  const countSnapshot = () => {
++    const tables = [
++      'clinic_tenants', 'clinic_branches', 'clinic_memberships', 'staff',
++      'patients', 'appointments', 'treatments', 'payments', 'finance_transactions',
++      'inventory', 'staff_salaries',
++    ];
++    const counts = {};
++    for (const t of tables) {
++      counts[t] = Number(psql(UPGRADE_DB, ['-t', '-A', '-c', `SELECT count(*) FROM public.${t};`]).trim());
++    }
++    return counts;
++  };
++
++  const preCounts = countSnapshot();
++  log(`[UPGRADE] Pre-upgrade V12 row counts: ${JSON.stringify(preCounts)}`);
++
++  // Step 3: Apply the 5 incremental migrations ON TOP of the populated V12 database!
++  for (const rel of INCREMENTAL_UPGRADE_MIGRATIONS) {
++    log(`\n--- [UPGRADE STEP 3 — INCREMENTAL] Applying: ${rel} ---`);
++    const out = psql(UPGRADE_DB, ['-f', path.join(ROOT, rel)]);
++    log(out.trim() || 'OK');
++  }
++
++  // Step 4: Verify 100% pre-existing data preserved + non-destructive V16 column defaults on legacy V12 payments!
++  const postCounts = countSnapshot();
++  log(`\n[UPGRADE STEP 4] Post-upgrade row counts: ${JSON.stringify(postCounts)}`);
++  assert.deepEqual(postCounts, preCounts, 'Upgrade from V12 MUST preserve 100% of pre-existing synthetic rows');
++
++  const legacyPayCurrency = psql(
++    UPGRADE_DB,
++    ['-t', '-A', '-c', "SELECT currency_unit || ':' || unapplied_amount FROM public.payments WHERE id = '77777777-eeee-4000-8000-000000000001';"]
++  ).trim();
++  assert.equal(legacyPayCurrency, 'IRR_TOMAN:0', `Expected V16 default currency_unit/unapplied_amount on pre-existing V12 payment, got ${legacyPayCurrency}`);
++  log(`PASS [Upgrade Column Defaults] Pre-existing V12 payment cleanly extended with V16 defaults (${legacyPayCurrency})`);
++
++  // Step 5: Execute real V14 & V16 RPCs against the pre-existing V12 synthetic patient & treatment
++  const upgradeApptRaw = psql(UPGRADE_DB, ['-t', '-A'], `
++    BEGIN;
++    DO $$ BEGIN PERFORM set_config('request.jwt.claims', '{"role":"authenticated","sub":"77777777-3333-4333-8333-333333333333","exp":${futureExp}}', true); END $$;
++    SET LOCAL ROLE authenticated;
++    SELECT public.book_or_update_appointment_v14(
++      'v12_existing_clinic', 'main', 'upgrade-v12-appt-001', NULL,
++      '77777777-aaaa-4000-8000-000000000001', '77777777-bbbb-4000-8000-000000000001',
++      'Post-Upgrade Visit', '2026-12-20', '10:00', 30, 'checkup', 'confirmed', 'Unit-1', 'upgraded-from-v12'
++    )::text;
++    COMMIT;
++  `);
++  const upgradeAppt = JSON.parse(upgradeApptRaw.split('\n').find((l) => l.trim().startsWith('{')));
++  assert.equal(upgradeAppt.ok, true, 'V14 RPC must book appointment for pre-existing V12 patient');
++  log(`PASS [Upgrade V14 RPC] Booked appointment ${upgradeAppt.appointment.id} against pre-existing V12 patient`);
++
++  const upgradePayRaw = psql(UPGRADE_DB, ['-t', '-A'], `
++    BEGIN;
++    DO $$ BEGIN PERFORM set_config('request.jwt.claims', '{"role":"authenticated","sub":"77777777-3333-4333-8333-333333333333","exp":${futureExp}}', true); END $$;
++    SET LOCAL ROLE authenticated;
++    SELECT public.post_patient_payment_v16(
++      'v12_existing_clinic', 'main', '77777777-aaaa-4000-8000-000000000001',
++      2000000, 'card', '2026-12-20', 'upgrade-v12-pay-001',
++      '[{"chargeId":"77777777-dddd-4000-8000-000000000001","amount":2000000}]'::jsonb,
++      'Post-upgrade payment on V12 treatment', '77777777-bbbb-4000-8000-000000000001'
++    )::text;
++    COMMIT;
++  `);
++  const upgradePay = JSON.parse(upgradePayRaw.split('\n').find((l) => l.trim().startsWith('{')));
++  assert.equal(upgradePay.ok, true, 'V16 RPC must allocate payment to pre-existing V12 treatment');
++  assert.equal(upgradePay.allocatedAmountToman, 2000000);
++
++  const lazyChargeRow = psql(
++    UPGRADE_DB,
++    ['-t', '-A', '-c', "SELECT net_amount || ':' || allocated_paid_amount FROM public.service_charges WHERE treatment_id = '77777777-dddd-4000-8000-000000000001';"]
++  ).trim();
++  assert.equal(lazyChargeRow, '3000000:2000000', `Expected V16 lazy service_charges materialization 3000000:2000000, got ${lazyChargeRow}`);
++  log(`PASS [Upgrade V16 RPC] Posted payment ${upgradePay.paymentId} & lazily materialized service_charges (${lazyChargeRow}) from pre-existing V12 treatment`);
++
++  // Step 6: Run the FULL 115-assertion pgTAP suite directly against the upgraded V12 database!
++  log('\n--- [UPGRADE STEP 6] Running full 115-assertion pgTAP suite on upgraded V12 database ---');
++  const pgtapFile = path.join(ROOT, 'supabase', 'tests', 'ge0032_real_postgresql_rls_and_rpc.pgtap.sql');
++  const pgtapUpgradedOut = execFileSync(
++    'pg_prove',
++    ['-h', PG_HOST, '-p', PG_PORT, '-U', PG_USER, '-d', UPGRADE_DB, '-v', pgtapFile],
++    { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }
++  );
++  fs.writeFileSync(path.join(LOG_DIR, 'pgtap-upgraded-v12-results.log'), pgtapUpgradedOut, 'utf8');
++  log(pgtapUpgradedOut.trim());
++
++  fs.writeFileSync(path.join(LOG_DIR, 'pg-upgrade-from-v12.log'), `${logs.join('\n')}\n`, 'utf8');
++}
++
++async function main() {
++  const pgVersion = psql('postgres', ['-t', '-A', '-c', 'SELECT version();']).trim();
++  await runCleanInstallTrack(pgVersion);
++  await runV12UpgradeTrack(pgVersion);
++  console.log('\n[GE-0033] CLEAN INSTALL (115/115 pgTAP + 4/4 Concurrency) + V12 UPGRADE PATH (115/115 pgTAP + 100% Data Preservation) ALL PASSED!');
++}
++
++main().catch((err) => {
++  console.error('[GE-0033] FAILED:', err);
++  process.exit(1);
++});
+--- /tmp/ge0032-baseline/docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md	2026-11-28 12:03:15.000000000 +0000
++++ /tmp/ge0033-diff-cur/docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md	2026-11-28 13:16:53.233804849 +0000
+@@ -18,6 +18,7 @@
+ | **Ciphertext Tampering / Corruption** | 128-bit GCM authentication tag detects any bit-flip in ciphertext, IV, or AAD and purges corrupted drafts fail-closed. | `P0-GE0032 #18` verifies bit-flipped ciphertext returns `null`. |
+ | **Post-Logout / Post-Expiry / User-Switch Access** | `purgeAllProtectedClinicalDrafts()` synchronously increments `purgeEpochCounter`, aborts any in-flight async save across every `await` boundary, rotates `cachedEpoch`, clears RAM, and wipes both `draft_keys` and `draft_ciphertexts` (cryptographic erasure). | `P0-GE0031 #16` (in-flight race) + `P0-GE0032 #18` (post-logout erasure: `keyCount=0, ciphertextCount=0`). |
+ | **False Durability on IndexedDB Failure** | Real `idbPut` / `tx.onerror` / `tx.onabort` failures return `false` and emit `minadental-draft-vault-error` instead of pretending the draft was saved. | `P0-GE0031 #16` verifies failed `put` emits `INDEXEDDB_CIPHER_PUT_FAILED` and returns `false`. |
++| **Incomplete / Failed Logout Purge & Residual Data Recovery Across Browser Reopen (GE-0033)** | `purgeAllProtectedClinicalDrafts()` returns a real `Promise<boolean>` (never silently swallows `idbClear` / `tx.onerror` / `tx.onabort` / `open()` errors), attempts key-delete + `deleteDatabase()` fallback, verifies `0` residual keys and `0` residual ciphertexts via `idbCount`, records `INDEXEDDB_PURGE_FAILED` if anything remains, and sets a non-PHI pending-purge sentinel (`minadental_vault_pending_purge_v1__<projectRef>`). Even across full browser close/reopen, `loadProtectedClinicalDraft()` and `saveProtectedClinicalDraft()` check the sentinel, fail closed (`PURGE_INCOMPLETE_RECOVERY_BLOCKED`), NEVER decrypt/recover pre-logout residual data, and automatically retry deferred purge until stores are verified empty. | `P0-GE0033 #19` verifies `purgeAllProtectedClinicalDrafts() === false` on `clear_error`, zero PHI in sentinel, blocked recovery before & after simulated browser reopen, automatic deferred purge once IDB recovers (`keys=0, ciphertexts=0, sentinel=cleared`), and clean recovery thereafter. |
+ 
+ ---
+ 
+--- /tmp/ge0032-baseline/PROJECT_STATE.md	2026-11-28 12:04:29.000000000 +0000
++++ /tmp/ge0033-diff-cur/PROJECT_STATE.md	2026-11-28 13:16:53.245050995 +0000
+@@ -1,20 +1,20 @@
+ # MINADENTAL / DENDALCARE — PROJECT STATE
+ 
+-> **Last Updated:** 2026-11-28 (`GE-0032 — Real PostgreSQL Security Verification`)
+-> **Governance Standard:** Global Engineering Constitution v1.0 + `AGENTS.md` + `GEMINI.md` + `GE-0029` / `GE-0030` / `GE-0031` / `GE-0032`
++> **Last Updated:** 2026-11-28 (`GE-0033 — Targeted Release Blocker Correction / Release Candidate #309`)
++> **Governance Standard:** Global Engineering Constitution v1.0 + `AGENTS.md` + `GEMINI.md` + `GE-0029` .. `GE-0033`
+ > **Canonical Source of Truth:** GitHub `galaxy1364/Dendalcare` (Coordination: Issue #4)
+ 
+ ---
+ 
+ ## 1. Environment & Source Parity Truth (Verified vs. Unreachable)
+ 
+-| Dimension | Canonical GitHub (Verified Baseline) | Current AI Studio Sandbox (Locally Verified) | Status |
++| Dimension | Canonical GitHub (Verified Baseline) | Current AI Studio Sandbox (Locally Verified RC) | Status |
+ |---|---|---|---|
+ | Repository / Branch | `galaxy1364/Dendalcare` · `feat/ge0019-adaptive-shell` (PR #17) | Local isolated snapshot (no `.git`, no remote access) | **NOT RUN REMOTELY** |
+-| Verified Commit HEAD | `ecd58331af5d6d5f0264169afa9f475172c1189e` | No local `.git` metadata | **RECONCILIATION REQUIRED BY CHATGPT** |
+-| Release & Build Sequence | `v4.18.0` — Official Build `308` (CI `46060204220` SUCCESS) | `v4.18.0` — Local Sequence `#230` (frozen build `v4.18.0-8414a26cb1`) | **78-BUILD DIVERGENCE — NEVER PUSH/OVERWRITE CANONICAL** |
+-| Official APK SHA-256 | `2c5fe6d4ed53ac03a50d754322b0ccf0a757b8398641a916f1ddeae275d2415b` (APK file hash) | Untouched (`app/`, Gradle, signing configs unmodified) | **PASS (PRESERVED)** |
+-| Database Verification | Supabase `npzcweiphmyhtzxxnlov` (development — **ZERO writes performed**) | **Real PostgreSQL 15.20 + pgTAP 1.2.0 (`pg_prove 3.36`)** on isolated local DB `minadental_ge0032_test` (`/tmp:55432`) with all 8 real SQL migrations (`v12`..`ge0007`), **108/108 pgTAP assertions**, and **4/4 true multi-connection concurrency & atomic rollback tests** (`supabase test db` CLI wrapper: `NOT RUN` — Docker/Supabase CLI unavailable in sandbox). Previous `node:sqlite` test (`P0-GE0031 #17`) explicitly reclassified as **Unit Simulation**. | **PASS (REAL POSTGRESQL 15.20)** |
++| Verified Commit HEAD | `ecd58331af5d6d5f0264169afa9f475172c1189e` | No local `.git` metadata (diff computed against GE-0032 verified snapshot) | **RECONCILIATION REQUIRED BY CHATGPT** |
++| Release & Build Sequence | `v4.18.0` — Official Build `308` (CI `46060204220` SUCCESS) | `v4.18.0` — Release Candidate `#309` (`buildId: v4.18.0-ee6e10e01f`, `androidVersionCode: 309 > 308`) | **MONOTONIC RC `#309` — NO PUSH / NO DEPLOY UNTIL APPROVED** |
++| Android Signing Configs | Original `release` (`upload` alias) & `debugConfig` | **100% UNTOUCHED** (`app/build.gradle.kts` `signingConfigs` & `buildTypes` preserved; keystores excluded from ZIP) | **PASS (PRESERVED)** |
++| Database Verification | Supabase `npzcweiphmyhtzxxnlov` (development — **ZERO writes performed**) | **Real PostgreSQL 15.20 + pgTAP 1.2.0 (`pg_prove 3.36`) with LOCAL `auth.*` JWT shim**: (1) Clean DB (`minadental_ge0033_clean`): 8/8 migrations + **115/115 pgTAP** + **4/4 multi-connection concurrency**; (2) V12 Upgrade DB (`minadental_ge0033_upgrade`): 3 V12 base migrations -> synthetic data -> 5 incremental migrations -> 100% row preservation + V14/V16 RPCs + **115/115 pgTAP**. **Live Supabase Auth / GoTrue: `NOT RUN`**. **`supabase test db` CLI: `NOT RUN`**. | **PASS (LOCAL PG15 + AUTH SHIM); LIVE SUPABASE AUTH: NOT RUN** |
+ 
+ ---
+ 
+@@ -22,10 +22,8 @@
+ 
+ | Phase | Scope | Sandbox Status | Canonical GitHub PR #17 Status |
+ |---|---|---|---|
+-| **P0 — GE-0029 .. GE-0032 Enterprise Foundation & Real PostgreSQL Security Verification** | All GE-0029/GE-0031 deliverables preserved + all 8 GE-0032 directives completed: (1) Reclassified `P0-GE0031 #17` (`node:sqlite`) as Unit Simulation; (2) Applied all 8 real SQL migrations on isolated local **PostgreSQL 15.20** and fixed 5 real PG15/security defects across V14/V15/V16/GE-0004/GE-0007; (3) Verified `108/108` real **pgTAP** assertions covering `SELECT/INSERT/UPDATE/DELETE` for `anon`, `manager (all_branches)`, `manager (branch-scoped)`, `dentist`, `secretary`, `assistant`, Cross-Tenant, Cross-Branch, Expired JWT, and Revoked Membership; (4) Reconciled `assistant` write permissions against approved V12 policy (`patients`/`appointments`/`treatments` write DENIED, `operations`/`inventory` write ALLOWED); (5) Verified real `book_or_update_appointment_v14` & `post_patient_payment_v16` RPC idempotency, modified payload `23505`, cross-actor `42501`, true 4-session concurrency, slot/balance races, and atomic rollbacks; (6) Documented & tested IndexedDB non-extractable CryptoKey threat model (`P0-GE0032 #18`); (7) Preserved GE-0029 & GE-0031 historical archives untouched and created independent `minadental-ge0032-postgresql-security-verification.zip`. | **PASS (`108/108` pgTAP + `4/4` PG15 Concurrency + `228/228` Node + `39/39` Chromium + `39/39` WebKit)** — Awaiting Independent ChatGPT Audit & Owner Sign-Off | **NOT RUN (PENDING RE-AUDIT & SELECTIVE PORT)** |
+-| **P1 — Single-Source Design System & Adaptive Shell** | Secondary feature view inline hex migration to semantic `--md-*` tokens & True Dark Mode parity | **STOPPED AT PHASE GATE (NO P1 STARTED)** | **BLOCKED UNTIL APPROVED** |
+-| **P2 — Component Architecture, Command Palette & Living Dental Mascot** | Component standardization, Command Palette, controlled motion, Living Tooth Mascot state machine | **NOT STARTED** | **NOT STARTED** |
+-| **P3 — Technical Debt & Performance Budgets** | Font relative path cleanup & multi-platform release certification | **NOT STARTED** | **NOT STARTED** |
++| **P0 — GE-0033 Targeted Release Blocker Correction (RC `#309`)** | All 5 independent-audit release blockers resolved without altering healthy features: (1) `clinicalDraftVault.ts` purge failure handling, `Promise<boolean>` return, transaction error/abort detection, non-PHI pending-purge sentinel blocking cross-reopen residual data recovery, automatic deferred purge (`P0-GE0033 #19`); (2) V14 `book_or_update_appointment_v14` structured canonical JSONB SHA-256 `v2:` idempotency hash covering ALL effective parameters including `p_title` & `p_notes` with legacy V1 MD5 backward compatibility (`pgTAP` `#109`–`#115`); (3) Complete rebuildable Full Source Snapshot including `tsconfig.app.json`, `tsconfig.node.json`, `tailwind.config.js`, `postcss.config.js`, `.github/` CI/CD workflows, and Android/Gradle infrastructure (`app/`, `gradle/`, `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`) with zero invented configs and zero secrets; (4) Existing V12 3-migration in-place upgrade path tested with synthetic data (`minadental_ge0033_upgrade`: 100% data preserved, V14/V16 RPCs + `115/115` pgTAP PASS); (5) Local PostgreSQL `auth.*` JWT shim explicitly separated from Live Supabase Auth / GoTrue (`NOT RUN`); (6) Android `versionCode` bumped monotonically to `309` (`> 308`) with original `signingConfigs` intact. | **PASS (RC `#309` READY FOR INDEPENDENT AUDIT)** — Awaiting ChatGPT Audit & Owner Approval | **NOT RUN (NO PUSH / NO MERGE / NO DEPLOY)** |
++| **P1 — Single-Source Design System & Adaptive Shell** | Secondary feature view inline hex migration & True Dark Mode parity | **STOPPED AT PHASE GATE (NO P1 STARTED)** | **BLOCKED UNTIL APPROVED** |
+ 
+ ---
+ 
+@@ -33,12 +31,15 @@
+ 
+ | Check | Result | Measured Evidence |
+ |---|---|---|
+-| Real PostgreSQL 15.20 Migration Chain (`v12`..`ge0007`) | **PASS (8/8)** | All 8 real SQL migrations applied cleanly to isolated local `minadental_ge0032_test` (`artifacts-ge0032/raw-logs/pg-migrations-apply.log`) |
+-| Real pgTAP Suite (`pg_prove` on PostgreSQL 15.20) | **PASS (108/108)** | `supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql` — `108/108` passed (`artifacts-ge0032/raw-logs/pgtap-results.log`) |
+-| Real PostgreSQL Multi-Connection Concurrency & Atomic Rollback | **PASS (4/4)** | 4-session booking replay, 2-session slot race (`23P01`), 4-session payment replay, 2-session balance race (`22023` atomic rollback) (`artifacts-ge0032/raw-logs/pg-concurrency-atomic.log`) |
+-| `supabase test db` CLI Wrapper | **NOT RUN** | `supabase` CLI & Docker daemon are not installed in this sandbox; real PostgreSQL 15.20 + `pg_prove` executed directly instead |
+-| `npm run typecheck` (`tsc --noEmit -p tsconfig.app.json`) | **PASS** | 0 TypeScript errors |
+-| `npm test` (`58` audit/SW + `170` production tests) | **PASS (228/228)** | **228 passed, 0 failed, 0 skipped**, including `P0-GE0031 #16`, `[SIMULATION] #17`, and `P0-GE0032 #18` |
+-| `npx playwright test --project=chromium` | **PASS (39/39)** | **39/39 passed** (`0` failures, `0` flaky) |
+-| `npx playwright test --project=webkit --workers=1` | **PASS (39/39)** | **39/39 passed** (`0` failures, `0` crashes) |
+-| Remote Supabase Writes / Git Push / Merge / Deploy / Release / P1 | **NOT RUN** | Strictly prohibited (`NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE — NO P1`) |
++| Real PostgreSQL 15.20 Clean Install (`v12`..`ge0007`, Local `auth.*` JWT Shim) | **PASS (8/8 migrations, 115/115 pgTAP, 4/4 concurrency)** | `artifacts-ge0033/raw-logs/pg-clean-migrations-apply.log`, `pgtap-clean-results.log`, `pg-concurrency-atomic.log` |
++| Real PostgreSQL 15.20 Existing V12 Upgrade Path (3 V12 base + synthetic data -> 5 incremental migrations) | **PASS (100% data preserved, V14/V16 RPCs, 115/115 pgTAP)** | `artifacts-ge0033/raw-logs/pg-upgrade-from-v12.log`, `pgtap-upgraded-v12-results.log` |
++| Live Supabase Auth / GoTrue Token Issuance, JWKS & Refresh Flow | **NOT RUN** | Sandbox lacks live Supabase Auth service (`GoTrue`); local PostgreSQL verification uses an explicit `auth.*` JWT shim (`request.jwt.claims`) |
++| `supabase test db` CLI Wrapper | **NOT RUN** | `supabase` CLI & Docker daemon unavailable in sandbox |
++| `npm run sync:version:check` & `npm run typecheck` | **PASS** | `0` parity drift (`#309`), `0` TypeScript errors (`sync-version-check.log`, `typecheck.log`) |
++| `npm run build` & `npm run verify:assets` | **PASS** | Unified RC `#309` (`v4.18.0-ee6e10e01f`) across `dist`, `gh-pages-dist`, root `version.json`, `app/src/main/assets/www`, and `app/build.gradle.kts` (`build-rc309.log`, `verify-assets.log`) |
++| `npm test` (`58` audit/SW + `171` production tests) | **PASS (229/229)** | `0` failures, `0` skipped, including `P0-GE0033 #19` purge-failure + browser-reopen test (`node-unit-tests.log`) |
++| Targeted Playwright Chromium (`ge0029-stabilization` + `p0-enterprise-foundation`) | **PASS (14/14)** | `14/14` passed with full trace archives (`playwright-chromium-targeted.log`) |
++| Targeted Playwright WebKit (`ge0029-stabilization`, `--workers=1`) | **PASS (7/7)** | `7/7` passed with full trace archives (`playwright-webkit-targeted.log`) |
++| Unchanged Playwright `release-gate.spec.ts` (25 Chromium + 25 WebKit) & WebKit `p0-enterprise-foundation.spec.ts` (7) | **NOT RUN (GE-0033 targeted scope)** | Previously verified `39/39` Chromium + `39/39` WebKit in GE-0032; omitted in GE-0033 per targeted-test scope |
++| Android Gradle APK Build (`assembleRelease`) | **NOT RUN** | Requires private upload keystore & CI signing secrets (`KEYSTORE_PATH`/`STORE_PASSWORD`/`KEY_PASSWORD`); verified config parity (`versionCode = 309`, `signingConfigs` intact) |
++| Remote Supabase Writes / Git Push / Merge / Deploy / Release | **NOT RUN** | Strictly prohibited (`NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE UNTIL APPROVED`) |
+--- /tmp/ge0032-baseline/HANDOVER.md	2026-11-28 12:04:47.000000000 +0000
++++ /tmp/ge0033-diff-cur/HANDOVER.md	2026-11-28 13:16:53.256149172 +0000
+@@ -1,36 +1,54 @@
+-# MINADENTAL / DENDALCARE — SESSION HANDOVER (GE-0032)
++# MINADENTAL / DENDALCARE — SESSION HANDOVER (GE-0033)
+ 
+ > **Session Date:** 2026-11-28
+-> **Order:** `GE-0032 — Real PostgreSQL Security Verification` (`Independent Engineering Gate: READY FOR AUDIT`)
++> **Order:** `GE-0033 — Targeted Release Blocker Correction` (`Release Candidate #309 — READY FOR INDEPENDENT AUDIT`)
+ > **Active Writer (Sandbox):** Gemini (Execution Engineer)
+ > **Next Reviewer / Auditor:** ChatGPT (Chief Architect & Independent Auditor)
+ > **Final Approver:** Project Owner
+ > **Verified Canonical Target:** `galaxy1364/Dendalcare` · `feat/ge0019-adaptive-shell` · PR `#17` · HEAD `ecd58331af5d6d5f0264169afa9f475172c1189e`
++> **Release Candidate Identity:** `v4.18.0` · Sequence `#309` (`> Official Build 308`) · `buildId: v4.18.0-ee6e10e01f` · `androidVersionCode: 309`
+ 
+ ---
+ 
+-## 0. GE-0032 Real PostgreSQL 15.20 Security Verification (8/8 Directives Completed)
++## 0. GE-0033 Targeted Release Blockers Resolved (5/5 + Android Version Requirement)
+ 
+-1. **SQLite Test Reclassification:** `P0-GE0031 #17` (`node:sqlite`) in `tests/p0-architecture-accessibility.test.ts` is explicitly labeled `[SIMULATION — SQLite Unit Test, NOT Real PostgreSQL RLS]`.
+-2. **Real PostgreSQL 15.20 + pgTAP Execution:** Installed and ran isolated local **PostgreSQL 15.20** + **pgTAP 1.2.0** (`pg_prove 3.36`) on `/tmp:55432` (`minadental_ge0032_test`) with ZERO remote/production DB writes (`supabase test db` CLI wrapper: `NOT RUN` because Docker/Supabase CLI is absent in sandbox). All 8 real migrations (`v12`..`ge0007`) applied cleanly after fixing 5 real PostgreSQL 15 defects discovered during execution (`DEFAULT (SELECT auth.uid())`, `app_authorize_clinic_op` parameter rename & `clinic_tenants` guard, V14 `SECURITY DEFINER` + `private` schema visibility, V16 `created_by` columns & `pg_advisory_xact_lock`, and GE-0004/GE-0007 RBAC drift).
+-3. **Complete Role & Isolation Matrix (`108/108` pgTAP PASS):** Verified `SELECT/INSERT/UPDATE/DELETE` across `anon`, `manager (all_branches=true)`, `manager (branch-scoped)`, `dentist`, `secretary`, `assistant`, Cross-Tenant, Cross-Branch, Expired JWT (`exp < now` -> `auth.uid() IS NULL`), and Revoked Membership (`active=false`).
+-4. **`assistant` Write Permission Reconciliation:** Reconciled `20261202000000_ge0004` & `20261203000000_ge0007` strictly to the approved V12 policy (`v12_empty_clinic_foundation.sql` + `accessControl.ts`): `assistant` is DENIED `INSERT/UPDATE/DELETE` on `patients`, `appointments`, `treatments`, `payments`, `finance_transactions`, `staff_salaries`, and `staff`, while ALLOWED `INSERT/UPDATE` on `operations` (`inventory`/`reminders`/`messages`) plus V15 draft `clinical_notes` and append-only `odontogram_observations`.
+-5. **Real PostgreSQL RPC Concurrency & Atomicity (`4/4` Multi-Connection PASS):** Proved real `book_or_update_appointment_v14` & `post_patient_payment_v16` idempotent replay, modified payload `23505`, cross-actor `42501`, 4-session simultaneous replay (`fresh=1, replay=3, dbRows=1`), 2-session slot race (`23P01`), 2-session balance race (`22023`), closed business day lock (`42501`), and atomic multi-table rollback.
+-6. **IndexedDB Encryption Key Threat Model & Test:** Documented formal threat model in `docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md` and verified non-extractable `AES-GCM-256` CryptoKey (`exportKey` rejects), zero plaintext at rest, AAD/ciphertext tamper rejection, and post-logout cryptographic erasure in `P0-GE0032 #18`.
+-7. **Preserved Independent Historical Archives:**
+-   - `minadental-ge0029-enterprise-stabilization.zip` preserved untouched (`SHA-256: a6895339a70561cd906a38f547bdd8b296489156de76553415c772bb9720faa5`).
+-   - `minadental-ge0031-full-source-snapshot.zip` preserved untouched (`SHA-256: 77225280699da53b81e0ea9fc6d3ebfb214123c321a2f813e178657ce8de1b9e`).
+-   - New independent package `minadental-ge0032-postgresql-security-verification.zip` created with its own SHA-256.
+-8. **Zero Writes to Production / Live Supabase (`npzcweiphmyhtzxxnlov`) & `NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE — NO P1`.**
++1. **Blocker #1 — `src/services/security/clinicalDraftVault.ts` IndexedDB Purge Failure Handling:**
++   - Replaced silent `try/catch` error swallowing in `idbClearAllStores()` and `purgeAllProtectedClinicalDrafts()`.
++   - `purgeAllProtectedClinicalDrafts()` now returns a real `Promise<boolean>`: tracks `req.onerror`, `tx.onerror`, `tx.onabort`, and `open()` errors; falls back to key-record deletion + `indexedDB.deleteDatabase()`; verifies `0` residual keys and `0` residual ciphertexts via `idbCount`.
++   - On any residual data or purge failure, emits `INDEXEDDB_PURGE_FAILED` (`DraftVaultFailureInfo` + `minadental-draft-vault-error`), writes a non-PHI pending-purge sentinel (`minadental_vault_pending_purge_v1__<projectRef>`) into `localStorage` (ONLY on failure; `localStorage` stays 100% empty on normal saves/loads/successful purges), and fails closed across browser close/reopen (`loadProtectedClinicalDraft` & `saveProtectedClinicalDraft` record `PURGE_INCOMPLETE_RECOVERY_BLOCKED`, NEVER recover residual data, and automatically retry deferred purge until stores are verified empty).
++   - Verified by **`P0-GE0033 #19`** in `tests/p0-architecture-accessibility.test.ts` (including simulated browser close/reopen via `resetClinicalDraftVaultMemoryForBrowserReopenTest()`).
++
++2. **Blocker #2 — V14 `book_or_update_appointment_v14` Structured Idempotency Payload Hash:**
++   - Replaced ambiguous `md5(... || '|' || ...)` in `supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql` with canonical structured SHA-256:
++     `'v2:' || encode(extensions.digest(convert_to(jsonb_build_object('tenant_id', ..., 'title', p_title, ..., 'notes', p_notes)::text, 'UTF8'), 'sha256'), 'hex')`.
++   - Covers ALL effective parameters including `p_title` and `p_notes` and eliminates pipe-delimiter boundary shift collisions.
++   - Preserves backward compatibility with pre-existing legacy V1 MD5 rows (`payload_hash NOT LIKE 'v2:%'`) while also validating `p_title` & `p_notes` against stored `response_payload->'appointment'` so tampered legacy replays raise `23505`.
++   - Verified by **`pgTAP #109`–`#115`** in `supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql`.
++
++3. **Blocker #3 — Complete Rebuildable Full Source Snapshot:**
++   - `minadental-ge0033-release-candidate.zip` includes ALL real workspace build/config/CI/Android files (`tsconfig.app.json`, `tsconfig.node.json`, `tailwind.config.js`, `postcss.config.js`, `vite.config.ts`, `playwright.config.ts`, `package.json`, `package-lock.json`, `bun.lock`, `.github/workflows/*`, `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, `gradle/`, `app/build.gradle.kts`, `app/proguard-rules.pro`, `app/src/main/*`, `app/src/test/*`, `build_verified_aligned_apk.py`, `firebase.json`, `firestore.rules`, `firebase-blueprint.json`, `.env.example`, `.gitignore`, `.nojekyll`, `metadata.json`, etc.).
++   - Zero guessed/invented configs; strictly excludes secrets (`app/google-services.json`, `.env*`, `*.keystore`, `*.jks`, `*.apk`, `*.idsig`, `node_modules/`, `dist/`, `gh-pages-dist/`, `app/build/`).
++
++4. **Blocker #4 — Existing V12 3-Migration Upgrade Path Verification:**
++   - Added Track 2 (`minadental_ge0033_upgrade`) in `scripts/run-ge0033-pg-verification.mjs`:
++     1. Applies ONLY the 3 V12 base migrations (`v12_empty_clinic_foundation.sql`, `v12_advisor_hardening.sql`, `v12_rpc_grants.sql`).
++     2. Seeds synthetic existing clinical & financial data across 11 tables.
++     3. Applies the 5 incremental upgrade migrations (`v14`, `v15`, `v16`, `ge0004`, `ge0007`) in-place.
++     4. Verifies 100% pre-existing row preservation, non-destructive V16 column defaults on legacy V12 `payments`, real V14 & V16 RPCs against pre-existing V12 patient/treatment (including lazy `service_charges` materialization `3000000:2000000`), and **115/115 pgTAP PASS** directly on the upgraded DB.
++
++5. **Blocker #5 — Explicit Distinction Between Local PG `auth.*` Shim vs. Live Supabase Auth:**
++   - All PostgreSQL scripts, pgTAP headers, raw logs, and reports explicitly distinguish **Real PostgreSQL 15.20 with Local `auth.*` JWT Shim (`PASS`)** from **Live Supabase Auth / GoTrue (`NOT RUN`)** and **`supabase test db` CLI (`NOT RUN`)**.
++
++6. **Android Version & Signing Compliance:**
++   - Bumped monotonic release sequence & `androidVersionCode` to **`309`** (`> 308` Official Build) across `app/build.gradle.kts`, `public/version.json`, `src/lib/cloudSyncEngine.ts`, `.github/workflows/{android-apk,deploy,release}.yml`, `version.json`, `dist/version.json`, `gh-pages-dist/version.json`, and `app/src/main/assets/www/version.json`.
++   - `app/build.gradle.kts` `signingConfigs` (`release`, `debugConfig`) and `buildTypes` are **100% untouched**.
+ 
+ ---
+ 
+-## 1. Preserved GE-0031 Audit Corrections (5/5 GE-030 Findings Resolved)
++## 1. Preserved Historical Archives (Untouched)
+ 
+-1. **Correction #1 — Post-Logout Draft Save Race Condition Fenced (`src/services/security/clinicalDraftVault.ts`):**
+-   - Monotonic `purgeEpochCounter` & `inFlightWriteTasks` verified in `P0-GE0031 #16`.
+-2. **Correction #2 — Real IndexedDB Failure Detection (`src/services/security/clinicalDraftVault.ts`, `OperationalFormRoutes.tsx`, `FormEngine.tsx`):**
+-   - Verified in `P0-GE0031 #16` and E2E Test 4.
+-3. **Correction #3 — SQLite Simulation Reclassified & Superseded by Real PostgreSQL 15.20 (`P0-GE0031 #17 [SIMULATION]` + `ge0032_real_postgresql_rls_and_rpc.pgtap.sql`).**
+-4. **Correction #4 — Zero Truncation & Un-Hidden Dock Labels at `320px` and `200% Text Scale` (`AdaptiveTopBar.tsx`, `FloatingDock.tsx`, `src/index.css`).**
+-5. **Correction #5 — Independent Historical Archives Preserved (GE-0029, GE-0031, GE-0032).**
++- `minadental-ge0029-enterprise-stabilization.zip`: `a6895339a70561cd906a38f547bdd8b296489156de76553415c772bb9720faa5`
++- `minadental-ge0031-full-source-snapshot.zip`: `77225280699da53b81e0ea9fc6d3ebfb214123c321a2f813e178657ce8de1b9e`
++- `minadental-ge0032-postgresql-security-verification.zip`: `d70f27a0b5d2fecf32deacc6f6b7d3663a1e369e2fc0054be468f30d64a38af5`
++- New independent Release Candidate archive: `minadental-ge0033-release-candidate.zip` (hash recorded in `artifacts-ge0033/GE0033-RELEASE-CANDIDATE-REPORT.md`).
++- **NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE UNTIL APPROVED.**
+--- /tmp/ge0032-baseline/QUALITY_GATES.md	2026-11-28 12:05:08.000000000 +0000
++++ /tmp/ge0033-diff-cur/QUALITY_GATES.md	2026-11-28 13:16:53.267905607 +0000
+@@ -1,33 +1,26 @@
+-# QUALITY GATES — MinaDental / Dendalcare (`v4.18.0` / GE-0032 Real PostgreSQL Verification)
++# QUALITY GATES — MinaDental / Dendalcare (`v4.18.0` / GE-0033 RC `#309`)
+ 
+-> **Timestamp:** `2026-11-28T12:05:00Z`  
+-> **Active Directives:** `GE-0027`, `GE-0028`, `GE-0029`, `GE-0030`, `GE-0031`, `GE-0032`  
++> **Timestamp:** `2026-11-28T13:15:00Z`  
++> **Active Directives:** `GE-0027` .. `GE-0033`  
+ > **Canonical Branch:** `feat/ge0019-adaptive-shell` (PR `#17`)  
+-> **Local Sandbox Sequence:** `v4.18.0` (`#230`)
++> **Release Candidate Sequence:** `v4.18.0` (`#309`, `buildId: v4.18.0-ee6e10e01f`, `androidVersionCode: 309 > 308`)
+ 
+ ---
+ 
+-## 1. Automated Verification Matrix
++## 1. GE-0033 Verification Matrix (`PASS` / `NOT RUN`)
+ 
+-| Gate ID | Command | Scope & Standards Covered | Status |
++| Gate ID | Command / Target | Scope & Standards Covered | Status |
+ |---|---|---|---|
+-| **QG-01** | `npm run typecheck` | TypeScript `tsc --noEmit` across all frontend, services, hooks, and domain models | **PASS (`0 errors`)** |
+-| **QG-02** | `npm test` | 58 Node/SW/security audit tests + 170 production integration tests (**228/228 total**, including `P0-GE0031 #16`, `[SIMULATION] #17`, and `P0-GE0032 #18`) | **PASS (`228/228`)** |
+-| **QG-03** | `npm run build` | Production Vite bundle + SW build + `android-www` sync (`0` warnings `> 500 kB`; main entry chunk `< 435 kB`) | **PASS** |
+-| **QG-04** | `npm run verify:assets` | 5/5 deployment targets (`dist`, `gh-pages-dist`, `android-www`, SW precache, manifest icons — `51` local URLs HTTP 200) | **PASS (`5/5`)** |
+-| **QG-05** | `npx playwright test --project=chromium` | 39 E2E tests across `p0-enterprise-foundation.spec.ts` (7), `release-gate.spec.ts` (25), and `ge0029-stabilization.spec.ts` (7) | **PASS (`39/39`)** |
+-| **QG-06** | `npx playwright test --project=webkit --workers=1` | 39 E2E tests on real WebKit (`WPEWebProcess`, serialized `--workers=1` to avoid concurrent RSS spikes in container) | **PASS (`39/39`, `0` crashes)** |
+-| **QG-07** | `node scripts/run-ge0032-pg-verification.mjs` | **Real PostgreSQL 15.20** + **pgTAP 1.2.0 (`pg_prove`)**: 8/8 real SQL migrations applied cleanly (`v12`..`ge0007`), **108/108 pgTAP assertions** (`anon`, all 5 roles, reconciled `assistant`, Cross-Tenant, Cross-Branch, Expired JWT, Revoked Membership, V14/V16 RPCs), and **4/4 multi-connection concurrency & atomic rollback tests** (`supabase test db` CLI wrapper: `NOT RUN` — Docker/CLI absent in sandbox). | **PASS (`8/8` migrations + `108/108` pgTAP + `4/4` concurrency)** |
+-
+----
+-
+-## 2. Mandatory P0 Enterprise Quality Standards (GE-0027 .. GE-0032)
+-
+-1. **Zero Conditional Bypass (`if (await el.isVisible())` Prohibited):** All Playwright E2E assertions are deterministic.
+-2. **IndexedDB Non-Extractable CryptoKey Vault & Threat Model (`clinicalDraftVault.ts`, `GE0032-INDEXEDDB-KEY-THREAT-MODEL.md`):**
+-   - Verified in `P0-GE0031 #16` (in-flight logout race & real IDB failure banner) and `P0-GE0032 #18` (`extractable === false`, `exportKey('raw')` & `exportKey('jwk')` reject, zero plaintext at rest, AAD/ciphertext tamper rejection, post-logout cryptographic erasure).
+-3. **Real PostgreSQL 15.20 RLS & Transactional RPC Idempotency (`ge0032_real_postgresql_rls_and_rpc.pgtap.sql`):**
+-   - `P0-GE0031 #17` (`node:sqlite`) is strictly classified as a **Unit Simulation**, NOT real PostgreSQL RLS.
+-   - Real PostgreSQL 15.20 enforces V12-reconciled RBAC (`assistant` write denied on `patients`/`appointments`/`treatments`/`billing`/`ledger`/`payroll`/`admin`, allowed on `operations`/`inventory`), Cross-Tenant & Cross-Branch isolation, Expired JWT & Revoked Membership denial, and multi-connection atomic RPC idempotency.
+-4. **9-Viewport Zero-Horizontal-Overflow, Un-Truncated 320px/200% Header & Dock Labels, and Unrounded 48px Touch Targets:** Verified in Chromium and WebKit.
+-5. **WCAG 2.2 AA Automated Accessibility (`@axe-core/playwright`) & WAI-ARIA Tree:** `0` critical/serious violations in Light and Dark modes.
++| **QG-01** | `npm run sync:version:check` | Unified Web + Android version/sequence parity (`#309`, `signingConfigs` untouched) | **PASS** |
++| **QG-02** | `npm run typecheck` | TypeScript `tsc --noEmit -p tsconfig.app.json` | **PASS (`0 errors`)** |
++| **QG-03** | `npm run build` | Production Vite bundle + SW + `gh-pages-dist` + `app/src/main/assets/www` (`v4.18.0-ee6e10e01f`) | **PASS** |
++| **QG-04** | `npm run verify:assets` | 5/5 deployment targets (`dist`, `gh-pages-dist`, `android-www`, SW precache, manifest icons) | **PASS (`5/5`)** |
++| **QG-05** | `npm test` | 58 audit/SW + 171 production tests (**229/229**, incl. `P0-GE0031 #16`, `[SIMULATION] #17`, `P0-GE0032 #18`, `P0-GE0033 #19`) | **PASS (`229/229`)** |
++| **QG-06** | `node scripts/run-ge0033-pg-verification.mjs` — Track 1 (Clean DB) | Real PostgreSQL 15.20 (Local `auth.*` JWT shim): 8/8 migrations + **115/115 pgTAP** (`#109`–`#115` v2 SHA-256 `p_title`/`p_notes` + legacy V1 compat) + **4/4 multi-connection concurrency** | **PASS (`8/8` + `115/115` + `4/4`)** |
++| **QG-07** | `node scripts/run-ge0033-pg-verification.mjs` — Track 2 (Existing V12 Upgrade) | Real PostgreSQL 15.20 (Local `auth.*` JWT shim): 3 V12 base migrations -> synthetic data -> 5 incremental migrations -> 100% row preservation + V14/V16 RPCs + **115/115 pgTAP** | **PASS (`100%` data preserved + `115/115`)** |
++| **QG-08** | Targeted Playwright Chromium (`ge0029-stabilization` + `p0-enterprise-foundation`) | Real browser regression for clinical draft vault, RPC idempotency, 320px/200% RTL, WCAG 2.2 AA, nested overlays, zero Web Storage PHI | **PASS (`14/14`)** |
++| **QG-09** | Targeted Playwright WebKit (`ge0029-stabilization`, `--workers=1`) | Real WebKit regression for clinical draft vault, RPC idempotency, 320px/200% RTL, WCAG 2.2 AA | **PASS (`7/7`)** |
++| **QG-10** | Live Supabase Auth / GoTrue | Real JWT signing, JWKS validation, refresh token rotation, and live PostgREST auth pipeline | **NOT RUN** (sandbox has no live Supabase Auth / GoTrue) |
++| **QG-11** | `supabase test db` CLI Wrapper | Supabase CLI Docker test runner | **NOT RUN** (Docker/CLI absent in sandbox) |
++| **QG-12** | Unchanged Playwright `release-gate.spec.ts` (25 Chromium + 25 WebKit) & WebKit `p0-enterprise-foundation` (7) | Unmodified legacy release gate specs (previously `39/39` Chromium + `39/39` WebKit in GE-0032) | **NOT RUN (GE-0033 targeted scope)** |
++| **QG-13** | Signed Android Release APK (`assembleRelease`) | CI release keystore signing (`KEYSTORE_PATH`/`STORE_PASSWORD`/`KEY_PASSWORD`) | **NOT RUN** (private upload keystore not present in sandbox) |
+--- /tmp/ge0032-baseline/AUDIT_LOG.md	2026-11-28 12:05:27.000000000 +0000
++++ /tmp/ge0033-diff-cur/AUDIT_LOG.md	2026-11-28 13:16:53.279474350 +0000
+@@ -1,25 +1,25 @@
+-# AUDIT LOG — MinaDental / Dendalcare (`v4.18.0` / GE-0032)
++# AUDIT LOG — MinaDental / Dendalcare (`v4.18.0` / GE-0033)
+ 
+-> **Timestamp:** `2026-11-28T12:05:00Z`  
+-> **Auditor / Engineer:** Google AI Studio Build Agent (`GE-0032`)  
+-> **Git HEAD:** `ecd58331af5d6d5f0264169afa9f475172c1189e` (`feat/ge0019-adaptive-shell`, PR `#17`)  
+-> **Local Sequence:** `v4.18.0` (`#230`)
++> **Timestamp:** `2026-11-28T13:15:00Z`  
++> **Auditor / Engineer:** Google AI Studio Build Agent (`GE-0033`)  
++> **Git HEAD (Canonical Reference):** `ecd58331af5d6d5f0264169afa9f475172c1189e` (`feat/ge0019-adaptive-shell`, PR `#17`)  
++> **Release Candidate:** `v4.18.0` (`#309`, `buildId: v4.18.0-ee6e10e01f`, `androidVersionCode: 309`)
+ 
+ ---
+ 
+-## 1. GE-0032 Real PostgreSQL 15.20 Security Findings & Remediation Ledger
++## 1. GE-0033 Independent Audit Release Blockers & Remediation Ledger
+ 
+-| Audit ID | Severity | Component / File | Finding Description | Resolution & Verification Evidence | Status |
++| Audit ID | Severity | Component / File | Independent Audit Blocker | GE-0033 Resolution & Verification Evidence | Status |
+ |---|---|---|---|---|---|
+-| **AUD-GE32-01** | **P0 (Verification Integrity)** | `tests/p0-architecture-accessibility.test.ts` | `P0-GE0031 #17` ran on `node:sqlite`, which simulates SQL logic but cannot execute real PostgreSQL RLS policies, `SECURITY DEFINER`, triggers, or advisory locks. | Reclassified `P0-GE0031 #17` explicitly as `[SIMULATION — SQLite Unit Test, NOT Real PostgreSQL RLS]`. Built real PostgreSQL 15.20 + `pgTAP 1.2.0` (`pg_prove`) suite (`108/108` assertions) + 4 multi-connection concurrency suites (`run-ge0032-pg-verification.mjs`). | **CLOSED (GE-0032)** |
+-| **AUD-GE32-02** | **P0 (PG15 Migration Crash)** | `supabase/migrations/20261130000000_v15*.sql`, `20261201000000_v16*.sql` | Columns used `DEFAULT (SELECT auth.uid())`, which fails on real PostgreSQL 15 (`cannot use subquery in DEFAULT expression`). Also `enforce_clinical_note_lifecycle()` accessed `NEW` before checking `TG_OP = 'DELETE'`. | Replaced with valid `DEFAULT auth.uid()` across all 9 V15/V16 columns and guarded `TG_OP = 'DELETE'` first. Verified clean apply on real PostgreSQL 15.20. | **CLOSED (GE-0032)** |
+-| **AUD-GE32-03** | **P0 (RBAC Drift — `assistant` & `secretary`)** | `supabase/migrations/20261202000000_ge0004*.sql`, `20261203000000_ge0007*.sql` | `ge0004` renamed `app_authorize_clinic_op` params (crashing PG15 `CREATE OR REPLACE`), dropped `'patients'`/`'operations'`, allowed `assistant` & `secretary` writes on `'clinical'`, allowed `secretary` `UPDATE` on `'billing'` & writes on `'ledger'`; `ge0007` bound `patients` policies to `'clinical'`. | Preserved V12 parameter names `(table_category, record_owner_user_id)`, restored exact approved 7-category V12 policy (`assistant` write denied on `patients`/`appointments`/`treatments`/`billing`/`ledger`/`payroll`/`admin`, allowed on `operations`/`inventory`), guarded `tenants`/`clinic_tenants`, and rebound `patients_*` policies to `'patients'`. Verified in `pgTAP` #31–#88. | **CLOSED (GE-0032)** |
+-| **AUD-GE32-04** | **P0 (RPC Permission & Cross-Actor Bug)** | `supabase/migrations/20261129000000_v14*.sql` | `book_or_update_appointment_v14` (`SECURITY INVOKER`) called `private.record_appointment_idempotency_v14` in revoked `private` schema and could not see another actor's idempotency row to raise `42501` actor mismatch. | Switched `book_or_update_appointment_v14` to `SECURITY DEFINER` with strict `auth.uid()`, role check, and patient `(tenant_id, branch_id)` scope check; ensured `CREATE SCHEMA IF NOT EXISTS private`. Verified in `pgTAP` #88–#97 + Concurrency A & B. | **CLOSED (GE-0032)** |
+-| **AUD-GE32-05** | **P0 (V16 Missing Columns & Concurrency Race)** | `supabase/migrations/20261201000000_v16*.sql` | `payments` and `finance_transactions` lacked `created_by uuid` in V12 baseline, and `post_patient_payment_v16` lacked `pg_advisory_xact_lock` for concurrent first-time identical-key calls. | Added `ADD COLUMN IF NOT EXISTS created_by uuid` on both tables, cast `t.performed_at::date`, and added `pg_advisory_xact_lock` before idempotency lookup. Verified in `pgTAP` #98–#108 + Concurrency C & D (4-session replay & 2-session balance race atomic rollback). | **CLOSED (GE-0032)** |
+-| **AUD-GE32-06** | **P0 (Client Key Threat Model)** | `docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md`, `tests/p0-architecture-accessibility.test.ts` | Required formal threat model and test proving non-extractable IndexedDB key protections and residual boundaries. | Authored formal threat model (protected vs. residual XSS/physical threats + compensating controls) and added `P0-GE0032 #18` verifying `extractable === false`, `exportKey` rejection, zero plaintext at rest, AAD/ciphertext tamper rejection, and cryptographic erasure. | **CLOSED (GE-0032)** |
+-
+-## 2. Preserved GE-0029 & GE-0031 Findings (All Closed)
+-
+-- `AUD-GE30-01..05` and `AUD-GE29-01..06` remain **CLOSED** and verified.
+-- Historical archives `minadental-ge0029-enterprise-stabilization.zip` (`a6895339...`) and `minadental-ge0031-full-source-snapshot.zip` (`77225280...`) remain untouched with independent hashes.
+-- **ZERO** writes to remote/production Supabase (`npzcweiphmyhtzxxnlov`); `NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE — NO P1` enforced.
++| **AUD-GE33-01** | **Release Blocker** | `src/services/security/clinicalDraftVault.ts` (lines 298–316) | IndexedDB purge failures in `idbClearAllStores()` / `purgeAllProtectedClinicalDrafts()` were swallowed, allowing stale ciphertext/keys to remain recoverable after failed logout purge or browser reopen. | `idbClearAllStores()` returns structured `IdbPurgeResult` tracking `req.onerror`/`tx.onerror`/`tx.onabort`/`open()`, falls back to key delete + `deleteDatabase()`, and verifies `0` residual keys & ciphertexts via `idbCount`. `purgeAllProtectedClinicalDrafts()` returns real `Promise<boolean>`, emits `INDEXEDDB_PURGE_FAILED`, and writes a non-PHI pending-purge sentinel (`minadental_vault_pending_purge_v1__<projectRef>`) that forces `loadProtectedClinicalDraft()` & `saveProtectedClinicalDraft()` to fail closed (`PURGE_INCOMPLETE_RECOVERY_BLOCKED`) even across browser close/reopen and auto-retry deferred purge. Verified by **`P0-GE0033 #19`**. | **CLOSED (GE-0033)** |
++| **AUD-GE33-02** | **Release Blocker** | `supabase/migrations/20261129000000_v14_transactional_scheduling_and_clinical_journey.sql` (lines 387–397) | Idempotency `md5(... \|\| '\|' \|\| ...)` hash omitted `p_title` & `p_notes` and used ambiguous pipe concatenation. | Replaced with canonical structured SHA-256 `v2:` hash over `jsonb_build_object(...)` covering ALL effective parameters including `p_title` and `p_notes`. Preserved backward compatibility for legacy V1 MD5 rows (`payload_hash NOT LIKE 'v2:%'`) while also checking stored `response_payload->'appointment'` `title`/`notes` against tampering (`23505`). Verified by **`pgTAP #109`–`#115`** on both Clean and V12-Upgraded PG15 DBs. | **CLOSED (GE-0033)** |
++| **AUD-GE33-03** | **Release Blocker** | Full Source Snapshot packaging | GE-0032 ZIP omitted real build/config/CI/Android files (`tsconfig.app.json`, `tsconfig.node.json`, `.github/`, `app/`, `gradle/`, etc.). | Included 100% of real workspace build, config, CI/CD, and Android/Gradle source files in `minadental-ge0033-release-candidate.zip` (zero invented configs, zero secrets — `app/google-services.json`, `.env*`, `*.keystore`, `*.jks` excluded). | **CLOSED (GE-0033)** |
++| **AUD-GE33-04** | **Release Blocker** | `scripts/run-ge0033-pg-verification.mjs` | GE-0032 only tested clean installation of all 8 migrations, not upgrading in-place from the 3 applied V12 migrations with existing data. | Added Track 2 (`minadental_ge0033_upgrade`): applies 3 V12 base migrations -> seeds synthetic records across 11 tables -> applies 5 incremental migrations -> proves 100% row preservation, non-destructive V16 column defaults, real V14 & V16 RPCs on legacy V12 rows (including lazy `service_charges` materialization), and **115/115 pgTAP PASS**. | **CLOSED (GE-0033)** |
++| **AUD-GE33-05** | **Release Blocker** | PostgreSQL test headers, scripts & reports | Needed explicit distinction between PostgreSQL verification using a local `auth.*` JWT shim vs. live Supabase Auth (GoTrue). | Explicitly marked Local PG15 `auth.*` JWT shim (`PASS`) vs. Live Supabase Auth / GoTrue (`NOT RUN`) across `ge0032_real_postgresql_rls_and_rpc.pgtap.sql`, `run-ge0033-pg-verification.mjs`, raw logs, and all GE-0033 reports. | **CLOSED (GE-0033)** |
++| **AUD-GE33-06** | **Release Requirement** | `app/build.gradle.kts`, `public/version.json`, `src/lib/cloudSyncEngine.ts`, `.github/workflows/*.yml` | Android `versionCode` must exceed Official Build `308` while preserving original signing config. | Monotonically advanced `versionCode` & `releaseSequence` to **`309`** (`v4.18.0-ee6e10e01f`) across Web, Android, and CI workflows; `signingConfigs` (`release`, `debugConfig`) and `buildTypes` left **100% untouched**. Verified by `sync:version:check` & `GE-0006 #2`. | **CLOSED (GE-0033)** |
++
++## 2. Preserved Historical Audit Records & Archives
++
++- All prior findings (`AUD-GE32-01..06`, `AUD-GE30-01..05`, `AUD-GE29-01..06`) remain **CLOSED**.
++- Historical archives (`GE-0029`, `GE-0031`, `GE-0032`) remain untouched with verified unchanged SHA-256 hashes.
++- **ZERO** writes to remote/production Supabase (`npzcweiphmyhtzxxnlov`); `NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE UNTIL APPROVED`.
+--- /tmp/ge0032-baseline/KNOWN_ISSUES.md	2026-11-28 12:05:27.000000000 +0000
++++ /tmp/ge0033-diff-cur/KNOWN_ISSUES.md	2026-11-28 13:16:53.290406478 +0000
+@@ -1,30 +1,29 @@
+-# KNOWN ISSUES — MinaDental / Dendalcare (`v4.18.0` / GE-0032)
++# KNOWN ISSUES — MinaDental / Dendalcare (`v4.18.0` / GE-0033 RC `#309`)
+ 
+-> **Timestamp:** `2026-11-28T12:05:00Z`  
++> **Timestamp:** `2026-11-28T13:15:00Z`  
+ > **Active Branch:** `feat/ge0019-adaptive-shell` (PR `#17`)  
+-> **Local Sequence:** `v4.18.0` (`#230`)
++> **Release Candidate Sequence:** `v4.18.0` (`#309`, `buildId: v4.18.0-ee6e10e01f`, `androidVersionCode: 309`)
+ 
+ ---
+ 
+-## 1. Issues Resolved & Closed in GE-0032 (Real PostgreSQL 15.20 Verification)
++## 1. Release Blockers Closed in GE-0033
+ 
+-| Issue ID | Description | GE-0032 Resolution | Current Status |
++| Issue ID | Description | GE-0033 Resolution | Current Status |
+ |---|---|---|---|
+-| **AUD-GE32-01** | `P0-GE0031 #17` (`node:sqlite`) was an in-memory simulation, not real PostgreSQL RLS verification. | Reclassified as `[SIMULATION — SQLite Unit Test, NOT Real PostgreSQL RLS]` and superseded by `108/108` real PostgreSQL 15.20 `pgTAP` + `4/4` multi-connection concurrency tests. | **FIXED & CLOSED (GE-0032)** |
+-| **AUD-GE32-02** | V15 & V16 migrations failed on real PostgreSQL 15 (`cannot use subquery in DEFAULT expression`). | Fixed all 9 `DEFAULT auth.uid()` columns and `DELETE` trigger ordering; verified clean apply on real PostgreSQL 15.20. | **FIXED & CLOSED (GE-0032)** |
+-| **AUD-GE32-03** | `assistant` write permission contradiction & GE-0004/0007 RBAC drift (`patients`/`clinical`/`billing`/`ledger`). | Reconciled strictly with approved V12 policy (`v12_empty_clinic_foundation.sql` + `accessControl.ts`) and verified in real PostgreSQL 15.20 (`pgTAP` #31–#88). | **FIXED & CLOSED (GE-0032)** |
+-| **AUD-GE32-04** | V14 `book_or_update_appointment_v14` (`SECURITY INVOKER`) failed on `private` schema & hid cross-actor idempotency rows. | Switched to `SECURITY DEFINER` with strict `auth.uid()`, role check, and patient scope check; verified in `pgTAP` #88–#97 + Concurrency A/B. | **FIXED & CLOSED (GE-0032)** |
+-| **AUD-GE32-05** | V16 `payments`/`finance_transactions` lacked `created_by` column and `post_patient_payment_v16` lacked `pg_advisory_xact_lock` for concurrent same-key calls. | Added `created_by` columns and `pg_advisory_xact_lock`; verified in `pgTAP` #98–#108 + Concurrency C/D. | **FIXED & CLOSED (GE-0032)** |
+-| **AUD-GE32-06** | Needed formal IndexedDB encryption key threat model & non-extractable key test. | Created `docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md` & `P0-GE0032 #18`. | **FIXED & CLOSED (GE-0032)** |
+-
+-All previously resolved GE-0029 and GE-0031 items (`AUD-GE30-01..05`, `KI-002`, `KI-004`, `KI-005`, `KI-006`) remain **FIXED & CLOSED**.
++| **AUD-GE33-01** | `clinicalDraftVault.ts` lines 298–316 swallowed IndexedDB purge errors and could recover residual data after purge failure / reopen. | Real `Promise<boolean>` purge result, `tx.onerror`/`onabort` handling, fallback key delete + `deleteDatabase()`, post-purge `idbCount` verification, non-PHI pending-purge sentinel blocking recovery across browser close/reopen + auto deferred purge (`P0-GE0033 #19`). | **FIXED & CLOSED (GE-0033)** |
++| **AUD-GE33-02** | V14 appointment RPC idempotency hash omitted `p_title` / `p_notes` and used ambiguous pipe-delimited MD5. | Structured canonical JSONB SHA-256 `v2:` hash covering all effective params including `p_title` & `p_notes`, plus legacy V1 MD5 compatibility with tamper check (`pgTAP #109`–`#115`). | **FIXED & CLOSED (GE-0033)** |
++| **AUD-GE33-03** | Full Source Snapshot missing real build/config/CI/Android files. | Included all real workspace build/config/CI/Android files in `minadental-ge0033-release-candidate.zip` (zero guessed files, zero secrets). | **FIXED & CLOSED (GE-0033)** |
++| **AUD-GE33-04** | Only clean migration install tested, not in-place upgrade from 3 applied V12 migrations. | Tested full in-place V12->GE-0007 upgrade with synthetic data across 11 tables + V14/V16 RPCs + `115/115` pgTAP (`minadental_ge0033_upgrade`). | **FIXED & CLOSED (GE-0033)** |
++| **AUD-GE33-05** | Local PostgreSQL `auth.*` JWT shim needed explicit separation from Live Supabase Auth (GoTrue). | Explicitly separated across scripts, pgTAP headers, raw logs, and reports (`Live Supabase Auth / GoTrue: NOT RUN`). | **FIXED & CLOSED (GE-0033)** |
++| **AUD-GE33-06** | Android `versionCode` must exceed Official Build `308` with original signing preserved. | Monotonic bump to `309` across Android/Web/CI; `signingConfigs` & `buildTypes` 100% untouched. | **FIXED & CLOSED (GE-0033)** |
+ 
+ ---
+ 
+-## 2. Active Environment & Governance Constraints (Non-Defect Operational Rules)
++## 2. Active Environment Constraints & Explicit `NOT RUN` Items
+ 
+-| ID | Category | Constraint / Observation | Mitigation / Rule |
++| ID | Category | Constraint / Honest Boundary | Mitigation / Status |
+ |---|---|---|---|
+-| **ENV-001** | Governance Lock | `NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE — NO P1` active until independent ChatGPT review and Project Owner approval. | Historical archives GE-0029 & GE-0031 preserved untouched; GE-0032 packaged independently as `minadental-ge0032-postgresql-security-verification.zip`. |
+-| **ENV-002** | Sandbox CLI Constraint | `supabase` CLI & Docker daemon are not installed in this container, so `supabase test db` wrapper is `NOT RUN`. | Executed all 8 real SQL migrations + `pg_prove` (`108/108` pgTAP) + `4/4` multi-connection concurrency tests directly against real local PostgreSQL 15.20 (`minadental_ge0032_test`). |
+-| **ENV-003** | Client-Side Key Boundary | Non-extractable IndexedDB CryptoKey does not mitigate active same-origin XSS during an open session or physical OS takeover prior to logout. | Documented transparently in `docs/security/GE0032-INDEXEDDB-KEY-THREAT-MODEL.md` with compensating controls (CSP, React escaping, 15-min TTL, immediate cryptographic erasure). |
++| **ENV-001** | Governance Lock | `NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE UNTIL APPROVED`. | Independent RC archive `minadental-ge0033-release-candidate.zip` prepared; historical archives (`GE-0029`, `GE-0031`, `GE-0032`) preserved untouched. |
++| **ENV-002** | Auth Scope | **Live Supabase Auth / GoTrue** (JWT issuance, JWKS, refresh rotation, PostgREST edge auth) is **`NOT RUN`** in this isolated sandbox. | Real PostgreSQL 15.20 RLS, triggers, and RPCs verified via explicit local `auth.*` JWT shim (`request.jwt.claims`) on both clean & V12-upgraded databases. |
++| **ENV-003** | CLI / Signing Scope | `supabase test db` CLI wrapper, local `git diff` (no `.git` dir in sandbox), and signed Android `assembleRelease` APK (requires private upload keystore secrets) are **`NOT RUN`**. | Direct `psql`/`pg_prove` on PG15.20, `diff -ruN` against verified GE-0032 baseline, and `sync:version:check` + `app/build.gradle.kts` signing preservation audit executed instead. |
++| **ENV-004** | Secret Exclusion | `app/google-services.json`, `.env*`, `debug.keystore*`, and prebuilt binaries (`DentalCare.apk`, `*.idsig`) are excluded from the Release Candidate ZIP for security hygiene. | Documented in `artifacts-ge0033/GE0033-RELEASE-CANDIDATE-REPORT.md`; `app/build.gradle.kts` sets `missingGoogleServicesStrategy = WARN` so clean rebuilds succeed without private Firebase keys. |

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BellRing,
   CheckCircle2,
@@ -13,9 +14,10 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { playTactileFeedback } from '@/lib/hapticsAudio';
-import { NOTIFICATION_SURFACE_TOKENS } from '@/lib/designTokens';
+import { NOTIFICATION_SURFACE_TOKENS } from '@/design-system/tokens/colors';
 import { MascotTooth, type MascotMood } from '@/components/ui/MascotTooth';
 import { useFocusTrap } from '@/platform/focusEngine';
+import { useOverlayLayer } from '@/platform/overlayStack';
 import type { SectionId } from '@/lib/sections';
 
 export interface GlobalReminderPopupItem {
@@ -108,9 +110,20 @@ export function IOSReminderPopup({
   }, [items]);
 
   const popupDialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(popupDialogRef, expanded && !hidden && items.length > 0, {
-    onEscape: () => setExpanded(false),
+  const isExpandedModalOpen = expanded && !hidden && items.length > 0;
+  const { layerId, zIndex, requestClose, handleBackdropClick } = useOverlayLayer({
+    open: isExpandedModalOpen,
+    kind: 'modal',
+    onClose: () => setExpanded(false),
+    closeOnEscape: true,
+    closeOnBackdrop: true,
+    closeOnSystemBack: true,
+    lockBodyScroll: true,
+    blockEdgeBack: true,
+    containerRef: popupDialogRef,
   });
+
+  useFocusTrap(popupDialogRef, isExpandedModalOpen, { layerId });
 
   if (hidden || items.length === 0) return null;
 
@@ -179,8 +192,9 @@ export function IOSReminderPopup({
     setSwipeY(0);
 
     if (expanded && dy < -48 && Math.abs(dy) > Math.abs(dx)) {
-      playTactileFeedback('soft');
-      setExpanded(false);
+      if (requestClose('swipe')) {
+        playTactileFeedback('soft');
+      }
       return;
     }
 
@@ -257,9 +271,9 @@ export function IOSReminderPopup({
                 playTactileFeedback('tap');
                 setExpanded(true);
               }}
-              className="px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-[10px] font-black text-white shrink-0 flex items-center gap-1 shadow-sm"
+              className="min-h-[var(--md-touch-min)] px-3.5 py-2 rounded-full bg-[#087C76] hover:bg-[#065A56] text-xs font-black text-white shrink-0 flex items-center gap-1.5 shadow-sm"
             >
-              <Maximize2 size={11} />
+              <Maximize2 size={13} aria-hidden="true" />
               <span>باز کردن</span>
             </button>
           </div>
@@ -287,13 +301,18 @@ export function IOSReminderPopup({
   }
 
   // 2. EXPANDED iOS 27 LIVE ACTIVITY NOTIFICATION POPUP (100% Opaque White Card + Touch Swipe Slides + Protective Scrim)
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[76px] px-3 bg-slate-900/55 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 flex items-start justify-center pt-[76px] px-3 bg-slate-900/55 backdrop-blur-sm animate-fade-in"
+      style={{ zIndex, backgroundColor: 'var(--md-backdrop)' }}
       dir="rtl"
+      data-overlay-layer-id={layerId}
       onClick={() => {
-        playTactileFeedback('soft');
-        setExpanded(false);
+        if (handleBackdropClick()) {
+          playTactileFeedback('soft');
+        }
       }}
     >
       <div
@@ -364,25 +383,25 @@ export function IOSReminderPopup({
             {/* Queue Pager + Minimize */}
             <div className="flex items-center gap-1 shrink-0">
               {items.length > 1 && (
-                <div className="flex items-center gap-0.5 bg-white rounded-full px-1.5 py-0.5 border border-slate-200 shadow-sm">
+                <div className="flex items-center gap-0.5 bg-white dark:bg-slate-800 rounded-full px-1 border border-slate-200 dark:border-slate-700 shadow-sm">
                   <button
                     type="button"
                     aria-label="یادآوری قبلی"
                     onClick={() => goSlide('prev')}
-                    className="p-0.5 text-slate-600 hover:text-slate-900"
+                    className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
-                    <ChevronRight size={13} />
+                    <ChevronRight size={16} aria-hidden="true" />
                   </button>
-                  <span className="text-[10px] font-black text-indigo-700 px-1 tabular-nums">
+                  <span className="text-xs font-black text-[#065A56] dark:text-[#2DD4BF] px-1 tabular-nums">
                     {(safeIndex + 1).toLocaleString('fa-IR')}/{items.length.toLocaleString('fa-IR')}
                   </span>
                   <button
                     type="button"
                     aria-label="یادآوری بعدی"
                     onClick={() => goSlide('next')}
-                    className="p-0.5 text-slate-600 hover:text-slate-900"
+                    className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
-                    <ChevronLeft size={13} />
+                    <ChevronLeft size={16} aria-hidden="true" />
                   </button>
                 </div>
               )}
@@ -390,14 +409,16 @@ export function IOSReminderPopup({
               <button
                 type="button"
                 data-testid="ios_reminder_popup_minimize_btn"
+                aria-label="کوچک‌سازی به کپسول بالای صفحه"
                 onClick={() => {
-                  playTactileFeedback('soft');
-                  setExpanded(false);
+                  if (requestClose('close_button')) {
+                    playTactileFeedback('soft');
+                  }
                 }}
                 title="کوچک‌سازی به کپسول بالای صفحه (بدون از دست رفتن)"
-                className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 transition-all"
+                className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 transition-all shrink-0"
               >
-                <Minimize2 size={13} />
+                <Minimize2 size={16} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -460,19 +481,20 @@ export function IOSReminderPopup({
               </div>
             )}
 
-            {/* 4 Instant iOS 27 Action Buttons (Clean Primary + Tonal Secondary Hierarchy) */}
-            <div className="grid grid-cols-2 gap-1.5">
+            {/* 4 Instant iOS 27 Action Buttons (Clean Primary + Tonal Secondary Hierarchy, 48 CSS px touch targets) */}
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 data-testid="ios_reminder_popup_action_btn"
                 onClick={() => {
                   playTactileFeedback('tap');
-                  setExpanded(false);
-                  onNavigate(current.targetSection);
+                  if (requestClose('explicit_action')) {
+                    onNavigate(current.targetSection);
+                  }
                 }}
-                className="py-2 px-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+                className="min-h-[var(--md-touch-min)] py-2.5 px-3 rounded-2xl bg-[#087C76] hover:bg-[#065A56] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
               >
-                <ArrowUpLeft size={14} />
+                <ArrowUpLeft size={15} aria-hidden="true" />
                 <span>ورود به بخش و اقدام</span>
               </button>
 
@@ -483,9 +505,9 @@ export function IOSReminderPopup({
                   playTactileFeedback('success');
                   onAcknowledge(current.id);
                 }}
-                className="py-2 px-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+                className="min-h-[var(--md-touch-min)] py-2.5 px-3 rounded-2xl bg-[#176B52] hover:bg-[#0F4B39] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
               >
-                <CheckCircle2 size={14} />
+                <CheckCircle2 size={15} aria-hidden="true" />
                 <span>تایید و انجام شد</span>
               </button>
 
@@ -496,9 +518,9 @@ export function IOSReminderPopup({
                   playTactileFeedback('soft');
                   onSnooze(current.id, 15);
                 }}
-                className="py-2 px-2.5 rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-800 text-[10.5px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition-all"
+                className="min-h-[var(--md-touch-min)] py-2.5 px-3 rounded-2xl bg-slate-50 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-extrabold flex items-center justify-center gap-1 active:scale-95 transition-all"
               >
-                <Clock size={13} className="text-amber-600" />
+                <Clock size={14} className="text-[#92510C] dark:text-[#FCD34D]" aria-hidden="true" />
                 <span>یادآوری مجدد (۱۵ دقیقه)</span>
               </button>
 
@@ -509,9 +531,9 @@ export function IOSReminderPopup({
                   playTactileFeedback('tap');
                   onSendToPhone(current);
                 }}
-                className="py-2 px-2.5 rounded-2xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-slate-800 text-[10.5px] font-extrabold flex items-center justify-center gap-1 active:scale-95 transition-all"
+                className="min-h-[var(--md-touch-min)] py-2.5 px-3 rounded-2xl bg-slate-50 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-extrabold flex items-center justify-center gap-1 active:scale-95 transition-all"
               >
-                <Smartphone size={13} className="text-sky-600" />
+                <Smartphone size={14} className="text-[#0369A1] dark:text-[#38BDF8]" aria-hidden="true" />
                 <span>ارسال به نوتیف گوشی</span>
               </button>
             </div>
@@ -520,17 +542,19 @@ export function IOSReminderPopup({
               type="button"
               onClick={() => {
                 playTactileFeedback('soft');
-                setExpanded(false);
-                onOpenDrawer();
+                if (requestClose('explicit_action')) {
+                  onOpenDrawer();
+                }
               }}
-              className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-[10.5px] font-extrabold transition-all text-center"
+              className="w-full min-h-[var(--md-touch-min)] py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 text-xs font-extrabold transition-all text-center"
             >
               مشاهده همه یادآوری‌ها ({items.length.toLocaleString('fa-IR')})
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

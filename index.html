@@ -569,10 +569,11 @@
           navigator.serviceWorker
             .register('./sw.js', { scope: './', updateViaCache: 'none' })
             .then(function (reg) {
-              var lastSwUpdateCheckAt = 0;
+              var lastSwUpdateCheckAt = Date.now();
               var checkSwRegistrationUpdate = function () {
                 var now = Date.now();
                 if (now - lastSwUpdateCheckAt < 15000) return;
+                if (reg.installing || reg.waiting) return;
                 lastSwUpdateCheckAt = now;
                 try {
                   var p = reg.update();
@@ -582,7 +583,6 @@
                 }
               };
 
-              checkSwRegistrationUpdate();
               document.addEventListener('visibilitychange', function () {
                 if (document.visibilityState === 'visible') {
                   checkSwRegistrationUpdate();

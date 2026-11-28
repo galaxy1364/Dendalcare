@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Anchor,
   ArrowUpLeft,
@@ -26,6 +27,7 @@ import { QBankTile } from '@/components/ui/QBankTile';
 import { MascotTooth } from '@/components/ui/MascotTooth';
 import { PlatformHapticAdapter } from '@/platform/haptics';
 import { useFocusTrap } from '@/platform/focusEngine';
+import { useOverlayLayer } from '@/platform/overlayStack';
 import { useNavigation } from '@/navigation/NavigationStack';
 import { canAccessRoute } from '@/services/permissions/accessControl';
 import type { AppRouteId } from '@/lib/navigationStack';
@@ -87,21 +89,28 @@ export function QBankFoldersOverlay() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useFocusTrap(dialogRef, qbankMenuOpen, {
-    onEscape: closeQBankMenu,
+  const { layerId, zIndex, requestClose, handleBackdropClick } = useOverlayLayer({
+    open: qbankMenuOpen,
+    kind: 'command_palette',
+    onClose: closeQBankMenu,
+    closeOnEscape: true,
+    closeOnBackdrop: true,
+    closeOnSystemBack: true,
+    lockBodyScroll: true,
+    blockEdgeBack: true,
+    containerRef: dialogRef,
     initialFocusRef: qbankFocusSearch ? searchInputRef : undefined,
   });
 
-  useEffect(() => {
-    if (qbankMenuOpen && qbankFocusSearch) {
-      requestAnimationFrame(() => searchInputRef.current?.focus());
-    }
-  }, [qbankMenuOpen, qbankFocusSearch]);
+  useFocusTrap(dialogRef, qbankMenuOpen, {
+    initialFocusRef: qbankFocusSearch ? searchInputRef : undefined,
+    layerId,
+  });
 
   const handleSelect = (id: AppRouteId, deepLink?: Omit<DeepLinkPayload, 'section'>) => {
     PlatformHapticAdapter.selection();
+    requestClose('navigation');
     navigate(id, deepLink);
-    closeQBankMenu();
     setSearchQuery('');
   };
 
@@ -331,7 +340,7 @@ export function QBankFoldersOverlay() {
     return results;
   }, [normalizedQuery, currentUser.role, checks, installments, appointments, labOrders, implants, reminders, patientNameMap]);
 
-  if (!qbankMenuOpen) return null;
+  if (!qbankMenuOpen || typeof document === 'undefined') return null;
 
   const handleMenuBack = () => {
     PlatformHapticAdapter.lightImpact();
@@ -339,23 +348,25 @@ export function QBankFoldersOverlay() {
       setSearchQuery('');
       return;
     }
-    closeQBankMenu();
+    requestClose('close_button');
     if (canGoBack) goBack();
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
-      onClick={closeQBankMenu}
+      className="fixed inset-0 flex items-end md:items-center justify-center"
+      style={{ zIndex }}
+      onClick={() => handleBackdropClick()}
       data-testid="qbank_all_folders_menu"
+      data-overlay-layer-id={layerId}
     >
-      <div className="absolute inset-0 bg-[#142E43]/55 animate-fade-in" />
+      <div className="absolute inset-0 bg-[var(--md-backdrop)] animate-fade-in" />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="مرکز جستجو و فرمان کلینیک مینادنتال"
-        className="relative w-full max-w-xl md:max-w-3xl h-[92vh] md:h-auto md:max-h-[88vh] flex flex-col bg-[#F4F7F9] dark:bg-[#0A141E] rounded-t-[28px] md:rounded-[28px] border border-[#D8E2EA] dark:border-[#25394D] shadow-2xl sheet-enter overflow-hidden"
+        className="relative w-full max-w-xl md:max-w-3xl h-[92dvh] md:h-auto md:max-h-[88dvh] flex flex-col bg-[var(--md-bg)] rounded-t-[28px] md:rounded-[28px] border border-[var(--md-border)] shadow-2xl sheet-enter overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         dir="rtl"
       >
@@ -366,7 +377,7 @@ export function QBankFoldersOverlay() {
               <h3 className="text-sm font-bold text-[#14283B] dark:text-[#F1F5F9]">
                 مرکز فرمان و خدمات مینادنتال
               </h3>
-              <p className="text-[11px] font-medium text-[#526779] dark:text-[#9FB1C1]">
+              <p className="text-xs font-medium text-[#526779] dark:text-[#9FB1C1]">
                 جستجوی سراسری، فرمان‌های سریع و همه بخش‌ها (Ctrl+K)
               </p>
             </div>
@@ -377,9 +388,9 @@ export function QBankFoldersOverlay() {
               type="button"
               onClick={() => handleSelect('services')}
               data-testid="qbank_open_services_screen_btn"
-              className="min-h-[40px] px-3 py-1.5 rounded-full bg-[#E2F5F3] dark:bg-[#162738] border border-[#B8E5E1] dark:border-[#25394D] text-[#087C76] dark:text-[#2DD4BF] text-[11px] font-bold flex items-center gap-1"
+              className="min-h-[48px] px-3 py-1.5 rounded-full bg-[#E2F5F3] dark:bg-[#162738] border border-[#B8E5E1] dark:border-[#25394D] text-[#065A56] dark:text-[#2DD4BF] text-xs font-bold flex items-center gap-1"
             >
-              <LayoutGrid size={14} />
+              <LayoutGrid size={15} aria-hidden="true" />
               <span>صفحه خدمات</span>
             </button>
             {canAccessRoute(currentUser.role, 'settings') && (
@@ -387,21 +398,21 @@ export function QBankFoldersOverlay() {
                 type="button"
                 onClick={() => handleSelect('settings')}
                 aria-label="تنظیمات کلینیک"
-                className="w-10 h-10 rounded-full bg-[#EEF3F7] dark:bg-[#162738] border border-[#D8E2EA] dark:border-[#25394D] flex items-center justify-center text-[#14283B] dark:text-[#F1F5F9]"
+                className="min-w-[48px] min-h-[48px] w-12 h-12 rounded-full bg-[#EEF3F7] dark:bg-[#162738] border border-[#D8E2EA] dark:border-[#25394D] flex items-center justify-center text-[#14283B] dark:text-[#F1F5F9]"
               >
-                <Settings size={17} />
+                <Settings size={18} />
               </button>
             )}
             <button
               type="button"
               onClick={() => {
                 PlatformHapticAdapter.lightImpact();
-                closeQBankMenu();
+                requestClose('close_button');
               }}
-              aria-label="بستن"
-              className="w-10 h-10 rounded-full bg-[#EEF3F7] dark:bg-[#162738] border border-[#D8E2EA] dark:border-[#25394D] flex items-center justify-center text-[#14283B] dark:text-[#F1F5F9]"
+              aria-label="بستن مرکز جستجو"
+              className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-full bg-[#EEF3F7] dark:bg-[#162738] border border-[#D8E2EA] dark:border-[#25394D] flex items-center justify-center text-[#14283B] dark:text-[#F1F5F9]"
             >
-              <X size={17} />
+              <X size={18} />
             </button>
           </div>
         </div>
@@ -419,7 +430,7 @@ export function QBankFoldersOverlay() {
                     key={pt.id}
                     type="button"
                     onClick={() => handleSelect('patients', { query: fullName || pt.phone || '', recordId: pt.id })}
-                    className="w-full min-h-[44px] flex items-center justify-between px-2.5 py-2 rounded-[12px] bg-[#F2FBF7] dark:bg-[#162738] border border-[#B7E4CE] dark:border-[#25394D] text-right"
+                    className="w-full min-h-[var(--md-touch-min)] flex items-center justify-between px-2.5 py-2 rounded-[12px] bg-[#F2FBF7] dark:bg-[#162738] border border-[#B7E4CE] dark:border-[#25394D] text-right"
                   >
                     <span className="text-xs font-bold text-[#14283B] dark:text-[#F1F5F9]">{fullName}</span>
                     <span className="text-[11px] font-mono font-bold text-[#176B52] dark:text-[#34D399] flex items-center gap-1" dir="ltr">
@@ -643,11 +654,12 @@ export function QBankFoldersOverlay() {
             <ChevronRight size={20} strokeWidth={2.5} />
           </button>
 
-          <div className="flex-1 flex items-center gap-2 rounded-full bg-[#F4F7F9] dark:bg-[#162738] border border-[#D8E2EA] dark:border-[#25394D] focus-within:border-[#087C76] px-3.5 py-2.5 transition-colors">
-            <Search size={16} className="text-[#526779] shrink-0" />
+          <div className="flex-1 flex items-center gap-2 rounded-full bg-[#F4F7F9] dark:bg-[#162738] border border-[#D8E2EA] dark:border-[#25394D] focus-within:border-[#087C76] dark:focus-within:border-[#2DD4BF] px-3.5 py-1.5 min-h-[48px] transition-colors">
+            <Search size={16} className="text-[#526779] dark:text-[#9FB1C1] shrink-0" aria-hidden="true" />
             <input
               ref={searchInputRef}
-              type="text"
+              type="search"
+              aria-label="جستجو در پوشه‌ها، خدمات، بیماران و سوابق"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -669,21 +681,24 @@ export function QBankFoldersOverlay() {
               }}
               data-testid="qbank_global_search_input"
               placeholder="جستجو در پوشه‌ها، خدمات، بیماران، چک..."
-              className="w-full bg-transparent text-xs font-bold text-[#14283B] dark:text-[#F1F5F9] placeholder:text-[#526779] focus:outline-none"
+              className="w-full bg-transparent text-xs font-bold text-[#14283B] dark:text-[#F1F5F9] placeholder:text-[#526779] dark:placeholder:text-[#9FB1C1]"
             />
             {searchQuery && (
               <button
                 type="button"
                 aria-label="پاک کردن جستجو"
                 onClick={() => setSearchQuery('')}
-                className="w-6 h-6 rounded-full bg-[#D8E2EA] text-[#14283B] flex items-center justify-center shrink-0"
+                className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 -ml-2 rounded-full flex items-center justify-center shrink-0 text-[#14283B] dark:text-[#F1F5F9]"
               >
-                <X size={13} />
+                <span className="w-6 h-6 rounded-full bg-[#D8E2EA] dark:bg-[#25394D] flex items-center justify-center">
+                  <X size={13} aria-hidden="true" />
+                </span>
               </button>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

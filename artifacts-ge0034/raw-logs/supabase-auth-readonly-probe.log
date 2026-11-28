@@ -1,0 +1,33 @@
+=== GE-0034 LIVE SUPABASE AUTH READ-ONLY PROBE ===
+Timestamp UTC: 2026-11-28T14:08:22Z
+Target URL: https://npzcweiphmyhtzxxnlov.supabase.co
+Key class: public publishable key (read from src/lib/supabaseCore.ts, value redacted)
+Write operations performed: ZERO (strictly read-only GET probes)
+
+--- [1] GET /auth/v1/health ---
+{"version":"v2.199.0","name":"GoTrue","description":"GoTrue is a user registration and authentication API"}
+HTTP_STATUS=200
+
+--- [2] GET /auth/v1/settings ---
+{"external":{"anonymous_users":false,"apple":false,"azure":false,"bitbucket":false,"discord":false,"facebook":false,"snapchat":false,"figma":false,"fly":false,"github":false,"gitlab":false,"google":false,"keycloak":false,"kakao":false,"linkedin":false,"linkedin_oidc":false,"notion":false,"spotify":false,"slack":false,"slack_oidc":false,"workos":false,"twitch":false,"twitter":false,"email":true,"phone":false,"zoom":false},"disable_signup":false,"mailer_autoconfirm":false,"phone_autoconfirm":false,"sms_provider":"twilio","saml_enabled":false,"saml_private_key_next_configured":true,"passkeys_enabled":false}
+HTTP_STATUS=200
+
+--- [3] GET /auth/v1/.well-known/jwks.json ---
+{"keys":[{"alg":"ES256","crv":"P-256","ext":true,"key_ops":["verify"],"kid":"2e89eda8-f0ac-4559-8c40-aedb3d9ba076","kty":"EC","use":"sig","x":"CEelliTLEUEW35incfrT8F8MiAwG7GoXQSm66FHnFsI","y":"sqvjJE4rV4Mnjw4F_UwErICx-z1lFdvYvopxGI2a27E"}]}
+HTTP_STATUS=200
+
+--- [4] GET /rest/v1/patients?select=id&limit=1 (unauthenticated/publishable-key fail-closed RLS check) ---
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT SELECT ON public.patients TO anon;","message":"permission denied for table patients"}
+HTTP_STATUS=401
+
+--- [5] GET /auth/v1/user (forged/invalid ES256-shaped JWT fail-closed rejection) ---
+{"code":403,"error_code":"bad_jwt","msg":"invalid JWT: unable to parse or verify signature, token is malformed: could not base64 decode signature: illegal base64 data at input byte 16"}
+HTTP_STATUS=403
+
+--- [6] ISOLATED ENVIRONMENT CHECK (Docker / Supabase CLI / GoTrue binary / Isolated Auth Project) ---
+docker: NOT_INSTALLED
+supabase: NOT_INSTALLED
+gotrue: NOT_INSTALLED
+ISOLATED_SUPABASE_URL env set: NO
+VERDICT_READONLY_LIVE_GOTRUE_PROBE: PASS
+VERDICT_AUTHENTICATED_ISOLATED_SUPABASE_AUTH_E2E: NOT RUN (no isolated Supabase Auth instance / Docker / GoTrue binary in container; zero writes enforced on shared dev project npzcweiphmyhtzxxnlov)

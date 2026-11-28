@@ -30,36 +30,71 @@ import {
 } from '@/navigation/urlRouter';
 import { canAccessRoute, type EffectiveClinicRole } from '@/services/permissions/accessControl';
 import type { ClinicUserRole } from '@/lib/cloudSyncEngine';
+import {
+  dismissTopOverlayOnSystemBack,
+  requestOverlayDismissForNavigation,
+} from '@/platform/overlayStack';
+import { getActiveClinicalDraftSessionScope } from '@/design-system/primitives/FormEngine';
 
-const routeFilterCache = new Map<AppRouteId, Record<string, string>>();
-const routeDraftCache = new Map<AppRouteId, Record<string, unknown>>();
+const routeFilterCache = new Map<string, Record<string, string>>();
+const routeDraftCache = new Map<string, Record<string, unknown>>();
+let routeCacheCleanupBound = false;
+
+function buildScopedRouteCacheKey(route: AppRouteId): string {
+  const scope = getActiveClinicalDraftSessionScope();
+  return `t:${scope.tenantId}|b:${scope.branchId}|u:${scope.userId}|r:${route}`;
+}
+
+function bindRouteCacheLifecycleCleanup(): void {
+  if (routeCacheCleanupBound || typeof window === 'undefined') return;
+  routeCacheCleanupBound = true;
+  const purge = () => clearAllRouteDrafts();
+  window.addEventListener('minadental-user-changed', purge);
+  window.addEventListener('minadental-branch-changed', purge);
+  window.addEventListener('minadental-auth-changed', (ev: Event) => {
+    const detail = (ev as CustomEvent<{ status?: string }>).detail;
+    if (detail?.status && detail.status !== 'authenticated') {
+      purge();
+    }
+  });
+  window.addEventListener('pagehide', purge);
+}
+
+bindRouteCacheLifecycleCleanup();
 
 export function saveRouteFilters(route: AppRouteId, filters: Record<string, string>): void {
-  routeFilterCache.set(route, { ...filters });
+  routeFilterCache.set(buildScopedRouteCacheKey(route), { ...filters });
 }
 
 export function getRouteFilters(route: AppRouteId): Record<string, string> | null {
-  return routeFilterCache.get(route) ?? null;
+  const entry = routeFilterCache.get(buildScopedRouteCacheKey(route));
+  return entry ? { ...entry } : null;
 }
 
 /**
- * FIX 08: Preserve in-progress form draft state across Back/Forward & route transitions.
+ * FIX 08 / GE-0028: Preserve in-progress form draft state across Back/Forward & route transitions
+ * strictly isolated per active tenant + branch + user session in volatile RAM (auto-purged on logout/switch).
  */
 export function saveRouteDraft<T extends Record<string, unknown>>(route: AppRouteId, draft: T): void {
-  routeDraftCache.set(route, { ...draft });
+  routeDraftCache.set(buildScopedRouteCacheKey(route), { ...draft });
 }
 
 export function getRouteDraft<T extends Record<string, unknown>>(route: AppRouteId): T | null {
-  return (routeDraftCache.get(route) as T | undefined) ?? null;
+  const entry = routeDraftCache.get(buildScopedRouteCacheKey(route)) as T | undefined;
+  return entry ? { ...entry } : null;
 }
 
 export function clearRouteDraft(route: AppRouteId): void {
-  routeDraftCache.delete(route);
+  routeDraftCache.delete(buildScopedRouteCacheKey(route));
 }
 
 export function clearAllRouteDrafts(): void {
   routeDraftCache.clear();
   routeFilterCache.clear();
+}
+
+export function getRouteDraftCount(): number {
+  return routeDraftCache.size;
 }
 
 export const SUB_FLOW_ROUTES: ReadonlySet<AppRouteId> = new Set<AppRouteId>([
@@ -198,6 +233,12 @@ export function NavigationProvider({
         return false;
       }
 
+      // GE-0027 Central Overlay Engine Navigation Gate: blocks route loss on unsaved drafts / clinical-critical dialogs
+      if (!requestOverlayDismissForNavigation()) {
+        HapticEngine.warning();
+        return false;
+      }
+
       HapticEngine.selection();
       setDeniedRouteNotice(null);
 
@@ -260,6 +301,12 @@ export function NavigationProvider({
   );
 
   const goBack = useCallback(() => {
+    // GE-0027 Central Overlay Engine Back Gate: topmost overlay intercepts back before route changes
+    if (dismissTopOverlayOnSystemBack()) {
+      HapticEngine.selection();
+      return;
+    }
+
     HapticEngine.selection();
     setDeniedRouteNotice(null);
 
@@ -291,6 +338,10 @@ export function NavigationProvider({
   }, [userRole]);
 
   const resetToHome = useCallback(() => {
+    if (!requestOverlayDismissForNavigation()) {
+      HapticEngine.warning();
+      return;
+    }
     HapticEngine.selection();
     setDeniedRouteNotice(null);
     setHistory([]);

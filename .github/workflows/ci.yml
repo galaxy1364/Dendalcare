@@ -39,6 +39,12 @@ jobs:
             exit 1
           fi
 
+      - name: Verify Web <-> Android version parity
+        run: npm run sync:version:check
+
+      - name: Production Dependency Security Audit (Fail-Closed)
+        run: npm audit --omit=dev --audit-level=high
+
       - name: TypeScript typecheck
         run: npm run typecheck
 

@@ -97,7 +97,7 @@ export function QuickActionsRow({ userRole, onNavigate }: QuickActionsRowProps) 
       className="rounded-[20px] px-2 py-2 bg-white/92 dark:bg-[#11202E]/95 border border-[#D8E2EA] dark:border-[#25394D] shadow-sm"
     >
       <div
-        className="grid gap-1"
+        className="quick-actions-grid grid gap-1"
         style={{ gridTemplateColumns: `repeat(${Math.max(1, visibleActions.length)}, minmax(0, 1fr))` }}
       >
         {visibleActions.map((item) => (
@@ -109,10 +109,11 @@ export function QuickActionsRow({ userRole, onNavigate }: QuickActionsRowProps) 
               PlatformHapticAdapter.selection();
               onNavigate(item.route, item.subTab ? { subTab: item.subTab } : undefined);
             }}
-            className="min-h-[58px] rounded-[14px] flex flex-col items-center justify-center gap-1 px-0.5 py-1 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
+            className="min-h-[58px] min-w-[var(--md-touch-min)] rounded-[14px] flex flex-col items-center justify-center gap-1 px-0.5 py-1 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
           >
             <span
-              className="w-10 h-10 rounded-[14px] border flex items-center justify-center shadow-[0_2px_6px_rgba(20,46,67,0.06)] dark:bg-[#162738] dark:border-[#2B4258]"
+              aria-hidden="true"
+              className="w-[40px] h-[40px] rounded-[14px] border flex items-center justify-center shrink-0 shadow-[0_2px_6px_rgba(20,46,67,0.06)] dark:bg-[#162738] dark:border-[#2B4258]"
               style={{
                 backgroundColor: item.surfaceBg,
                 borderColor: item.borderColor,
@@ -120,7 +121,7 @@ export function QuickActionsRow({ userRole, onNavigate }: QuickActionsRowProps) 
             >
               {renderQuickActionIcon(item.id, item.accent)}
             </span>
-            <span className="text-[12px] font-bold text-[#14283B] dark:text-[#F1F5F9] leading-tight truncate max-w-full">
+            <span className="text-[12px] font-bold text-[#14283B] dark:text-[#F1F5F9] leading-tight text-center max-w-full">
               {item.label}
             </span>
           </button>

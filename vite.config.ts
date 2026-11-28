@@ -319,6 +319,10 @@ function syncDeterministicReleasePlugin(): Plugin {
         distHtml.matchAll(/<script[^>]+src="(\.\/assets\/[^"]+\.js)"/g),
         (m) => m[1]
       );
+      const modulePreloadScripts = Array.from(
+        distHtml.matchAll(/<link[^>]+rel=["']modulepreload["'][^>]+href=["'](\.\/assets\/[^"']+\.js)["']/g),
+        (m) => m[1]
+      );
       const entryStyles = Array.from(
         distHtml.matchAll(/<link[^>]+href="(\.\/assets\/[^"]+\.css)"/g),
         (m) => m[1]
@@ -326,7 +330,7 @@ function syncDeterministicReleasePlugin(): Plugin {
 
       // 2. Generate unified dist/sw.js from public/sw.js template with exact BUILD_ID & entry assets
       const criticalPrecacheAssets = Array.from(
-        new Set(['./', './index.html', ...entryScripts, ...entryStyles])
+        new Set(['./', './index.html', ...entryScripts, ...modulePreloadScripts, ...entryStyles])
       );
       const precacheAssets = Array.from(
         new Set([
@@ -379,6 +383,7 @@ function syncDeterministicReleasePlugin(): Plugin {
       const criticalAssetSet = new Set([
         './index.html',
         ...entryScripts,
+        ...modulePreloadScripts,
         ...entryStyles,
       ]);
       const assetInventoryPaths = Array.from(
@@ -593,27 +598,49 @@ function syncDeterministicReleasePlugin(): Plugin {
 
 const embeddedIdentity = resolveBuildIdentityInputs();
 
-export default defineConfig({
-  base: './',
-  define: {
-    __MINA_EMBEDDED_SEMVER__: JSON.stringify(embeddedIdentity.semver),
-    __MINA_EMBEDDED_SEQUENCE__: JSON.stringify(embeddedIdentity.releaseSequence),
-    __MINA_EMBEDDED_CHANNEL__: JSON.stringify(embeddedIdentity.releaseChannel),
-    __MINA_EMBEDDED_SCHEMA_VERSION__: JSON.stringify(MIN_SCHEMA_VERSION),
-  },
-  plugins: [react(), syncDeterministicReleasePlugin()],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
+export default defineConfig(({ command }) => {
+  if (command === 'build') {
+    process.env.NODE_ENV = 'production';
+  }
+  return {
+    base: './',
+    define: {
+      __MINA_EMBEDDED_SEMVER__: JSON.stringify(embeddedIdentity.semver),
+      __MINA_EMBEDDED_SEQUENCE__: JSON.stringify(embeddedIdentity.releaseSequence),
+      __MINA_EMBEDDED_CHANNEL__: JSON.stringify(embeddedIdentity.releaseChannel),
+      __MINA_EMBEDDED_SCHEMA_VERSION__: JSON.stringify(MIN_SCHEMA_VERSION),
     },
-  },
-  server: {
-    port: 3000,
-    host: '0.0.0.0',
-  },
-  build: {
-    outDir: 'dist',
-    assetsDir: 'assets',
-    sourcemap: false,
-  },
+    plugins: [react(), syncDeterministicReleasePlugin()],
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, './src'),
+      },
+    },
+    server: {
+      port: 3000,
+      host: '0.0.0.0',
+    },
+    build: {
+      outDir: 'dist',
+      assetsDir: 'assets',
+      sourcemap: false,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) {
+              return 'vendor-react';
+            }
+            if (id.includes('/@supabase/') || id.includes('/websocket/')) {
+              return 'vendor-supabase';
+            }
+            if (id.includes('/lucide-react/')) {
+              return 'vendor-icons';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
+  };
 });

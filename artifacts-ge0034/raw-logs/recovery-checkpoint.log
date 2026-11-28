@@ -1,0 +1,10 @@
+=== GE-0034 RECOVERY CHECKPOINT LOG ===
+Timestamp UTC: 2026-11-28T18:22:20Z
+[CP1] Root cause of prior interruption: container reset mid-turn; npm ci + playwright install finished cleanly before interruption.
+[CP2-3] node_modules=YES, vite=YES, playwright=YES, browsers=chromium-1169+webkit-2158 (zero reinstall required).
+[CP4] sync:version:check + npm audit + typecheck + vite build + verify:assets = PASS (18:22:51Z)
+[CP5] npm test (58 standalone + 173 production-import = 231/231) = PASS (18:23:14Z)
+[CP6A-CHROMIUM] 40/40 Chromium tests PASS (1..38 in playwright-chromium-full.log + 39..40 in playwright-chromium-tail-39-40.log; 40 valid traces) (18:33:10Z)
+[CP6B-1-WEBKIT] WebKit Part 1 (ge0029-stabilization [8] + p0-enterprise-foundation [7] = 15/15, --workers=1) = PASS (18:35:16Z)
+[CP6B-2-WEBKIT] WebKit Part 2 (release-gate [25/25], --workers=1) = PASS | TOTAL WEBKIT 40/40 PASS (18:38:12Z)
+[CP8-PACKAGE] minadental-ge0034-final-release-hardening.zip size=148764957 sha256=1d99268ec82dc7533763609dbcce90191d695366d6ee8d99d488bb5e017c0032 manifest=501/501 traces=80/80 (18:40:42Z)

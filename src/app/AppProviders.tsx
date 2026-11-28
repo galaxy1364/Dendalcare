@@ -22,6 +22,13 @@ import type {
   Treatment,
 } from '@/lib/supabase';
 import { rawSupabase } from '@/lib/supabaseCore';
+import { dismissTopOverlayOnSystemBack, overlayStack } from '@/platform/overlayStack';
+import {
+  clearAllVolatileClinicalDrafts,
+  configureClinicalDraftSessionScopeResolver,
+} from '@/design-system/primitives/FormEngine';
+import { clearAllRouteDrafts } from '@/navigation/NavigationStack';
+import { clearAllPatientGalleryMemory } from '@/components/ui/PatientGalleryModal';
 import { useRealtimeTable } from '@/lib/useRealtimeTable';
 import { toJalaliStr, todayGregorian } from '@/lib/jalali';
 import { computeLiveSmartAlerts, loadSmartReminderRules, type LiveSmartAlert } from '@/lib/smartReminderEngine';
@@ -96,6 +103,10 @@ import {
 } from '@/lib/dataVault';
 import { purgeClinicalLocalStorageCaches } from '@/services/supabase/scopedCache';
 import { disconnectAllRealtimeChannels } from '@/services/realtime/realtimeHub';
+import {
+  purgeAllProtectedClinicalDrafts,
+  purgeAuthenticatedDraftsIfSessionExpired,
+} from '@/services/security/clinicalDraftVault';
 import { appBootstrap, markShellCommitted, sanitizeLogMessage } from './bootstrapState';
 
 export interface SmartWorkflowPopupState {
@@ -374,14 +385,38 @@ function ClinicShellProviders({
     }
   }, []);
 
+  const wasAuthenticatedRef = useRef(false);
+  const lastSupabaseUserIdRef = useRef<string | null>(null);
+
   const verifyAndApplySession = useCallback(async (explicitBranch?: string) => {
     try {
       const session = await getVerifiedSupabaseSession(explicitBranch);
       setVerifiedSession(session);
       if (session.status === 'authenticated') {
+        if (
+          lastSupabaseUserIdRef.current &&
+          session.supabaseUserId &&
+          lastSupabaseUserIdRef.current !== session.supabaseUserId
+        ) {
+          clearAllVolatileClinicalDrafts();
+          await purgeAllProtectedClinicalDrafts('supabase_user_switched');
+        }
+        lastSupabaseUserIdRef.current = session.supabaseUserId;
+        wasAuthenticatedRef.current = true;
         syncLocalUserToVerifiedSession(session);
         appBootstrap.transition('READY');
       } else {
+        const hadAuth = wasAuthenticatedRef.current;
+        wasAuthenticatedRef.current = false;
+        lastSupabaseUserIdRef.current = null;
+        if (session.status === 'unauthorized' || hadAuth) {
+          clearAllVolatileClinicalDrafts();
+          await purgeAllProtectedClinicalDrafts(
+            session.status === 'unauthorized' ? 'session_unauthorized' : 'session_expired'
+          );
+        } else {
+          await purgeAuthenticatedDraftsIfSessionExpired();
+        }
         appBootstrap.transition('DEGRADED', {
           code: session.status === 'unauthenticated' ? 'UNAUTHENTICATED' : 'AUTH_DEGRADED',
           message: 'نشست سرور تایید نشده است؛ دسترسی بر اساس سیاست امنیتی محدود می‌ماند.',
@@ -416,6 +451,13 @@ function ClinicShellProviders({
 
     void verifyAndApplySession();
 
+    const onPageHideDisconnect = () => {
+      disconnectAllRealtimeChannels();
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', onPageHideDisconnect);
+    }
+
     // GE-0005 P0-1: Subscribe to real Supabase auth lifecycle events (INITIAL_SESSION / SIGNED_IN / TOKEN_REFRESHED / SIGNED_OUT)
     // so mobile PWA token refreshes immediately re-verify membership and recover manager access without manual reload.
     let authSub: { unsubscribe: () => void } | null = null;
@@ -425,6 +467,15 @@ function ClinicShellProviders({
       };
       if (typeof authApi?.onAuthStateChange === 'function') {
         const res = authApi.onAuthStateChange((event: string) => {
+          if (event === 'SIGNED_OUT') {
+            wasAuthenticatedRef.current = false;
+            lastSupabaseUserIdRef.current = null;
+            clearAllVolatileClinicalDrafts();
+            clearAllRouteDrafts();
+            clearAllPatientGalleryMemory();
+            overlayStack.forceDismissAllForSessionReset();
+            void purgeAllProtectedClinicalDrafts('supabase_signed_out');
+          }
           if (
             event === 'INITIAL_SESSION' ||
             event === 'SIGNED_IN' ||
@@ -454,6 +505,9 @@ function ClinicShellProviders({
 
     return () => {
       authSub?.unsubscribe();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pagehide', onPageHideDisconnect);
+      }
     };
   }, [verifyAndApplySession]);
 
@@ -591,12 +645,17 @@ function ClinicShellProviders({
     activateCloudSqlAndGoogleDrive(currentUser.email || 'mehdi.amiri19851364@gmail.com').catch(() => {});
   }, [verifiedSession.status, currentUser.email]);
 
+  const patientsRef = useRef<Patient[]>(patients);
+  patientsRef.current = patients;
+  const syncPulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Cloud SQL & Real-Time Sync Channel (Realtime OTA events are HINT-ONLY — never release authority)
   useEffect(() => {
     const cleanup = initCloudSyncChannel({
       onSyncEvent: (ev) => {
         setSyncPulse(true);
-        setTimeout(() => setSyncPulse(false), 900);
+        if (syncPulseTimerRef.current) clearTimeout(syncPulseTimerRef.current);
+        syncPulseTimerRef.current = setTimeout(() => setSyncPulse(false), 900);
         const name = currentUser.fullName || currentUser.name || 'مدیر کلینیک';
         if (ev.type === 'DATA_MUTATED' && ev.actorName !== name) {
           showSyncToast(
@@ -625,7 +684,13 @@ function ClinicShellProviders({
         setOnlinePeersCount(Math.max(1, onlineUsers.length));
       },
     });
-    return cleanup;
+    return () => {
+      if (syncPulseTimerRef.current) {
+        clearTimeout(syncPulseTimerRef.current);
+        syncPulseTimerRef.current = null;
+      }
+      cleanup();
+    };
   }, [currentUser.fullName, currentUser.name, currentUser.email, showSyncToast, updates.handleRealtimeHint]);
 
   // Guardian Toasts, Offline Queue & Table Workflow Popups
@@ -661,7 +726,7 @@ function ClinicShellProviders({
       const detail = (ev as CustomEvent)?.detail;
       if (!detail?.table || !detail?.operation) return;
       const rawPayload = Array.isArray(detail.payload) ? detail.payload[0] : detail.payload || {};
-      const patientObj = patients.find((p) => p.id === rawPayload?.patient_id);
+      const patientObj = patientsRef.current.find((p) => p.id === rawPayload?.patient_id);
       const resolvedPatientName =
         rawPayload?.patient_name ||
         (patientObj ? `${patientObj.first_name || ''} ${patientObj.last_name || ''}`.trim() : '') ||
@@ -732,7 +797,7 @@ function ClinicShellProviders({
       window.removeEventListener('minadental-table-mutated', onTableMutated);
       window.removeEventListener('online', onBackOnline);
     };
-  }, [patients, showSyncToast]);
+  }, [showSyncToast]);
 
   // Network & PWA Install Listeners
   useEffect(() => {
@@ -835,14 +900,40 @@ function ClinicShellProviders({
     [showSyncToast, syncLocalUserToVerifiedSession, verifiedSession]
   );
 
+  const draftScopeRef = useRef({
+    tenantId: verifiedSession.tenantId || ACTIVE_TENANT_ID,
+    branchId,
+    userId: currentUser.id || 'anonymous',
+  });
+  draftScopeRef.current = {
+    tenantId: verifiedSession.tenantId || ACTIVE_TENANT_ID,
+    branchId,
+    userId: currentUser.id || 'anonymous',
+  };
+  useMemo(() => {
+    configureClinicalDraftSessionScopeResolver(() => draftScopeRef.current);
+  }, []);
+
   const switchUser = useCallback(
     (u: ClinicUserAccount) => {
       const prevUserId = currentUser.id;
       if (prevUserId && prevUserId !== u.id) {
         disconnectAllRealtimeChannels();
         clearAllSessionVaultKeys();
+        clearAllVolatileClinicalDrafts();
+        clearAllRouteDrafts();
+        clearAllPatientGalleryMemory();
+        overlayStack.forceDismissAllForSessionReset();
         purgeClinicalLocalStorageCaches({ userId: prevUserId });
         void clearVaultMirrorsForScope({ userId: prevUserId });
+        void purgeAllProtectedClinicalDrafts('user_switched');
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('minadental-user-changed', {
+              detail: { previousUserId: prevUserId, nextUserId: u.id },
+            })
+          );
+        }
       }
       setCurrentUser(u);
       saveActiveUser(u);
@@ -922,6 +1013,8 @@ function ClinicShellProviders({
 
   const signOutSupabase = useCallback(async () => {
     setAuthBusy(true);
+    wasAuthenticatedRef.current = false;
+    lastSupabaseUserIdRef.current = null;
     await signOutSupabaseSession();
     const session = await getVerifiedSupabaseSession();
     setVerifiedSession(session);
@@ -963,6 +1056,10 @@ function ClinicShellProviders({
   );
 
   const onBeforeOverlayBack = useCallback(() => {
+    // Primary authority: Single Overlay Controller handles LIFO System Back & clinical-critical locks
+    if (dismissTopOverlayOnSystemBack()) {
+      return true;
+    }
     if (qbankMenuOpen) {
       setQbankMenuOpen(false);
       return true;

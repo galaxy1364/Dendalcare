@@ -103,7 +103,7 @@ export function FloatingDock({
         {/* Main 4-Destination Role-Aware QBank Pill Bar */}
         {visibleDockIds.length > 0 && (
           <div
-            className="bottom-dock flex-1 min-w-0 min-h-[58px] max-[349px]:min-h-[52px] rounded-full flex items-center justify-between px-1 sm:px-1.5 py-1 gap-0.5 sm:gap-1 overflow-hidden"
+            className="bottom-dock flex-1 min-w-0 min-h-[58px] max-[349px]:min-h-[54px] rounded-full flex items-center justify-between px-1 sm:px-1.5 py-1 gap-0.5 sm:gap-1 overflow-hidden"
             data-testid="qbank_primary_pill_bar"
           >
             {visibleDockIds.map((id) => {
@@ -123,10 +123,10 @@ export function FloatingDock({
                   }}
                   aria-label={shortLabel}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`min-h-[44px] sm:min-h-[48px] min-w-0 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76] overflow-hidden ${
+                  className={`dock-tab-btn min-h-[48px] min-w-[48px] rounded-full flex max-[429px]:flex-col sm:flex-row items-center justify-center transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color,#065A56)] overflow-hidden ${
                     isActive
-                      ? 'flex-[1.35] sm:flex-[1.55] px-1.5 sm:px-3 gap-1 sm:gap-1.5 shadow-sm'
-                      : 'flex-1 px-1 sm:px-1.5 gap-0.5 sm:gap-1'
+                      ? 'flex-[1.15] sm:flex-[1.5] px-1 sm:px-3 py-0.5 gap-0.5 sm:gap-1.5 shadow-sm'
+                      : 'flex-1 px-0.5 sm:px-1.5 py-0.5 gap-0.5 sm:gap-1'
                   }`}
                   style={
                     isActive
@@ -142,19 +142,19 @@ export function FloatingDock({
                         }
                   }
                 >
-                  <span className="shrink-0 flex items-center justify-center">
+                  <span className="shrink-0 flex items-center justify-center" aria-hidden="true">
                     <ModuleDuotoneIcon
                       id={id}
-                      size={isActive ? 20 : 19}
+                      size={isActive ? 19 : 18}
                       primaryColor={isActive ? tok.primaryDark : '#526779'}
                       secondaryColor={isActive ? tok.primary : '#94A3B8'}
                     />
                   </span>
                   <span
-                    className={`leading-none truncate transition-all ${
+                    className={`leading-tight whitespace-nowrap truncate transition-all ${
                       isActive
-                        ? 'text-[clamp(10px,2.9vw,12.5px)] font-black'
-                        : 'text-[clamp(9.5px,2.6vw,11.5px)] font-bold opacity-90 dark:text-[#9FB1C1] max-[349px]:hidden'
+                        ? 'dock-tab-label-active text-[11px] sm:text-[clamp(0.6875rem,2.9vw,0.8125rem)] font-black'
+                        : 'dock-tab-label-inactive text-[10.5px] sm:text-[clamp(0.625rem,2.6vw,0.75rem)] font-bold opacity-95 dark:text-[#9FB1C1]'
                     }`}
                     style={isActive ? { color: tok.primaryDark } : undefined}
                   >
@@ -179,8 +179,9 @@ export function FloatingDock({
               }
             }}
             aria-label="همه خدمات کلینیک"
+            aria-current={isServicesActive ? 'page' : undefined}
             data-testid="dock_more_button"
-            className="w-[58px] h-[58px] max-[349px]:w-[52px] max-[349px]:h-[52px] rounded-full shrink-0 flex flex-col items-center justify-center transition-transform active:scale-92 bg-white dark:bg-[#11202E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
+            className="w-[58px] h-[58px] max-[349px]:w-[54px] max-[349px]:h-[54px] rounded-full shrink-0 flex flex-col items-center justify-center transition-transform active:scale-92 bg-white dark:bg-[#11202E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color,#065A56)]"
             style={{
               background: !isPrimaryActive
                 ? `linear-gradient(155deg, ${activeToken.surfaceTintStart}, ${activeToken.surfaceTintEnd})`
@@ -194,12 +195,12 @@ export function FloatingDock({
           >
             <ModuleDuotoneIcon
               id={!isPrimaryActive ? active : 'services'}
-              size={20}
+              size={19}
               primaryColor={!isPrimaryActive ? activeToken.primaryDark : '#142E43'}
               secondaryColor={!isPrimaryActive ? activeToken.primary : '#087C76'}
             />
             <span
-              className={`text-[10px] font-extrabold mt-0.5 leading-none truncate max-w-[44px] ${
+              className={`dock-more-label text-[10.5px] font-extrabold mt-0.5 leading-tight whitespace-nowrap truncate max-w-[50px] ${
                 isPrimaryActive ? 'dark:text-[#E2E8F0]' : ''
               }`}
               style={!isPrimaryActive ? { color: activeToken.primaryDark } : undefined}

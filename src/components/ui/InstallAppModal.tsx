@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Smartphone, Apple, Download, RefreshCw, CheckCircle2, Tablet,
   Share2, PlusSquare, Sparkles, X, ShieldCheck, Zap, Laptop, AlertCircle,
@@ -16,6 +17,8 @@ import {
   downloadWindowsDesktopLauncher,
   getCurrentPlatformInfo,
 } from '../../lib/platformEngine';
+import { useOverlayLayer } from '@/platform/overlayStack';
+import { useFocusTrap } from '@/platform/focusEngine';
 
 interface InstallAppModalProps {
   open: boolean;
@@ -243,7 +246,24 @@ export function InstallAppModal({
     }
   }, [open, checkEligibility]);
 
-  if (!open) return null;
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const { layerId, zIndex, requestClose, handleBackdropClick } = useOverlayLayer({
+    open,
+    kind: 'modal',
+    onClose,
+    closeOnEscape: true,
+    closeOnBackdrop: true,
+    closeOnSystemBack: true,
+    lockBodyScroll: true,
+    blockEdgeBack: true,
+    containerRef: dialogRef,
+  });
+
+  useFocusTrap(dialogRef, open, { layerId });
+
+  if (!open || typeof document === 'undefined') return null;
 
   const handlePromptInstall = async () => {
     if (activePrompt) {
@@ -252,7 +272,7 @@ export function InstallAppModal({
       if (choice.outcome === 'accepted') {
         (window as any).__deferredInstallPrompt = null;
         onInstallSuccess?.();
-        onClose();
+        requestClose('explicit_action');
       }
     }
   };
@@ -297,21 +317,31 @@ export function InstallAppModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 flex items-center justify-center p-3 bg-[var(--md-backdrop)] backdrop-blur-md animate-fade-in"
+      style={{ zIndex }}
       dir="rtl"
       data-testid="install_app_modal"
+      data-overlay-layer-id={layerId}
+      onClick={() => handleBackdropClick()}
     >
-      <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto glass-dark rounded-[28px] border border-white/15 p-5 text-white shadow-2xl space-y-4 desktop-scroll">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto glass-dark rounded-[28px] border border-white/15 p-5 text-white shadow-2xl space-y-4 desktop-scroll"
+      >
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/30">
-              <Download size={20} />
+              <Download size={20} aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <h2 id={titleId} className="text-base font-bold text-white flex items-center gap-2">
                 مرکز نصب چندپلتفرمی مینادنتال
                 <span className="px-2 py-0.5 rounded-full text-[10px] bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-400/30">
                   v{CURRENT_APP_VERSION}
@@ -323,12 +353,13 @@ export function InstallAppModal({
             </div>
           </div>
           <button
-            onClick={onClose}
+            type="button"
+            onClick={() => requestClose('close_button')}
             data-testid="close_install_modal_button"
             aria-label="بستن پنجره نصب"
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition-all"
+            className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/85 hover:text-white transition-all shrink-0"
           >
-            <X size={16} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -845,6 +876,7 @@ export function InstallAppModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

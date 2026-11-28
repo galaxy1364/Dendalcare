@@ -63,7 +63,7 @@ jobs:
       - name: Compute strict monotonic release sequence against deployed pointer (fail-closed)
         id: seq
         env:
-          MINA_BASE_SEQUENCE: '230'
+          MINA_BASE_SEQUENCE: '309'
           MINA_RELEASE_SEQUENCE_INPUT: ${{ inputs.release_sequence }}
           MINA_BOOTSTRAP_FIRST_RELEASE: ${{ inputs.bootstrap_first_release }}
         run: |
@@ -187,11 +187,18 @@ jobs:
     needs:
       - build-verify-and-package
       - staging-promotion-and-health-gate
-    if: ${{ inputs.channel == 'stable' }}
+    if: ${{ inputs.channel == 'stable' && github.ref == 'refs/heads/main' }}
     environment:
       name: production
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Enforce protected main branch for production promotion
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: Production promotion is strictly restricted to protected branch refs/heads/main (got ${GITHUB_REF})."
+            exit 1
+          fi
+
       - name: Checkout gate script
         uses: actions/checkout@v4
 

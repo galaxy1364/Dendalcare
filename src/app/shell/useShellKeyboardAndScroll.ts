@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from 'react';
 import type { AppRouteId } from '@/lib/navigationStack';
+import { hasActiveModalOverlay } from '@/platform/overlayStack';
 
 interface UseShellKeyboardAndScrollParams {
   activeRoute: AppRouteId;
@@ -17,9 +18,11 @@ interface UseShellKeyboardAndScrollParams {
 }
 
 /**
- * GE-0005 Modular Shell Controller Hook:
- * Manages per-route scroll restoration and global accessible keyboard navigation
- * (Ctrl/Cmd+K Command Center, F1-F9 clinic workflow shortcuts, Escape overlay dismissal).
+ * GE-0026 Modular Shell Keyboard & Scroll Controller:
+ * - Per-route scroll restoration
+ * - Global shortcuts (Ctrl/Cmd+K Command Center, Alt+H Dashboard, F1-F9 excluding browser-native F5)
+ * - ZERO duplicate Escape handling: all overlay Escape, Tab, and isolation are owned exclusively
+ *   by the Single Overlay Controller (`src/platform/overlayStack.ts`).
  */
 export function useShellKeyboardAndScroll({
   activeRoute,
@@ -27,13 +30,7 @@ export function useShellKeyboardAndScroll({
   getSavedScroll,
   navigate,
   openQBankMenu,
-  closeQBankMenu,
-  setNotifOpen,
   setShortcutsOpen,
-  setProjectFolderOpen,
-  setUserModalOpen,
-  setCallerIdOpen,
-  clearSmartWorkflowPopup,
 }: UseShellKeyboardAndScrollParams) {
   useEffect(() => {
     const targetTop = activeRoute === 'dashboard' ? 0 : getSavedScroll(activeRoute);
@@ -44,17 +41,33 @@ export function useShellKeyboardAndScroll({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // While any modal overlay is active, Single Overlay Controller owns keyboard isolation
+      if (hasActiveModalOverlay()) {
+        return;
+      }
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         openQBankMenu(true);
         return;
       }
+
       const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
-      ) {
-        if (e.key === 'Escape') target.blur();
+      const isEditable =
+        Boolean(target) &&
+        (target!.tagName === 'INPUT' ||
+          target!.tagName === 'TEXTAREA' ||
+          target!.tagName === 'SELECT' ||
+          target!.isContentEditable);
+
+      if (isEditable) {
+        return;
+      }
+
+      // Never intercept browser-standard F5 reload; provide Alt+H for Dashboard home
+      if (e.altKey && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        navigate('dashboard');
         return;
       }
 
@@ -62,7 +75,6 @@ export function useShellKeyboardAndScroll({
         F2: 'patients',
         F3: 'appointments',
         F4: 'treatments',
-        F5: 'dashboard',
         F6: 'finance',
         F7: 'implants',
         F8: 'lab',
@@ -75,28 +87,10 @@ export function useShellKeyboardAndScroll({
       } else if (shortcutRoutes[e.key]) {
         e.preventDefault();
         navigate(shortcutRoutes[e.key]);
-      } else if (e.key === 'Escape') {
-        setNotifOpen(false);
-        setShortcutsOpen(false);
-        setProjectFolderOpen(false);
-        setUserModalOpen(false);
-        setCallerIdOpen(false);
-        clearSmartWorkflowPopup();
-        closeQBankMenu();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    clearSmartWorkflowPopup,
-    closeQBankMenu,
-    navigate,
-    openQBankMenu,
-    setCallerIdOpen,
-    setNotifOpen,
-    setProjectFolderOpen,
-    setShortcutsOpen,
-    setUserModalOpen,
-  ]);
+  }, [navigate, openQBankMenu, setShortcutsOpen]);
 }

@@ -1,0 +1,116 @@
+/app/applet/supabase/tests/ge0032_real_postgresql_rls_and_rpc.pgtap.sql .. 
+1..108
+{"role" : "authenticated", "sub" : "11111111-1111-4111-8111-111111111111", "exp" : 1795870874}
+ok 1 - 1. anon DENIED SELECT on patients
+ok 2 - 2. anon DENIED SELECT on appointments
+ok 3 - 3. anon DENIED SELECT on payments
+ok 4 - 4. anon DENIED SELECT on finance_transactions
+ok 5 - 5. anon DENIED SELECT on clinic_memberships
+ok 6 - 6. anon DENIED EXECUTE on book_or_update_appointment_v14
+ok 7 - 7. anon DENIED EXECUTE on post_patient_payment_v16
+ok 8 - 8. anon DENIED EXECUTE on app_diagnose_my_db_access
+ok 9 - 9. Expired JWT yields NULL auth.uid()
+ok 10 - 10. Expired JWT sees 0 patients
+ok 11 - 11. Expired JWT DENIED INSERT on patients
+ok 12 - 12. Expired JWT DENIED book_or_update_appointment_v14
+ok 13 - 13. Expired JWT DENIED post_patient_payment_v16
+ok 14 - 14. Revoked membership resolves to NULL role
+ok 15 - 15. Revoked membership sees 0 patients
+ok 16 - 16. Revoked membership DENIED INSERT on patients
+ok 17 - 17. Revoked membership DENIED book_or_update_appointment_v14
+ok 18 - 18. Revoked membership DENIED post_patient_payment_v16
+ok 19 - 19. manager_all sees both main & north patients in own tenant
+ok 20 - 20. manager_all sees ZERO patients from foreign tenant B
+ok 21 - 21. manager_all DENIED INSERT into foreign tenant B
+ok 22 - 22. manager_all UPDATE on foreign tenant B affects 0 rows
+ok 23 - 23. manager_all DELETE on foreign tenant B affects 0 rows
+ok 24 - 24. branch-scoped manager sees ONLY own branch_main patient (1 row)
+ok 25 - 25. branch-scoped manager sees ZERO rows from sibling branch_north
+ok 26 - 26. branch-scoped manager DENIED INSERT into sibling branch_north
+ok 27 - 27. branch-scoped manager UPDATE on sibling branch_north affects 0 rows
+ok 28 - 28. branch-scoped manager DELETE on sibling branch_north affects 0 rows
+ok 29 - 29. secretary DENIED INSERT into sibling branch_north
+ok 30 - 30. dentist DENIED INSERT treatment into sibling branch_north
+ok 31 - 31. manager ALLOWED INSERT on patients
+ok 32 - 32. manager ALLOWED UPDATE on patients
+ok 33 - 33. manager ALLOWED DELETE on patient without clinical history
+ok 34 - 34. V15 retention guard blocks hard-DELETE of patient with clinical history
+ok 35 - 35. manager ALLOWED INSERT on treatments
+ok 36 - 36. manager ALLOWED DELETE on treatments
+ok 37 - 37. manager ALLOWED INSERT on staff (admin)
+ok 38 - 38. manager ALLOWED DELETE on staff (admin)
+ok 39 - 39. manager ALLOWED SELECT on finance_transactions (ledger)
+ok 40 - 40. manager ALLOWED DELETE on draft finance_transactions
+ok 41 - 41. V16 posted immutability trigger blocks DELETE of posted finance_transactions even for manager
+ok 42 - 42. manager ALLOWED SELECT all staff_salaries (payroll)
+ok 43 - 43. dentist ALLOWED SELECT on patients
+ok 44 - 44. dentist ALLOWED INSERT on patients
+ok 45 - 45. dentist ALLOWED UPDATE on patients
+ok 46 - 46. dentist DENIED DELETE on patients (0 rows)
+ok 47 - 47. dentist ALLOWED INSERT on treatments (clinical)
+ok 48 - 48. dentist DENIED DELETE on treatments (0 rows)
+ok 49 - 49. dentist DENIED SELECT on payments (billing -> 0 rows)
+ok 50 - 50. dentist DENIED INSERT on payments (billing)
+ok 51 - 51. dentist DENIED SELECT on finance_transactions (ledger -> 0 rows)
+ok 52 - 52. dentist ALLOWED SELECT own payroll row ONLY (1 of 2 rows)
+ok 53 - 53. dentist DENIED SELECT other dentist payroll row
+ok 54 - 54. dentist DENIED INSERT on staff_salaries
+ok 55 - 55. dentist DENIED INSERT on staff (admin)
+ok 56 - 56. dentist ALLOWED INSERT signed clinical_note
+ok 57 - 57. secretary ALLOWED INSERT on patients
+ok 58 - 58. secretary ALLOWED UPDATE on patients
+ok 59 - 59. secretary DENIED DELETE on patients (0 rows)
+ok 60 - 60. secretary ALLOWED SELECT on treatments
+ok 61 - 61. secretary DENIED INSERT on treatments (clinical is manager/dentist only)
+ok 62 - 62. secretary ALLOWED SELECT on payments (billing)
+ok 63 - 63. secretary ALLOWED INSERT on payments (billing)
+ok 64 - 64. secretary DENIED UPDATE on payments (approved V12 billing: SELECT/INSERT only)
+ok 65 - 65. secretary DENIED DELETE on payments
+ok 66 - 66. secretary DENIED SELECT on finance_transactions (ledger is manager-only)
+ok 67 - 67. secretary DENIED INSERT on finance_transactions (ledger is manager-only)
+ok 68 - 68. secretary DENIED SELECT on staff_salaries (payroll)
+ok 69 - 69. secretary DENIED INSERT on staff (admin)
+ok 70 - 70. assistant ALLOWED SELECT on patients (own branch)
+ok 71 - 71. assistant DENIED INSERT on patients (reconciled with approved V12 policy)
+ok 72 - 72. assistant DENIED UPDATE on patients (0 rows)
+ok 73 - 73. assistant DENIED DELETE on patients (0 rows)
+ok 74 - 74. assistant DENIED INSERT on appointments
+ok 75 - 75. assistant DENIED INSERT on treatments (clinical)
+ok 76 - 76. assistant ALLOWED INSERT on inventory (operations)
+ok 77 - 77. assistant ALLOWED UPDATE on inventory (operations)
+ok 78 - 78. assistant DENIED DELETE on inventory (0 rows)
+ok 79 - 79. assistant DENIED SELECT on payments (billing)
+ok 80 - 80. assistant DENIED INSERT on payments (billing)
+ok 81 - 81. assistant DENIED SELECT on finance_transactions (ledger)
+ok 82 - 82. assistant DENIED SELECT on staff_salaries (payroll)
+ok 83 - 83. assistant DENIED INSERT on staff (admin)
+ok 84 - 84. assistant ALLOWED INSERT draft clinical_note (V15)
+ok 85 - 85. assistant DENIED INSERT signed clinical_note (V15)
+ok 86 - 86. assistant ALLOWED append-only INSERT on odontogram_observations (V15)
+ok 87 - 87. assistant DENIED DELETE on append-only odontogram_observations (V15)
+ok 88 - 88. assistant DENIED book_or_update_appointment_v14 RPC
+ok 89 - 89. book_or_update_appointment_v14 first call returns ok=true
+ok 90 - 90. book_or_update_appointment_v14 first call idempotentReplay=false
+ok 91 - 91. book_or_update_appointment_v14 repeat call idempotentReplay=true
+ok 92 - 92. book_or_update_appointment_v14 replay returns identical appointment UUID
+ok 93 - 93. Exactly 1 appointment row committed after duplicate request
+ok 94 - 94. Reusing appointment client_request_id with modified payload raises 23505
+ok 95 - 95. Overlapping appointment slot raises 23P01 conflict
+ok 96 - 96. Failed overlapping appointment rolls back idempotency row atomically
+ok 97 - 97. Cross-actor replay of appointment client_request_id raises 42501
+ok 98 - 98. dentist DENIED post_patient_payment_v16 RPC
+ok 99 - 99. post_patient_payment_v16 first call idempotentReplay=false
+ok 100 - 100. post_patient_payment_v16 replay idempotentReplay=true
+ok 101 - 101. post_patient_payment_v16 replay returns identical paymentId
+ok 102 - 102. post_patient_payment_v16 splits 1,000,000 allocated + 200,000 unapplied credit
+ok 103 - 103. Reusing payment idempotency_key with modified payload raises 23505
+ok 104 - 104. Cross-actor replay of payment idempotency_key raises 42501
+ok 105 - 105. Double-entry journal_lines strictly balanced (SUM(debit) = SUM(credit) = 1,200,000)
+ok 106 - 106. Over-allocation payment fails with 22023
+ok 107 - 107. Failed over-allocation payment atomically rolls back payments & idempotency ledger (0 orphan rows)
+{"ok": true, "status": "closed", "sessionId": "5f1a008e-72e4-4699-9f42-9e59758eec38", "affectedRows": 1, "expectedCardToman": 1200000, "expectedCashToman": 0, "varianceAmountToman": 0, "expectedRefundsToman": 0, "expectedTransferToman": 0}
+ok 108 - 108. Posting payment to closed business date raises 42501 MINA_FIN_PERIOD_CLOSED
+ok
+All tests successful.
+Files=1, Tests=108,  1 wallclock secs ( 0.06 usr  0.00 sys +  0.07 cusr  0.03 csys =  0.16 CPU)
+Result: PASS

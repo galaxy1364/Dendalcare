@@ -45,8 +45,20 @@ export function AuroraBackground({ modeOverride }: AuroraBackgroundProps = {}) {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const onVisibility = () => setIsDocumentHidden(document.hidden);
+    const onPageHide = () => setIsDocumentHidden(true);
+    const onPageShow = () => setIsDocumentHidden(document.hidden);
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', onPageHide);
+      window.addEventListener('pageshow', onPageShow);
+    }
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pagehide', onPageHide);
+        window.removeEventListener('pageshow', onPageShow);
+      }
+    };
   }, []);
 
   const isPaused = shouldPauseAuroraMotion({

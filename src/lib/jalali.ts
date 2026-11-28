@@ -116,29 +116,37 @@ export function dateStrToJalali(dateStr: string): JDate {
   return gregorianToJalali(d.getFullYear(), d.getMonth() + 1, d.getDate());
 }
 
+const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'] as const;
+
+export function toPersianDigits(input: string | number): string {
+  return String(input).replace(/\d/g, (d) => FA_DIGITS[Number(d)] ?? d);
+}
+
 export function toJalaliStr(dateStr: string): string {
   if (!dateStr) return '';
   const j = dateStrToJalali(dateStr);
-  return `${j.jy.toLocaleString('fa-IR')}/${String(j.jm).padStart(2, '0')}/${String(j.jd).padStart(2, '0')}`;
+  return toPersianDigits(
+    `${j.jy}/${String(j.jm).padStart(2, '0')}/${String(j.jd).padStart(2, '0')}`
+  );
 }
 
 export function toJalaliShortStr(dateStr: string): string {
   if (!dateStr) return '';
   const j = dateStrToJalali(dateStr);
-  return `${String(j.jd).padStart(2, '0')} ${JALALI_MONTHS[j.jm - 1]}`;
+  return `${toPersianDigits(String(j.jd).padStart(2, '0'))} ${JALALI_MONTHS[j.jm - 1]}`;
 }
 
 export function toJalaliFullLabel(dateStr: string): string {
   if (!dateStr) return '';
   const j = dateStrToJalali(dateStr);
   const wd = weekdayName(dateStr);
-  return `${wd}، ${j.jd.toLocaleString('fa-IR')} ${JALALI_MONTHS[j.jm - 1]} ${j.jy.toLocaleString('fa-IR')}`;
+  return `${wd}، ${j.jd.toLocaleString('fa-IR', { useGrouping: false })} ${JALALI_MONTHS[j.jm - 1]} ${j.jy.toLocaleString('fa-IR', { useGrouping: false })}`;
 }
 
 export function toJalaliMonthYear(dateStr: string): string {
   if (!dateStr) return '';
   const j = dateStrToJalali(dateStr);
-  return `${JALALI_MONTHS[j.jm - 1]} ${j.jy.toLocaleString('fa-IR')}`;
+  return `${JALALI_MONTHS[j.jm - 1]} ${j.jy.toLocaleString('fa-IR', { useGrouping: false })}`;
 }
 
 export function jalaliToGregorianStr(jy: number, jm: number, jd: number): string {

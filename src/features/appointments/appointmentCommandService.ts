@@ -332,15 +332,36 @@ function extractCanonicalAffectedRows(data: unknown, explicitCount?: number | nu
   return { affectedRows: 0, row: null };
 }
 
+function isAmbiguousTransportError(error: any): boolean {
+  const msg = String(error?.message || error?.details || '').toLowerCase();
+  return (
+    error?.name === 'AbortError' ||
+    msg.includes('failed to fetch') ||
+    msg.includes('load failed') ||
+    msg.includes('networkerror') ||
+    msg.includes('network request failed') ||
+    msg.includes('fetch error') ||
+    msg.includes('timeout') ||
+    msg.includes('abort') ||
+    msg.includes('cancelled') ||
+    msg.includes('canceled')
+  );
+}
+
 function isRpcNotDeployedError(error: any): boolean {
+  if (isAmbiguousTransportError(error)) {
+    return false;
+  }
   const code = String(error?.code || '');
   const msg = String(error?.message || '').toLowerCase();
   return (
     code === 'PGRST202' ||
     code === '42883' ||
     msg.includes('could not find the function') ||
-    msg.includes('book_or_update_appointment_v14') ||
-    msg.includes('transition_appointment_status_v14')
+    msg.includes('schema cache') ||
+    (msg.includes('does not exist') &&
+      (msg.includes('book_or_update_appointment_v14') ||
+        msg.includes('transition_appointment_status_v14')))
   );
 }
 
@@ -420,7 +441,7 @@ export async function saveAppointmentCommand(params: {
           errorMessage: 'شناسه یکتای درخواست قبلاً با مشخصات نوبت متفاوتی ثبت شده است.',
         };
       }
-      if (existingEntry.status === 'completed' && existingEntry.outcome) {
+      if (existingEntry.status === 'completed' && existingEntry.outcome && existingEntry.outcome.outcome === 'confirmed') {
         return {
           ...existingEntry.outcome,
           clientRequestId,
@@ -510,6 +531,18 @@ export async function saveAppointmentCommand(params: {
         }
 
         if (rpcRes?.error) {
+          if (isAmbiguousTransportError(rpcRes.error)) {
+            return {
+              ok: false,
+              outcome: 'error',
+              resolutionStatus: 'unknown',
+              errorCode: 'MINA_APPT_AMBIGUOUS_COMMIT',
+              affectedRows: 0,
+              clientRequestId,
+              errorMessage:
+                'پاسخ سرور در اثر قطع ارتباط دریافت نشد (وضعیت تراکنش نامشخص است؛ با همین شناسه درخواست مجدداً بررسی شود).',
+            };
+          }
           if (isRpcNotDeployedError(rpcRes.error)) {
             if (params.blockOnMissingSchema !== false && typeof dbClient.from !== 'function') {
               return {
@@ -546,9 +579,8 @@ export async function saveAppointmentCommand(params: {
           }
         }
       } catch (rpcErr: any) {
-        const msg = String(rpcErr?.message || '').toLowerCase();
-        // Ambiguous timeout after RPC dispatch must NOT fall through to a non-idempotent direct table insert!
-        if (msg.includes('timeout') || msg.includes('abort') || rpcErr?.name === 'AbortError') {
+        // Ambiguous timeout/disconnect after RPC dispatch must NOT fall through to a non-idempotent direct table insert!
+        if (isAmbiguousTransportError(rpcErr)) {
           return {
             ok: false,
             outcome: 'error',
@@ -570,7 +602,7 @@ export async function saveAppointmentCommand(params: {
             errorMessage: 'توابع تراکنشی نوبت‌دهی V14/V15 روی پایگاه داده فعال نشده‌اند؛ ثبت مستقیم مسدود شد.',
           };
         }
-        if (!isRpcNotDeployedError(rpcErr) && !msg.includes('fetch') && !msg.includes('network')) {
+        if (!isRpcNotDeployedError(rpcErr)) {
           return {
             ok: false,
             outcome: 'error',

@@ -1376,6 +1376,8 @@ export class UpdateCoordinator {
         void this.tryResumeDeferredActivation();
       };
       this.boundPageHideHandler = () => {
+        this.activeAbortController?.abort();
+        this.activeAbortController = null;
         this.broadcastBusyState('TAB_CLOSING');
       };
 

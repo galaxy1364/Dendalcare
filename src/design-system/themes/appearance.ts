@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { CORE_PALETTE, DARK_PALETTE } from '@/design-system/tokens/colors';
 import { resolveSurfaceTokens } from '@/design-system/tokens/surfaces';
+import { FOCUS_RING_TOKENS, TOUCH_TARGET_TOKENS } from '@/design-system/tokens/accessibility';
+import { MOTION_TOKENS } from '@/design-system/tokens/motion';
+import { Z_INDEX_TOKENS } from '@/design-system/tokens/zIndex';
 import { detectPlatformFromUA } from '@/platform/capabilities';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -41,13 +44,28 @@ const FONT_SCALE_PX: Record<FontScaleMode, string> = {
   double: '32px',
 };
 
-const DENSITY_TOKENS: Record<
+export const DENSITY_TOKENS: Record<
   DensityMode,
   { cardPad: string; sectionGap: string; rowGap: string; touchMin: string }
 > = {
-  compact: { cardPad: '10px', sectionGap: '8px', rowGap: '6px', touchMin: '44px' },
-  comfortable: { cardPad: '14px', sectionGap: '12px', rowGap: '10px', touchMin: '44px' },
-  spacious: { cardPad: '18px', sectionGap: '16px', rowGap: '14px', touchMin: '48px' },
+  compact: {
+    cardPad: '0.625rem',
+    sectionGap: '0.5rem',
+    rowGap: '0.375rem',
+    touchMin: `${TOUCH_TARGET_TOKENS.sharedMinCssPx}px`,
+  },
+  comfortable: {
+    cardPad: '0.875rem',
+    sectionGap: '0.75rem',
+    rowGap: '0.625rem',
+    touchMin: `${TOUCH_TARGET_TOKENS.sharedMinCssPx}px`,
+  },
+  spacious: {
+    cardPad: '1.125rem',
+    sectionGap: '1rem',
+    rowGap: '0.875rem',
+    touchMin: `${TOUCH_TARGET_TOKENS.sharedMinCssPx}px`,
+  },
 };
 
 export function getThemeMode(): ThemeMode {
@@ -200,6 +218,7 @@ export function applyAppearanceToDocument(
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.setAttribute('data-theme', settings.resolvedTheme);
+  root.classList?.toggle('dark', settings.resolvedTheme === 'dark');
   root.setAttribute('data-theme-mode', settings.themeMode);
   root.setAttribute('data-font-scale', settings.fontScale);
   root.setAttribute('data-large-text', settings.isLargeText ? 'true' : 'false');
@@ -208,13 +227,19 @@ export function applyAppearanceToDocument(
   root.setAttribute('data-aurora-mode', settings.resolvedAuroraMode);
   root.setAttribute('data-density', settings.density);
   root.setAttribute('data-platform-design', settings.resolvedPlatformDesign);
-  root.style.fontSize = FONT_SCALE_PX[settings.fontScale] || '16px';
+  const resolvedFontPx = FONT_SCALE_PX[settings.fontScale] || '16px';
+  root.style.fontSize = resolvedFontPx;
+  root.style.setProperty('--md-font-scale', String(parseFloat(resolvedFontPx) / 16));
 
   const densityTok = DENSITY_TOKENS[settings.density] ?? DENSITY_TOKENS.comfortable;
   root.style.setProperty('--md-density-card-pad', densityTok.cardPad);
   root.style.setProperty('--md-density-section-gap', densityTok.sectionGap);
   root.style.setProperty('--md-density-row-gap', densityTok.rowGap);
   root.style.setProperty('--md-touch-min', densityTok.touchMin);
+
+  const focusTok = FOCUS_RING_TOKENS[settings.resolvedTheme];
+  root.style.setProperty('--focus-ring-color', focusTok.color);
+  root.style.setProperty('--focus-ring-offset-color', focusTok.offsetColor);
 
   const surfaceTok = resolveSurfaceTokens(settings.resolvedPlatformDesign, settings.resolvedTheme);
   root.style.setProperty('--surface-glass-bg', surfaceTok.glassBg);
@@ -234,11 +259,28 @@ export function applyAppearanceToDocument(
   root.style.setProperty('--md-bg', palette.background);
   root.style.setProperty('--md-surface', palette.surface);
   root.style.setProperty('--md-text', palette.text);
+  root.style.setProperty('--md-ink', palette.text);
   root.style.setProperty('--md-secondary', palette.secondary);
+  root.style.setProperty('--md-ink-secondary', palette.secondary);
   root.style.setProperty('--md-critical', palette.critical);
   root.style.setProperty('--md-warning', palette.warning);
   root.style.setProperty('--md-success', palette.success);
   root.style.setProperty('--md-border', palette.border);
+
+  // GE-0027 Single Source of Truth Z-Index & Motion CSS Variable Sync
+  root.style.setProperty('--z-sticky-header', String(Z_INDEX_TOKENS.stickyHeader));
+  root.style.setProperty('--z-navigation-rail', String(Z_INDEX_TOKENS.navigationRail));
+  root.style.setProperty('--z-floating-dock', String(Z_INDEX_TOKENS.floatingDock));
+  root.style.setProperty('--z-overlay-base', String(Z_INDEX_TOKENS.overlayBase));
+  root.style.setProperty('--z-overlay-step', String(Z_INDEX_TOKENS.overlayStep));
+  root.style.setProperty('--z-toast', String(Z_INDEX_TOKENS.toast));
+
+  const reducedMotion = settings.resolvedReduceMotion;
+  root.style.setProperty('--md-motion-fast', `${reducedMotion ? MOTION_TOKENS.reducedDurationMs : MOTION_TOKENS.durationFastMs}ms`);
+  root.style.setProperty('--md-motion-base', `${reducedMotion ? MOTION_TOKENS.reducedDurationMs : MOTION_TOKENS.durationBaseMs}ms`);
+  root.style.setProperty('--md-motion-slow', `${reducedMotion ? MOTION_TOKENS.reducedDurationMs : MOTION_TOKENS.durationSlowMs}ms`);
+  root.style.setProperty('--ease-out', MOTION_TOKENS.easingStandard);
+  root.style.setProperty('--ease-press', MOTION_TOKENS.easingPress);
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
@@ -340,13 +382,42 @@ export function useAppearanceSettings(): AppearanceSettings {
   const [state, setState] = useState<AppearanceSettings>(() => getAppearanceSettings());
 
   useEffect(() => {
-    applyAppearanceToDocument(state);
+    // Re-read authoritative persisted settings on mount instead of applying captured render-time state.
+    // Prevents WebKit hydration/fast-interaction race where a theme/font change prior to effect commit gets reverted.
+    const reconcileLatest = () => {
+      const latest = getAppearanceSettings();
+      applyAppearanceToDocument(latest);
+      setState((prev) =>
+        prev.themeMode === latest.themeMode &&
+        prev.resolvedTheme === latest.resolvedTheme &&
+        prev.fontScale === latest.fontScale &&
+        prev.motionMode === latest.motionMode &&
+        prev.resolvedReduceMotion === latest.resolvedReduceMotion &&
+        prev.auroraMode === latest.auroraMode &&
+        prev.resolvedAuroraMode === latest.resolvedAuroraMode &&
+        prev.density === latest.density &&
+        prev.platformDesign === latest.platformDesign &&
+        prev.resolvedPlatformDesign === latest.resolvedPlatformDesign
+          ? prev
+          : latest
+      );
+    };
+
+    reconcileLatest();
+
     const onChanged = (e: Event) => {
       const detail = (e as CustomEvent<AppearanceSettings>)?.detail;
-      setState(detail || getAppearanceSettings());
+      const latest = detail || getAppearanceSettings();
+      setState(latest);
     };
+    const onStorage = () => reconcileLatest();
+
     window.addEventListener(APPEARANCE_EVENT, onChanged);
-    return () => window.removeEventListener(APPEARANCE_EVENT, onChanged);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(APPEARANCE_EVENT, onChanged);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   return state;

@@ -146,7 +146,6 @@ export function QBankTile({
       ref={cardRef}
       role="button"
       tabIndex={0}
-      aria-label={label}
       data-testid={testId}
       onClick={handleClick}
       onKeyDown={(e) => {
@@ -199,6 +198,7 @@ export function QBankTile({
         <div className="flex items-start gap-2.5">
           {/* RTL Start (Top-Right): Custom Duotone Icon Slot (28–32px) matching QBank Screenshots */}
           <div
+            aria-hidden="true"
             data-testid={testId ? `${testId}_icon` : undefined}
             className="w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] flex items-center justify-center shrink-0 bg-white dark:bg-[#16283B] transition-transform duration-150 group-active:scale-92"
             style={{

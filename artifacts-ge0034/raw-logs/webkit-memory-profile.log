@@ -1,0 +1,14 @@
+=== GE-0034 WEBKIT MEMORY PROFILE ===
+Timestamp UTC: 2026-11-28T18:33:25Z
+workers=1 enforced to prevent WebKit WebContent OOM in 12GB container without swap
+               total        used        free      shared  buff/cache   available
+Mem:           12288        7202        5085        3071        3579        5085
+Swap:              0           0           0
+--- After WebKit Part 1 (15 tests) ---
+               total        used        free      shared  buff/cache   available
+Mem:           12288        7159        5128        3112        3631        5128
+Swap:              0           0           0
+--- After WebKit Part 2 (25 tests; Total WebKit 40/40) ---
+               total        used        free      shared  buff/cache   available
+Mem:           12288        7081        5206        3141        3660        5206
+Swap:              0           0           0

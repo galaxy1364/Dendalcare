@@ -2,6 +2,13 @@ import { rawSupabase, getBackendNamespaceKey } from '@/lib/supabaseCore';
 import { purgeClinicalLocalStorageCaches } from '@/services/supabase/scopedCache';
 import { clearAllSessionVaultKeys, clearVaultMirrorsForScope } from '@/lib/dataVault';
 import { disconnectAllRealtimeChannels } from '@/services/realtime/realtimeHub';
+import { clearAllVolatileClinicalDrafts } from '@/design-system/primitives/FormEngine';
+import { overlayStack } from '@/platform/overlayStack';
+import {
+  setClinicalDraftRuntimeAuthStatus,
+  setClinicalDraftRuntimeSessionId,
+} from '@/services/security/clinicalDraftScope';
+import { purgeAllProtectedClinicalDrafts } from '@/services/security/clinicalDraftVault';
 
 export type ClinicBranch = {
   id: string;
@@ -36,7 +43,9 @@ export function setRuntimeAuthSnapshot(params: {
   status: AuthStatus;
   serverVerifiedRole?: string | null;
   tenantId?: string | null;
+  sessionId?: string | null;
 }): void {
+  const prevStatus = verifiedSessionAuthStatus;
   const nextStatus = params.status;
   const nextRole = params.serverVerifiedRole ?? null;
   const nextTenant = params.tenantId !== undefined ? params.tenantId : verifiedSessionTenantId;
@@ -48,6 +57,19 @@ export function setRuntimeAuthSnapshot(params: {
   verifiedSessionAuthStatus = nextStatus;
   verifiedSessionServerRole = nextRole;
   verifiedSessionTenantId = nextTenant;
+  setClinicalDraftRuntimeAuthStatus(nextStatus);
+  if (nextStatus === 'authenticated') {
+    if (params.sessionId !== undefined) {
+      setClinicalDraftRuntimeSessionId(params.sessionId);
+    }
+  } else {
+    setClinicalDraftRuntimeSessionId(null);
+  }
+
+  if (nextStatus === 'unauthorized' || (prevStatus === 'authenticated' && nextStatus !== 'authenticated')) {
+    clearAllVolatileClinicalDrafts();
+    void purgeAllProtectedClinicalDrafts(`auth_${nextStatus}`);
+  }
 
   if (changed && typeof window !== 'undefined') {
     window.dispatchEvent(
@@ -104,7 +126,10 @@ export function setActiveBranchId(branchId: string): string {
         disconnectAllRealtimeChannels();
         purgeClinicalLocalStorageCaches({ branchId: prev });
         clearAllSessionVaultKeys();
+        clearAllVolatileClinicalDrafts();
+        overlayStack.forceDismissAllForSessionReset();
         void clearVaultMirrorsForScope({ branchId: prev });
+        void purgeAllProtectedClinicalDrafts('branch_switched');
       }
       window.dispatchEvent(new CustomEvent('minadental-branch-changed', { detail: valid }));
     } catch {
@@ -290,7 +315,31 @@ export async function getVerifiedSupabaseSession(
       setRuntimeAuthSnapshot({ status: 'unauthenticated', serverVerifiedRole: null, tenantId: null });
       return unauthenticatedFallback;
     }
-    const user = result.data.session.user;
+    const activeSession = result.data.session;
+    const user = activeSession.user;
+    const deriveOpaqueSessionId = (): string => {
+      try {
+        const token = typeof activeSession.access_token === 'string' ? activeSession.access_token : '';
+        const parts = token.split('.');
+        if (parts.length === 3 && parts[1]) {
+          const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+          const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+          const payload = JSON.parse(atob(padded)) as { session_id?: string; sid?: string; iat?: number };
+          const sid = payload?.session_id || payload?.sid;
+          if (typeof sid === 'string' && sid.trim()) {
+            return `sid_${deterministicFallbackHash(`${user.id}|${sid.trim()}`)}`;
+          }
+        }
+      } catch {
+        // Fallback to non-reversible hash of session token material
+      }
+      const rawMaterial =
+        (typeof activeSession.refresh_token === 'string' && activeSession.refresh_token) ||
+        (typeof activeSession.access_token === 'string' && activeSession.access_token) ||
+        user.id;
+      return `sess_${deterministicFallbackHash(`${user.id}|${rawMaterial}`)}`;
+    };
+    const opaqueSessionId = deriveOpaqueSessionId();
     const unauthorizedFallback: VerifiedSessionState = {
       status: 'unauthorized',
       supabaseUserId: user.id,
@@ -415,6 +464,7 @@ export async function getVerifiedSupabaseSession(
         status: 'authenticated',
         serverVerifiedRole: rpcRole,
         tenantId: resolved.tenantId,
+        sessionId: opaqueSessionId,
       });
       return {
         ...resolved,
@@ -430,6 +480,7 @@ export async function getVerifiedSupabaseSession(
       status: 'authenticated',
       serverVerifiedRole: resolved.serverVerifiedRole,
       tenantId: resolved.tenantId,
+      sessionId: opaqueSessionId,
     });
     return {
       ...resolved,
@@ -489,6 +540,9 @@ export async function signOutSupabaseSession(): Promise<void> {
   disconnectAllRealtimeChannels();
   purgeClinicalLocalStorageCaches();
   clearAllSessionVaultKeys();
+  clearAllVolatileClinicalDrafts();
+  overlayStack.forceDismissAllForSessionReset();
+  await purgeAllProtectedClinicalDrafts('sign_out');
   void clearVaultMirrorsForScope();
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('minadental-user-changed', { detail: { signedOut: true } }));

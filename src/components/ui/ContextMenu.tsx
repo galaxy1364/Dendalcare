@@ -1,13 +1,23 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { HapticEngine } from '@/lib/hapticsAudio';
+import { useFocusTrap } from '@/platform/focusEngine';
+import { useOverlayLayer } from '@/platform/overlayStack';
 
 export interface ContextMenuItem {
   id: string;
   label: string;
   icon?: ReactNode;
   destructive?: boolean;
+  disabled?: boolean;
   onSelect: () => void;
 }
 
@@ -20,7 +30,50 @@ interface ContextMenuTriggerProps {
 }
 
 /**
- * Reusable Native-Like Long Press (450ms) + Desktop Right-Click Context Menu
+ * Pure W3C WAI-ARIA APG Menu keyboard index resolver (`ArrowDown`, `ArrowUp`, `Home`, `End`).
+ */
+export function resolveContextMenuNextIndex(
+  key: string,
+  currentIndex: number,
+  itemCount: number
+): number | null {
+  if (itemCount <= 0) return null;
+  if (key === 'ArrowDown') {
+    return currentIndex < 0 ? 0 : (currentIndex + 1) % itemCount;
+  }
+  if (key === 'ArrowUp') {
+    return currentIndex < 0 ? itemCount - 1 : (currentIndex - 1 + itemCount) % itemCount;
+  }
+  if (key === 'Home') return 0;
+  if (key === 'End') return itemCount - 1;
+  return null;
+}
+
+/**
+ * Pure W3C WAI-ARIA APG Menu character typeahead search (supports Persian & Latin item labels).
+ */
+export function resolveContextMenuTypeaheadIndex(
+  labels: readonly string[],
+  char: string,
+  currentIndex: number
+): number | null {
+  if (labels.length === 0 || char.length !== 1 || /\s/.test(char)) return null;
+  const target = char.toLocaleLowerCase();
+  const start = currentIndex >= 0 ? (currentIndex + 1) % labels.length : 0;
+  for (let offset = 0; offset < labels.length; offset += 1) {
+    const idx = (start + offset) % labels.length;
+    const label = labels[idx]?.trim().toLocaleLowerCase() ?? '';
+    if (label.startsWith(target)) return idx;
+  }
+  return null;
+}
+
+/**
+ * GE-0028 Full W3C WAI-ARIA APG Keyboard-Accessible Context Menu
+ * - Triggers via Desktop Right-Click, Touch Long-Press (450ms), `ContextMenu` key, or `Shift+F10`
+ * - Strict W3C APG Menu semantics: `role="menu"`, `aria-orientation="vertical"`, roving `tabIndex`
+ * - Full keyboard navigation: `ArrowDown`, `ArrowUp`, `Home`, `End`, character typeahead, `Enter`, `Space`, `Tab` trap & `Escape`
+ * - Routed 100% through Single Overlay Controller (`useOverlayLayer` + `useFocusTrap`) with strict 48 CSS px touch targets
  */
 export function ContextMenuTrigger({
   items,
@@ -30,10 +83,35 @@ export function ContextMenuTrigger({
   children,
 }: ContextMenuTriggerProps) {
   const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [pos, setPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const holdTimer = useRef<number | null>(null);
   const startCoord = useRef<{ x: number; y: number } | null>(null);
   const longPressFired = useRef(false);
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const firstMenuItemRef = useRef<HTMLButtonElement>(null);
+
+  const closeMenuState = useCallback(() => setOpen(false), []);
+
+  const { layerId, zIndex, requestClose, handleBackdropClick } = useOverlayLayer({
+    open,
+    kind: 'popover',
+    onClose: closeMenuState,
+    closeOnEscape: true,
+    closeOnBackdrop: true,
+    closeOnSystemBack: true,
+    lockBodyScroll: false,
+    blockEdgeBack: true,
+    containerRef: menuRef,
+    initialFocusRef: firstMenuItemRef,
+  });
+
+  useFocusTrap(menuRef, open, {
+    onEscape: () => void requestClose('escape'),
+    initialFocusRef: firstMenuItemRef,
+    layerId,
+  });
 
   const clearTimer = () => {
     if (holdTimer.current !== null) {
@@ -44,30 +122,72 @@ export function ContextMenuTrigger({
 
   useEffect(() => clearTimer, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
   const openAt = (clientX: number, clientY: number) => {
+    if (items.length === 0) return;
     HapticEngine.impact('medium');
     const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 844;
     const safeX = Math.max(16, Math.min(vw - 246, clientX - 115));
     const safeY = Math.max(20, Math.min(vh - 220, clientY - 24));
     setPos({ x: safeX, y: safeY });
+    setActiveIndex(0);
     setOpen(true);
+  };
+
+  const handleTriggerKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (items.length === 0) return;
+    if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = triggerRef.current?.getBoundingClientRect();
+      const cx = rect ? rect.left + rect.width / 2 : 180;
+      const cy = rect ? rect.top + rect.height / 2 : 180;
+      openAt(cx, cy);
+    }
+  };
+
+  const handleMenuKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const container = menuRef.current;
+    if (!container) return;
+    const menuItems = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])')
+    );
+    if (menuItems.length === 0) return;
+
+    const currentIdx = menuItems.indexOf(document.activeElement as HTMLButtonElement);
+    const nextIdx = resolveContextMenuNextIndex(e.key, currentIdx, menuItems.length);
+    if (nextIdx !== null) {
+      e.preventDefault();
+      setActiveIndex(nextIdx);
+      menuItems[nextIdx]?.focus();
+      return;
+    }
+
+    if ((e.key === 'Enter' || e.key === ' ') && currentIdx !== -1) {
+      e.preventDefault();
+      menuItems[currentIdx]?.click();
+      return;
+    }
+
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
+      const labels = menuItems.map((el) => el.textContent ?? '');
+      const matchIdx = resolveContextMenuTypeaheadIndex(labels, e.key, currentIdx);
+      if (matchIdx !== null) {
+        e.preventDefault();
+        setActiveIndex(matchIdx);
+        menuItems[matchIdx]?.focus();
+      }
+    }
   };
 
   return (
     <>
       <div
+        ref={triggerRef}
         data-testid={testId}
+        data-context-menu-open={open ? 'true' : 'false'}
         className={className}
+        onKeyDown={handleTriggerKeyDown}
         onContextMenu={(e) => {
           if (items.length === 0) return;
           e.preventDefault();
@@ -106,48 +226,60 @@ export function ContextMenuTrigger({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[130] bg-slate-950/35 backdrop-blur-[2px] animate-fade-in"
+            className="fixed inset-0 bg-[var(--md-backdrop)] backdrop-blur-[2px] animate-fade-in"
+            style={{ zIndex }}
             dir="rtl"
-            onClick={() => setOpen(false)}
+            data-overlay-layer-id={layerId}
+            onClick={() => handleBackdropClick()}
           >
             <div
+              ref={menuRef}
               role="menu"
+              aria-orientation="vertical"
+              aria-label={title || 'عملیات سریع'}
               data-testid={testId ? `${testId}_context_menu` : 'ios27_context_menu'}
+              onKeyDown={handleMenuKeyDown}
               onClick={(e) => e.stopPropagation()}
               style={{ top: pos.y, left: pos.x }}
-              className="fixed w-[230px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-scale-in"
+              className="fixed w-[230px] rounded-[var(--radius-card)] bg-[var(--md-surface)] border border-[var(--md-border)] shadow-2xl overflow-hidden animate-scale-in"
             >
-              <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80">
-                <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 truncate">
+              <div className="px-3 py-1.5 border-b border-[var(--md-border)] flex items-center justify-between bg-[var(--md-surface-subtle)]">
+                <span className="text-xs font-black text-[var(--md-ink)] truncate">
                   {title || 'عملیات سریع'}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setOpen(false)}
+                  onClick={() => requestClose('close_button')}
                   aria-label="بستن منو"
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-12 h-12 rounded-full flex items-center justify-center text-[var(--md-ink-secondary)] hover:bg-[var(--md-surface-hover)] shrink-0"
                 >
-                  <X size={13} />
+                  <X size={16} aria-hidden="true" />
                 </button>
               </div>
               <div className="p-1.5 space-y-0.5">
-                {items.map((item) => (
+                {items.map((item, idx) => (
                   <button
                     key={item.id}
+                    ref={idx === 0 ? firstMenuItemRef : undefined}
                     type="button"
                     role="menuitem"
+                    disabled={item.disabled}
+                    aria-disabled={item.disabled || undefined}
+                    tabIndex={idx === activeIndex ? 0 : -1}
+                    onFocus={() => setActiveIndex(idx)}
                     onClick={() => {
+                      if (item.disabled) return;
                       HapticEngine.selection();
-                      setOpen(false);
+                      requestClose('explicit_action');
                       item.onSelect();
                     }}
-                    className={`w-full flex items-center gap-2 px-2.5 py-2.5 rounded-xl text-xs font-extrabold text-right transition-colors min-h-[44px] ${
+                    className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-[var(--radius-btn)] text-xs font-extrabold text-right transition-colors min-h-[var(--md-touch-min)] disabled:opacity-45 ${
                       item.destructive
-                        ? 'text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40'
-                        : 'text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800'
+                        ? 'text-[var(--md-critical)] hover:bg-[var(--md-critical-bg)]'
+                        : 'text-[var(--md-ink)] hover:bg-[var(--md-surface-subtle)]'
                     }`}
                   >
-                    {item.icon && <span className="shrink-0">{item.icon}</span>}
+                    {item.icon && <span className="shrink-0" aria-hidden="true">{item.icon}</span>}
                     <span className="truncate">{item.label}</span>
                   </button>
                 ))}

@@ -1,0 +1,35 @@
+
+Running 25 tests using 1 worker
+
+  ✓  1 [webkit] › tests/e2e/release-gate.spec.ts:15:3 › MinaDental V6 Release Gate E2E › cold & warm boot + reload reach SHELL_READY with valid window.__minaBuildId and zero 404/syntax errors (4.6s)
+  ✓  2 [webkit] › tests/e2e/release-gate.spec.ts:70:3 › MinaDental V6 Release Gate E2E › SW active & V5->V6 cache upgrade preserves offline queue and third-party caches (3.0s)
+  ✓  3 [webkit] › tests/e2e/release-gate.spec.ts:94:3 › MinaDental V6 Release Gate E2E › SW disabled browser mode still boots cleanly without splash hang (2.8s)
+  ✓  4 [webkit] › tests/e2e/release-gate.spec.ts:108:5 › MinaDental V6 Release Gate E2E › viewport 360x740 renders cleanly without horizontal overflow or splash hang (3.5s)
+  ✓  5 [webkit] › tests/e2e/release-gate.spec.ts:108:5 › MinaDental V6 Release Gate E2E › viewport 375x812 renders cleanly without horizontal overflow or splash hang (2.9s)
+  ✓  6 [webkit] › tests/e2e/release-gate.spec.ts:108:5 › MinaDental V6 Release Gate E2E › viewport 390x844 renders cleanly without horizontal overflow or splash hang (3.6s)
+  ✓  7 [webkit] › tests/e2e/release-gate.spec.ts:108:5 › MinaDental V6 Release Gate E2E › viewport 430x932 renders cleanly without horizontal overflow or splash hang (4.0s)
+  ✓  8 [webkit] › tests/e2e/release-gate.spec.ts:108:5 › MinaDental V6 Release Gate E2E › viewport 768x1024 renders cleanly without horizontal overflow or splash hang (4.2s)
+  ✓  9 [webkit] › tests/e2e/release-gate.spec.ts:108:5 › MinaDental V6 Release Gate E2E › viewport 1366x768 renders cleanly without horizontal overflow or splash hang (4.3s)
+  ✓  10 [webkit] › tests/e2e/release-gate.spec.ts:134:3 › MinaDental V6 Release Gate E2E › deep-link refresh, back/forward navigation, and RBAC shell remain responsive (4.6s)
+  ✓  11 [webkit] › tests/e2e/release-gate.spec.ts:153:3 › MinaDental V6 Release Gate E2E › missing lazy chunk 404 is contained without blank crash screen (4.8s)
+  ✓  12 [webkit] › tests/e2e/release-gate.spec.ts:170:3 › MinaDental V6 Release Gate E2E › hanging Supabase requests terminate cleanly instead of freezing shell loading (2.3s)
+  ✓  13 [webkit] › tests/e2e/release-gate.spec.ts:183:3 › MinaDental V6 Release Gate E2E › offline toggle and reconnect keep shell responsive without crashing (3.5s)
+  ✓  14 [webkit] › tests/e2e/release-gate.spec.ts:196:3 › MinaDental V6 Release Gate E2E › V7/V8 authoritative pointers, immutable manifest, boot milestones & independent #boot-error container verified (3.3s)
+  ✓  15 [webkit] › tests/e2e/release-gate.spec.ts:245:3 › MinaDental V6 Release Gate E2E › V9 fault-injection: font, icon, and manifest 404 NEVER trigger #boot-error and app boots in Persian (3.3s)
+  ✓  16 [webkit] › tests/e2e/release-gate.spec.ts:266:3 › MinaDental V6 Release Gate E2E › V12 membership-only auth fails closed when app_metadata exists without active clinic_membership (4.9s)
+  ✓  17 [webkit] › tests/e2e/release-gate.spec.ts:337:3 › MinaDental V6 Release Gate E2E › Phase A UX routes (dashboard, appointments, calendar, appointment_form) render cleanly on mobile & desktop and validate duration strictly (8.1s)
+  ✓  18 [webkit] › tests/e2e/release-gate.spec.ts:366:3 › MinaDental V6 Release Gate E2E › V13 adaptive window classes, dock/rail switching across 320/390/768/1366/1440, dark theme & role-aware dock hiding (6.4s)
+  ✓  19 [webkit] › tests/e2e/release-gate.spec.ts:414:3 › MinaDental V6 Release Gate E2E › V14 strict fail-closed unauthorized session barrier & 9-stage clinical journey UI render in Persian RTL (2.2s)
+  ✓  20 [webkit] › tests/e2e/release-gate.spec.ts:494:3 › MinaDental V6 Release Gate E2E › V15 Clinical Record: 4-state allergy verification, ISO 3950/Palmer odontogram & versioned consent lifecycle (4.6s)
+  ✓  21 [webkit] › tests/e2e/release-gate.spec.ts:638:3 › MinaDental V6 Release Gate E2E › V16 Financial Intelligence: IRR_TOMAN receivables, guarantee isolation, Persian digit validation & responsive RTL (5.1s)
+  ✓  22 [webkit] › tests/e2e/release-gate.spec.ts:786:3 › MinaDental V6 Release Gate E2E › GE-0002 Adaptive Shell: topbar title readability, bell-ear gutter, 58px dock alignment, bidi badge, dark drawer & branch sync (11.1s)
+  ✓  23 [webkit] › tests/e2e/release-gate.spec.ts:879:3 › MinaDental V6 Release Gate E2E › GE-0003 Global Intelligent App Shell: emotional mascot, contextual toolbar, density/platform switching & Command Center focus trap (8.8s)
+  ✓  24 [webkit] › tests/e2e/release-gate.spec.ts:936:3 › MinaDental V6 Release Gate E2E › GE-0004: 320px-1920px all-route matrix, 200% text scaling, light/dark, reduced motion, 3-way versions & Progressive Disclosure (33.1s)
+  ✓  25 [webkit] › tests/e2e/release-gate.spec.ts:1045:3 › MinaDental V6 Release Gate E2E › GE-0007 Universal Installation, Real Chrome PWA Manifest/Icons, 42501 Auth CTA & Unclipped Mobile UX (6.8s)
+
+  25 passed (2.6m)
+
+To open last HTML report run:
+
+  npx playwright show-report
+

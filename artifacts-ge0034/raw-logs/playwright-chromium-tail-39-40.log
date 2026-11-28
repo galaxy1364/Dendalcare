@@ -1,0 +1,12 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › tests/e2e/release-gate.spec.ts:936:3 › MinaDental V6 Release Gate E2E › GE-0004: 320px-1920px all-route matrix, 200% text scaling, light/dark, reduced motion, 3-way versions & Progressive Disclosure (14.6s)
+  ✓  2 [chromium] › tests/e2e/release-gate.spec.ts:1045:3 › MinaDental V6 Release Gate E2E › GE-0007 Universal Installation, Real Chrome PWA Manifest/Icons, 42501 Auth CTA & Unclipped Mobile UX (2.6s)
+
+  2 passed (22.2s)
+
+To open last HTML report run:
+
+  npx playwright show-report
+

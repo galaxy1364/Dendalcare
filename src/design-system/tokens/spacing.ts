@@ -1,3 +1,5 @@
+import { TOUCH_TARGET_TOKENS } from './accessibility';
+
 export const SPACING_TOKENS = Object.freeze({
   scale: [4, 8, 12, 16, 24, 32] as const,
   xs: 4,
@@ -6,6 +8,6 @@ export const SPACING_TOKENS = Object.freeze({
   lg: 16,
   xl: 24,
   xxl: 32,
-  minTouchTargetPx: 48,
-  minTouchTargetIosNativePt: 44,
+  minTouchTargetPx: TOUCH_TARGET_TOKENS.sharedMinCssPx,
+  minTouchTargetIosNativePt: TOUCH_TARGET_TOKENS.appleNativeMinPt,
 });
