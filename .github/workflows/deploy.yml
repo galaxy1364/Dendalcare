@@ -181,7 +181,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.13'
+          gradle-version: '9.3.1'
 
       - name: Download exact verified Web dist bundle from Job 1 into app/src/main/assets/www
         uses: actions/download-artifact@v4
@@ -379,7 +379,10 @@ jobs:
           RELEASE_TAG: ${{ needs.build_signed_candidate_android.outputs.release_tag }}
         run: |
           set -euo pipefail
+          node scripts/archive-android-release.mjs || echo "No previous android-latest to archive yet"
           NOTES="MinaDental Android APK (Release #${{ needs.allocate_and_build_web.outputs.release_sequence }} / ${{ needs.allocate_and_build_web.outputs.release_id }})
+
+          [Download APK / دانلود مستقیم](https://github.com/galaxy1364/Dendalcare/releases/download/${RELEASE_TAG}/MinaDental-android.apk)
 
           - Signing mode: ${{ needs.build_signed_candidate_android.outputs.signing_mode }}
           - Release Sequence / versionCode: #${{ needs.allocate_and_build_web.outputs.release_sequence }}
