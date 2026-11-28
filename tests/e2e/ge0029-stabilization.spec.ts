@@ -35,7 +35,17 @@ const CORS_HEADERS = {
   'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
 };
 
-async function installAuthenticatedClinicSessionMocks(page: Page) {
+async function installAuthenticatedClinicSessionMocks(page: Page, sessionId = 'sid_ge0034_e2e_session_1') {
+  const jwtPayload = Buffer.from(
+    JSON.stringify({
+      sub: '00000000-0000-0000-0000-000000000101',
+      email: 'mehdi.amiri19851364@gmail.com',
+      session_id: sessionId,
+      app_metadata: { clinic_role: 'manager', tenant_id: 'minadental_clinic' },
+    })
+  ).toString('base64url');
+  const mockJwt = `header.${jwtPayload}.signature`;
+
   await page.route(/\/auth\/v1\/(token|user|session)/, async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({ status: 204, headers: CORS_HEADERS });
@@ -46,7 +56,7 @@ async function installAuthenticatedClinicSessionMocks(page: Page) {
       headers: CORS_HEADERS,
       contentType: 'application/json',
       body: JSON.stringify({
-        access_token: 'ge0029.verified.jwt',
+        access_token: mockJwt,
         token_type: 'bearer',
         expires_in: 3600,
         refresh_token: 'ge0029-refresh',
@@ -114,24 +124,6 @@ async function installAuthenticatedClinicSessionMocks(page: Page) {
     });
   });
 
-  // Fallback handler for auxiliary REST reads so WebKit never stalls or hits external network on unmocked clinic tables
-  await page.route('**/rest/v1/**', async (route) => {
-    if (route.request().method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: CORS_HEADERS });
-      return;
-    }
-    if (route.request().method() === 'GET') {
-      await route.fulfill({
-        status: 200,
-        headers: CORS_HEADERS,
-        contentType: 'application/json',
-        body: '[]',
-      });
-      return;
-    }
-    await route.continue();
-  });
-
   await page.route(/\/rest\/v1\/patients/, async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({ status: 204, headers: CORS_HEADERS });
@@ -148,25 +140,28 @@ async function installAuthenticatedClinicSessionMocks(page: Page) {
             tenant_id: 'minadental_clinic',
             branch_id: 'main',
             first_name: 'سارا',
-            last_name: 'رضایی',
-            phone: '09121112233',
-            national_id: '0012345678',
-            birth_date: null,
-            gender: 'female',
-            blood_type: 'A+',
-            allergies: null,
-            medical_history: null,
-            medications: null,
-            insurance_provider: 'آزاد',
-            insurance_number: '1501',
-            address: null,
-            email: null,
-            notes: null,
-            status: 'active',
-            created_at: '2026-11-28T08:00:00Z',
-            updated_at: '2026-11-28T08:00:00Z',
+            last_name: 'احمدی',
+            phone: '09120000000',
           },
         ]),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  // Generic fallback route AFTER specific routes
+  await page.route('**/rest/v1/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS_HEADERS });
+      return;
+    }
+    if (route.request().method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        headers: CORS_HEADERS,
+        contentType: 'application/json',
+        body: '[]',
       });
       return;
     }
@@ -624,6 +619,11 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
       )
       .toEqual({ cipherCount: 0, keyCount: 0 });
 
+    // After Logout, install new valid session for independent IndexedDB failure test
+    await installAuthenticatedClinicSessionMocks(page, 'sid_ge0034_e2e_session_2');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+
     // Simulate real IndexedDB open failure and verify form surfaces protected_draft_idb_error_banner instead of false durability
     await page.evaluate(() => {
       const origOpen = indexedDB.open.bind(indexedDB);
@@ -721,7 +721,7 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
 
     // Attempt 1: server commits, network drops mid-response -> form displays ambiguous commit alert and preserves draft + clientRequestId
     await saveBtn.click();
-    await expect(formLoc.locator('[role="alert"]')).toBeVisible();
+    await expect(formLoc.locator('[role="alert"]').filter({ hasText: /قطع|تراکنش|نامشخص/i })).toBeVisible();
     expect(rpcCallCount).toBe(1);
     expect(serverSideCommits.size).toBe(1);
 
