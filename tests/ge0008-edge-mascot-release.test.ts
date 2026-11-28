@@ -131,8 +131,13 @@ Certificate fingerprints:
     await runCase('GE-0008 #3: Unified GitHub Actions release pipeline exports env vars BEFORE node, forbids debug signing & avoids stale APK metadata race', () => {
       const deployYml = fs.readFileSync(path.join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
       assert(deployYml.includes('allocate_and_build_web:'), 'deploy.yml must allocate authoritative sequence and build Web');
-      assert(deployYml.includes('build_verify_and_publish_android:'), 'deploy.yml must build, sign & verify Android APK in unified workflow');
-      assert(deployYml.includes('deploy_pages_and_verify_live:'), 'deploy.yml must deploy GitHub Pages after coherent Android metadata is ready');
+      assert(deployYml.includes('build_signed_candidate_android:'), 'deploy.yml must have job build_signed_candidate_android');
+      assert(deployYml.includes('publish_stable_android_release:'), 'deploy.yml must have job publish_stable_android_release');
+      assert(deployYml.includes('deploy_pages_and_verify_live:'), 'deploy.yml must have job deploy_pages_and_verify_live');
+      assert(deployYml.includes('name: candidate-signing'), 'deploy.yml must protect candidate signing environment');
+      assert(deployYml.includes('name: production-release'), 'deploy.yml must protect production release environment');
+      assert(deployYml.includes('minadental-candidate-android-apk-'), 'deploy.yml must transfer candidate android APK artifact between stages');
+      assert(deployYml.includes('bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a'), 'deploy.yml must pin official certificate SHA-256');
       assert(deployYml.includes('--forbid-debug-signing'), 'Stable release in deploy.yml must forbid debug signing');
       assert(deployYml.includes('--require-apksigner'), 'deploy.yml must enforce apksigner verification');
       assert(deployYml.includes('--require-keytool'), 'deploy.yml must enforce keytool verification');

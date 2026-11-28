@@ -48,9 +48,15 @@ jobs:
       - name: TypeScript typecheck
         run: npm run typecheck
 
+      - name: Extract release sequence from version.json
+        id: seq
+        run: |
+          SEQ=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/version.json", "utf8")).releaseSequence || 309)')
+          echo "value=$SEQ" >> "$GITHUB_OUTPUT"
+
       - name: Production build (CI verification identity)
         env:
-          MINA_RELEASE_SEQUENCE: '9000'
+          MINA_RELEASE_SEQUENCE: ${{ steps.seq.outputs.value }}
           MINA_RELEASE_CHANNEL: 'staging'
           MINA_GIT_COMMIT: ${{ github.sha }}
         run: |

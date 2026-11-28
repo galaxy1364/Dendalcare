@@ -91,3 +91,11 @@ test('GE-0014: both pipelines archive before touching latest alias', () => {
     assert.ok(s.includes('[Download APK / دانلود مستقیم]'));
   }
 });
+
+test('GE-0014: archive failures are never ignored (no || true or || echo bypass on archive script)', () => {
+  const root = new URL('../', import.meta.url);
+  for (const name of ['deploy.yml', 'android-apk.yml']) {
+    const s = fs.readFileSync(new URL('.github/workflows/' + name, root), 'utf8');
+    assert.ok(!s.includes('node scripts/archive-android-release.mjs ||'), 'archive-android-release.mjs must never be ignored with ||');
+  }
+});

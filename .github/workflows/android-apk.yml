@@ -41,8 +41,8 @@ jobs:
         env:
           TARGET_CHANNEL: ${{ inputs.channel || 'stable' }}
         run: |
-          if [ "$TARGET_CHANNEL" = "stable" ] && [ "${GITHUB_REF}" != "refs/heads/main" ]; then
-            echo "ERROR: Stable Android APK release is strictly restricted to protected branch refs/heads/main (got ${GITHUB_REF})."
+          if [ "$TARGET_CHANNEL" != "debug-preview" ] && [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: Stable or candidate-only Android APK release is strictly restricted to protected branch refs/heads/main (got ${GITHUB_REF})."
             exit 1
           fi
 
@@ -144,6 +144,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          npm run sync:version
           gradle ${{ steps.sign_mode.outputs.gradle_task }} --no-daemon --stacktrace
 
       - name: Emit apk-release.json (env vars before node) & run apksigner + keytool verification report
@@ -316,7 +317,9 @@ jobs:
           PRERELEASE_FLAG: ${{ needs.build_candidate_apk.outputs.prerelease_flag }}
         run: |
           set -euo pipefail
-          node scripts/archive-android-release.mjs || echo "No previous android-latest to archive yet"
+          if [ "$RELEASE_TAG" = "android-latest" ]; then
+            node scripts/archive-android-release.mjs
+          fi
           NOTES="MinaDental Signed Android APK (Release #${{ needs.build_candidate_apk.outputs.release_sequence }})
 
           [Download APK / دانلود مستقیم](https://github.com/galaxy1364/Dendalcare/releases/download/${RELEASE_TAG}/MinaDental-android.apk)

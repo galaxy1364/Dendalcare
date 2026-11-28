@@ -3173,6 +3173,15 @@ export async function runAllP0ArchitectureAccessibilityTests(): Promise<P0TestRe
           'Session ID mismatch on reopen must automatically purge residual revoked-session records'
         );
 
+        // Pre-Scenario C: Verify revoked session sid_ge0034_session_2 cannot save, then activate valid new test session sid_ge0034_session_3
+        setClinicalDraftRuntimeSessionId('sid_ge0034_session_2');
+        const revSave = await saveProtectedClinicalDraft(draftKey, { diagnosis: 'REVOKED_SESSION_ATTEMPT' });
+        assert(revSave === false, 'Revoked session sid_ge0034_session_2 must be blocked from saving');
+
+        setClinicalDraftRuntimeSessionId('sid_ge0034_session_3');
+        const validSave3 = await saveProtectedClinicalDraft(draftKey, { diagnosis: 'SESSION_3_ACTIVE' });
+        assert(validSave3 === true, 'Newly activated valid session sid_ge0034_session_3 must save successfully');
+
         // Scenario C: Inbound cross-tab BroadcastChannel revocation immediately invalidates in-memory draft/key in current tab!
         const savedInTab1 = await saveProtectedClinicalDraft(draftKey, { diagnosis: 'TAB1_ACTIVE_DRAFT' });
         assert(savedInTab1 === true, 'Tab 1 active draft save must succeed');
