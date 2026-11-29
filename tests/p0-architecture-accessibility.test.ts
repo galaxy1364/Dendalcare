@@ -3205,6 +3205,142 @@ export async function runAllP0ArchitectureAccessibilityTests(): Promise<P0TestRe
           'Tab 1 MUST immediately block recovery once Tab 2 broadcasts logout/purge failure'
         );
 
+        // Scenario D: CacheStorage timeout returns UNKNOWN (distinct from ABSENT), fails closed on load/save
+        // WITHOUT deleting valid drafts, and a delayed CacheStorage clear NEVER deletes a newer revocation's sentinel!
+        const origCachesDesc = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+        try {
+          await purgeAllProtectedClinicalDrafts('ge0034_pre_scenario_d');
+          setClinicalDraftRuntimeAuthStatus('authenticated');
+          setClinicalDraftRuntimeSessionId('sid_ge0034_session_4');
+          clearLastDraftVaultError();
+
+          const validDraftBeforeTimeout = { diagnosis: 'VALID_DRAFT_MUST_SURVIVE_TIMEOUT' };
+          const savedBeforeTimeout = await saveProtectedClinicalDraft(draftKey, validDraftBeforeTimeout, {
+            clientRequestId: 'ge0034-timeout-preserve-01',
+          });
+          assert(savedBeforeTimeout === true, 'Valid draft save before CacheStorage timeout test must succeed');
+
+          // D1: Inject hanging CacheStorage -> timeout must yield UNKNOWN (not ABSENT), block load & save,
+          // and NEVER delete the valid draft in IndexedDB.
+          const mockCacheEntries = new Map<string, string>();
+          let hangCacheOpen = true;
+          let delayedDeleteRelease: (() => void) | null = null;
+          let interceptNextDelete = false;
+          const mockCacheObj = {
+            match: async (url: string) => {
+              const raw = mockCacheEntries.get(url);
+              if (raw === undefined) return undefined;
+              return { text: async () => raw };
+            },
+            put: async (url: string, resp: { text: () => Promise<string> }) => {
+              mockCacheEntries.set(url, await resp.text());
+            },
+            delete: async (url: string) => {
+              if (interceptNextDelete) {
+                interceptNextDelete = false;
+                await new Promise<void>((resolve) => {
+                  delayedDeleteRelease = resolve;
+                });
+              }
+              return mockCacheEntries.delete(url);
+            },
+          };
+          Object.defineProperty(globalThis, 'caches', {
+            configurable: true,
+            writable: true,
+            value: {
+              open: async () => {
+                if (hangCacheOpen) {
+                  return await new Promise(() => {
+                    // intentionally never resolves to trigger 500ms timeout
+                  });
+                }
+                return mockCacheObj;
+              },
+              delete: async () => {
+                mockCacheEntries.clear();
+                return true;
+              },
+            },
+          });
+
+          const auditUnderTimeout = await inspectEncryptedDraftVaultForAudit();
+          assert(
+            auditUnderTimeout.pendingPurgeSentinelState === 'UNKNOWN' &&
+              auditUnderTimeout.hasPendingPurgeSentinel === false,
+            `CacheStorage timeout must report UNKNOWN (distinct from PRESENT/ABSENT), got ${JSON.stringify(auditUnderTimeout)}`
+          );
+
+          const loadUnderTimeout = await loadProtectedClinicalDraft(draftKey);
+          assert(
+            loadUnderTimeout === null && getLastDraftVaultError()?.code === 'PURGE_SENTINEL_STATE_UNKNOWN',
+            `Load under CacheStorage timeout must fail closed with PURGE_SENTINEL_STATE_UNKNOWN, got load=${JSON.stringify(loadUnderTimeout)}, err=${JSON.stringify(getLastDraftVaultError())}`
+          );
+
+          const saveUnderTimeout = await saveProtectedClinicalDraft(draftKey, { diagnosis: 'BLOCKED_UNDER_UNKNOWN' });
+          assert(
+            saveUnderTimeout === false && getLastDraftVaultError()?.code === 'PURGE_SENTINEL_STATE_UNKNOWN',
+            `Save under CacheStorage timeout must fail closed with PURGE_SENTINEL_STATE_UNKNOWN, got save=${saveUnderTimeout}, err=${JSON.stringify(getLastDraftVaultError())}`
+          );
+
+          // Valid draft MUST still exist intact in IndexedDB (timeout never purged it) and recover once CacheStorage returns ABSENT!
+          hangCacheOpen = false;
+          const auditAfterRecovery = await inspectEncryptedDraftVaultForAudit();
+          assert(
+            auditAfterRecovery.pendingPurgeSentinelState === 'ABSENT' &&
+              auditAfterRecovery.keyCount === 1 &&
+              auditAfterRecovery.ciphertextCount === 1,
+            `Valid draft must NOT be deleted by CacheStorage timeout and state must return ABSENT on recovery, got ${JSON.stringify(auditAfterRecovery)}`
+          );
+
+          const recoveredAfterTimeout = await loadProtectedClinicalDraft<typeof validDraftBeforeTimeout>(draftKey);
+          assert(
+            recoveredAfterTimeout?.values.diagnosis === 'VALID_DRAFT_MUST_SURVIVE_TIMEOUT' &&
+              recoveredAfterTimeout?.clientRequestId === 'ge0034-timeout-preserve-01',
+            `Valid draft must still recover cleanly once CacheStorage becomes healthy, got ${JSON.stringify(recoveredAfterTimeout)}`
+          );
+
+          // D2: Delayed CacheStorage clear MUST NEVER delete a sentinel written by a NEWER session revocation!
+          // Seed an older sentinel in CacheStorage, start a clean purge whose cache.delete stalls past timeout,
+          // then trigger a newer failed revocation that writes a newer sentinel, then release the stalled delete.
+          mockCacheEntries.set(
+            'https://vault-fence.minadental.local/pending-purge',
+            JSON.stringify({ pendingPurge: true, revokedEpoch: 'old_epoch_1', failedAt: Date.now() - 5000 })
+          );
+          interceptNextDelete = true;
+          const cleanPurgeWithDelayedCacheDelete = await purgeAllProtectedClinicalDrafts('ge0034_delayed_clear');
+          assert(cleanPurgeWithDelayedCacheDelete === true, 'Clean IDB purge before newer revocation must succeed');
+          assert(delayedDeleteRelease !== null, 'Stalled cache.delete must be captured in-flight');
+
+          // Newer session revocation fails on IDB clear and writes a NEWER sentinel into CacheStorage
+          setClinicalDraftRuntimeSessionId('sid_ge0034_session_5');
+          env.setIndexedDbFailureMode('clear_error');
+          const newerFailedPurge = await purgeAllProtectedClinicalDrafts('ge0034_newer_revocation_sign_out');
+          assert(newerFailedPurge === false, 'Newer revocation with clear_error must fail and persist sentinel');
+          const newerRawBeforeRelease = mockCacheEntries.get('https://vault-fence.minadental.local/pending-purge') || '';
+          assert(
+            newerRawBeforeRelease.includes('"pendingPurge":true'),
+            `Newer revocation sentinel must exist in CacheStorage before releasing stale delete, got ${newerRawBeforeRelease}`
+          );
+
+          // Now release the OLD delayed cache.delete and let microtasks settle
+          (delayedDeleteRelease as () => void)();
+          await new Promise((r) => setTimeout(r, 30));
+
+          const sentinelAfterDelayedClear = mockCacheEntries.get('https://vault-fence.minadental.local/pending-purge') || '';
+          assert(
+            sentinelAfterDelayedClear.includes('"pendingPurge":true'),
+            `Delayed CacheStorage clear MUST NEVER delete the newer revocation sentinel, got "${sentinelAfterDelayedClear}"`
+          );
+          env.setIndexedDbFailureMode('none');
+        } finally {
+          if (origCachesDesc) {
+            Object.defineProperty(globalThis, 'caches', origCachesDesc);
+          } else {
+            delete (globalThis as any).caches;
+          }
+        }
+
         tab2Channel.close();
         siblingChannel.close();
         (globalThis.localStorage as any).setItem = origLsSetItem;

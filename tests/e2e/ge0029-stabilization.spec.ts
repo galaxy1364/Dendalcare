@@ -1110,31 +1110,118 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
         cookieHasPhi: false,
       });
 
-    // Close Tab 2 and Tab 1, then open brand-new Tab 3 with a NEW authenticated session (IndexedDB healthy again)
+    // Close Tab 2 and Tab 1
     await tab2.close();
     await page.close();
 
-    const tab3 = await context.newPage();
-    await installAuthenticatedClinicSessionMocks(tab3, 'sid_ge0034_mt_session_2');
-    await tab3.setViewportSize({ width: 390, height: 844 });
-    await tab3.goto('/#/', { waitUntil: 'domcontentloaded' });
-    await tab3.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
-    await signInViaClinicUi(tab3);
+    // Tab 3a: Replay the EXACT SAME REVOKED session (sid_ge0034_mt_session_1) while IndexedDB write/clear
+    // remains failing (readonly reads still work so residual ciphertext + key remain physically readable!).
+    // Recovery MUST be strictly blocked by the persistent fence despite matching revoked session_id & intact IDB data.
+    const tab3Revoked = await context.newPage();
+    await tab3Revoked.addInitScript(() => {
+      const origTx = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (
+        this: IDBDatabase,
+        storeNames: string | Iterable<string>,
+        mode?: IDBTransactionMode,
+        options?: IDBTransactionOptions
+      ) {
+        if (mode === 'readwrite') {
+          throw new DOMException('ReadOnlyError simulated during revoked-session replay', 'ReadOnlyError');
+        }
+        return origTx.call(this, storeNames as any, mode, options);
+      };
+      const failDeleteDb = () => {
+        const req: any = {};
+        setTimeout(() => {
+          if (typeof req.onerror === 'function') req.onerror(new Event('error'));
+        }, 0);
+        return req;
+      };
+      if (typeof IDBFactory !== 'undefined' && IDBFactory.prototype) {
+        Object.defineProperty(IDBFactory.prototype, 'deleteDatabase', {
+          configurable: true,
+          writable: true,
+          value: failDeleteDb,
+        });
+      }
+      indexedDB.deleteDatabase = failDeleteDb as any;
+    });
+    await installAuthenticatedClinicSessionMocks(tab3Revoked, 'sid_ge0034_mt_session_1');
+    await tab3Revoked.setViewportSize({ width: 390, height: 844 });
+    await tab3Revoked.goto('/#/', { waitUntil: 'domcontentloaded' });
+    await tab3Revoked.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+    await signInViaClinicUi(tab3Revoked);
 
-    await tab3.goto('/#/patient_form', { waitUntil: 'domcontentloaded' });
-    await tab3.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+    await tab3Revoked.goto('/#/patient_form', { waitUntil: 'domcontentloaded' });
+    await tab3Revoked.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+    await expect(tab3Revoked.getByTestId('patient_form_fullscreen_page')).toBeVisible();
 
-    // Tab 3 MUST NEVER recover the revoked session's residual draft AND must auto-complete deferred purge!
-    await expect(tab3.getByTestId('protected_draft_recovered_banner')).toHaveCount(0);
-    await expect(tab3.getByPlaceholder('مثلاً سارا')).toHaveValue('');
+    // Prove residual ciphertext + key are STILL physically in IndexedDB and cookie fence is active,
+    // yet replaying the exact revoked session recovers ZERO previous PHI!
+    const revokedReplayState = await tab3Revoked.evaluate(async () => {
+      const dbName = 'MinaDentalClinicalDraftVault_v1__npzcweiphmyhtzxxnlov';
+      const idbCounts = await new Promise<{ cipherCount: number; keyCount: number }>((resolve) => {
+        const req = indexedDB.open(dbName);
+        req.onsuccess = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('draft_ciphertexts') || !db.objectStoreNames.contains('draft_keys')) {
+            db.close();
+            resolve({ cipherCount: 0, keyCount: 0 });
+            return;
+          }
+          const tx = db.transaction(['draft_ciphertexts', 'draft_keys'], 'readonly');
+          const c = tx.objectStore('draft_ciphertexts').count();
+          const k = tx.objectStore('draft_keys').count();
+          tx.oncomplete = () => {
+            db.close();
+            resolve({ cipherCount: c.result, keyCount: k.result });
+          };
+        };
+      });
+      return {
+        ...idbCounts,
+        cookieHasFence: document.cookie.includes('minadental_vault_pending_purge_'),
+      };
+    });
+    expect(revokedReplayState).toEqual({
+      cipherCount: 1,
+      keyCount: 1,
+      cookieHasFence: true,
+    });
+    await expect(tab3Revoked.getByTestId('protected_draft_recovered_banner')).toHaveCount(0);
+    await expect(tab3Revoked.getByPlaceholder('مثلاً سارا')).toHaveValue('');
+    await expect(tab3Revoked.getByPlaceholder('مثلاً رضایی')).toHaveValue('');
     await expect(
-      tab3.getByPlaceholder('حساسیت دارویی، بیماری زمینه‌ای یا توضیحات پذیرش...')
+      tab3Revoked.getByPlaceholder('حساسیت دارویی، بیماری زمینه‌ای یا توضیحات پذیرش...')
+    ).toHaveValue('');
+
+    // Clear the replayed revoked session via real UI sign-out before closing Tab 3a
+    await signOutViaClinicUi(tab3Revoked);
+    await tab3Revoked.close();
+
+    // Tab 3b: Open brand-new tab with a NEW authenticated session (IndexedDB healthy again)
+    const tab3New = await context.newPage();
+    await installAuthenticatedClinicSessionMocks(tab3New, 'sid_ge0034_mt_session_2');
+    await tab3New.setViewportSize({ width: 390, height: 844 });
+    await tab3New.goto('/#/', { waitUntil: 'domcontentloaded' });
+    await tab3New.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+    await signInViaClinicUi(tab3New);
+
+    await tab3New.goto('/#/patient_form', { waitUntil: 'domcontentloaded' });
+    await tab3New.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+
+    // New session MUST ALSO never recover residual draft AND must auto-complete deferred purge cleanly!
+    await expect(tab3New.getByTestId('protected_draft_recovered_banner')).toHaveCount(0);
+    await expect(tab3New.getByPlaceholder('مثلاً سارا')).toHaveValue('');
+    await expect(
+      tab3New.getByPlaceholder('حساسیت دارویی، بیماری زمینه‌ای یا توضیحات پذیرش...')
     ).toHaveValue('');
 
     await expect
       .poll(
         async () =>
-          tab3.evaluate(async () => {
+          tab3New.evaluate(async () => {
             const dbName = 'MinaDentalClinicalDraftVault_v1__npzcweiphmyhtzxxnlov';
             const idbCounts = await new Promise<{ cipherCount: number; keyCount: number }>((resolve) => {
               const req = indexedDB.open(dbName);
@@ -1167,6 +1254,6 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
         cookieHasFence: false,
       });
 
-    await tab3.close();
+    await tab3New.close();
   });
 });

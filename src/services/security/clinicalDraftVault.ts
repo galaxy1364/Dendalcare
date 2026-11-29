@@ -55,6 +55,7 @@ export type DraftVaultErrorCode =
   | 'INDEXEDDB_CIPHER_PUT_FAILED'
   | 'INDEXEDDB_PURGE_FAILED'
   | 'PURGE_SENTINEL_STORAGE_FAILED'
+  | 'PURGE_SENTINEL_STATE_UNKNOWN'
   | 'PURGE_INCOMPLETE_RECOVERY_BLOCKED'
   | 'LEGACY_DRAFT_MISSING_SESSION_ID'
   | 'REVOKED_SESSION_BLOCKED'
@@ -120,12 +121,22 @@ let lastDraftVaultError: DraftVaultFailureInfo | null = null;
 const inFlightWriteTasks = new Set<Promise<unknown>>();
 let vaultTabInstanceId = `tab_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`;
 let vaultBroadcastChannel: BroadcastChannel | null = null;
+let cacheStorageSentinelMutationGen = 0;
+let latestRequiredCacheSentinel: { gen: number; payload: PendingPurgeSentinel } | null = null;
+
+export type PendingPurgeSentinelState = 'PRESENT' | 'ABSENT' | 'UNKNOWN';
 
 interface PendingPurgeSentinel {
   pendingPurge: true;
   revokedEpoch?: string;
   failedAt: number;
+  sentinelGen?: number;
 }
+
+type PendingPurgeSentinelCheckResult =
+  | { state: 'PRESENT'; sentinel: PendingPurgeSentinel }
+  | { state: 'ABSENT' }
+  | { state: 'UNKNOWN'; reason: 'CACHE_STORAGE_TIMEOUT' | 'CACHE_STORAGE_ERROR' };
 
 interface VaultBroadcastMessage {
   type: 'VAULT_PURGE_START' | 'VAULT_PURGE_FAILED' | 'VAULT_PURGE_COMPLETE';
@@ -145,6 +156,9 @@ function parsePendingPurgeRaw(raw: string | null | undefined): PendingPurgeSenti
         pendingPurge: true,
         ...(typeof parsed.revokedEpoch === 'string' && parsed.revokedEpoch ? { revokedEpoch: parsed.revokedEpoch } : {}),
         failedAt: Number(parsed.failedAt || Date.now()),
+        ...(typeof parsed.sentinelGen === 'number' && Number.isFinite(parsed.sentinelGen)
+          ? { sentinelGen: parsed.sentinelGen }
+          : {}),
       };
     }
   } catch {
@@ -205,52 +219,68 @@ function clearPendingPurgeCookie(): void {
 
 const CACHE_STORAGE_SENTINEL_TIMEOUT_MS = 500;
 
-function withCacheStorageTimeout<T>(work: Promise<T>, fallback: T): Promise<T> {
-  return new Promise<T>((resolve) => {
+function raceWithCacheStorageTimeout<T>(
+  work: Promise<T>
+): Promise<{ ok: true; value: T } | { ok: false; timedOut: boolean; error?: unknown }> {
+  return new Promise((resolve) => {
     let settled = false;
     const timer = setTimeout(() => {
       if (!settled) {
         settled = true;
-        resolve(fallback);
+        resolve({ ok: false, timedOut: true });
       }
     }, CACHE_STORAGE_SENTINEL_TIMEOUT_MS);
     work
-      .then((val) => {
+      .then((value) => {
         if (!settled) {
           settled = true;
           clearTimeout(timer);
-          resolve(val);
+          resolve({ ok: true, value });
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (!settled) {
           settled = true;
           clearTimeout(timer);
-          resolve(fallback);
+          resolve({ ok: false, timedOut: false, error });
         }
       });
   });
 }
 
-async function readPendingPurgeCacheStorage(): Promise<PendingPurgeSentinel | null> {
+async function readPendingPurgeCacheStorage(): Promise<PendingPurgeSentinelCheckResult> {
   try {
-    if (typeof caches === 'undefined' || typeof caches.open !== 'function') return null;
-    return await withCacheStorageTimeout(
+    if (typeof caches === 'undefined' || typeof caches.open !== 'function') {
+      return { state: 'ABSENT' };
+    }
+    const result = await raceWithCacheStorageTimeout<PendingPurgeSentinelCheckResult>(
       (async () => {
         const cache = await caches.open(CLINICAL_DRAFT_PENDING_PURGE_CACHE_NAME);
         const matched = await cache.match(PENDING_PURGE_CACHE_URL);
-        if (!matched) return null;
+        if (!matched) return { state: 'ABSENT' };
         const text = await matched.text();
-        return parsePendingPurgeRaw(text) ?? { pendingPurge: true, failedAt: Date.now() };
-      })(),
-      null
+        return {
+          state: 'PRESENT',
+          sentinel: parsePendingPurgeRaw(text) ?? { pendingPurge: true, failedAt: Date.now() },
+        };
+      })()
     );
+    if (!result.ok) {
+      return {
+        state: 'UNKNOWN',
+        reason: result.timedOut ? 'CACHE_STORAGE_TIMEOUT' : 'CACHE_STORAGE_ERROR',
+      };
+    }
+    return result.value;
   } catch {
-    return null;
+    return { state: 'UNKNOWN', reason: 'CACHE_STORAGE_ERROR' };
   }
 }
 
-async function writePendingPurgeCacheStorage(payload: PendingPurgeSentinel): Promise<boolean> {
+async function writePendingPurgeCacheStorage(
+  payload: PendingPurgeSentinel,
+  expectedGen: number
+): Promise<boolean> {
   try {
     if (
       typeof caches === 'undefined' ||
@@ -259,9 +289,11 @@ async function writePendingPurgeCacheStorage(payload: PendingPurgeSentinel): Pro
     ) {
       return false;
     }
-    return await withCacheStorageTimeout(
+    const result = await raceWithCacheStorageTimeout<boolean>(
       (async () => {
+        if (cacheStorageSentinelMutationGen !== expectedGen) return false;
         const cache = await caches.open(CLINICAL_DRAFT_PENDING_PURGE_CACHE_NAME);
+        if (cacheStorageSentinelMutationGen !== expectedGen) return false;
         await cache.put(
           PENDING_PURGE_CACHE_URL,
           new Response(JSON.stringify(payload), {
@@ -269,20 +301,55 @@ async function writePendingPurgeCacheStorage(payload: PendingPurgeSentinel): Pro
           })
         );
         return true;
-      })(),
-      false
+      })()
     );
+    return result.ok ? result.value : false;
   } catch {
     return false;
   }
 }
 
-async function clearPendingPurgeCacheStorage(): Promise<void> {
+async function clearPendingPurgeCacheStorage(
+  expectedGen: number,
+  expectedPurgeCounter: number | undefined,
+  clearStartedAt: number
+): Promise<void> {
   try {
-    if (typeof caches === 'undefined' || typeof caches.delete !== 'function') return;
-    await withCacheStorageTimeout(
-      caches.delete(CLINICAL_DRAFT_PENDING_PURGE_CACHE_NAME).then(() => undefined),
-      undefined
+    if (typeof caches === 'undefined' || typeof caches.open !== 'function') return;
+    const isSuperseded = () =>
+      cacheStorageSentinelMutationGen !== expectedGen ||
+      (expectedPurgeCounter !== undefined && purgeEpochCounter !== expectedPurgeCounter) ||
+      purgeIncompleteBlocked ||
+      latestRequiredCacheSentinel !== null;
+
+    await raceWithCacheStorageTimeout<void>(
+      (async () => {
+        if (isSuperseded()) return;
+        const cache = await caches.open(CLINICAL_DRAFT_PENDING_PURGE_CACHE_NAME);
+        if (isSuperseded()) return;
+        const matched = await cache.match(PENDING_PURGE_CACHE_URL);
+        if (!matched || isSuperseded()) return;
+        const existingText = await matched.text();
+        if (isSuperseded()) return;
+        const existing = parsePendingPurgeRaw(existingText);
+        // Never delete a newer cross-tab or newer-revocation sentinel created after this clear began
+        if (
+          existing &&
+          ((typeof existing.failedAt === 'number' && existing.failedAt > clearStartedAt) ||
+            (typeof existing.sentinelGen === 'number' && existing.sentinelGen > expectedGen))
+        ) {
+          return;
+        }
+        if (typeof cache.delete === 'function') {
+          await cache.delete(PENDING_PURGE_CACHE_URL);
+        }
+        // Post-delete safety net: if a newer revocation happened while cache.delete was delayed,
+        // immediately re-persist the newer revocation's sentinel so it is never lost.
+        const required = latestRequiredCacheSentinel;
+        if (required && required.gen > expectedGen) {
+          void writePendingPurgeCacheStorage(required.payload, required.gen);
+        }
+      })()
     );
   } catch {
     // ignore CacheStorage cleanup errors
@@ -309,21 +376,25 @@ function readPendingPurgeSentinelSync(): PendingPurgeSentinel | null {
   return readPendingPurgeCookie();
 }
 
-async function readPendingPurgeSentinelAsync(): Promise<PendingPurgeSentinel | null> {
+async function readPendingPurgeSentinelStatusAsync(): Promise<PendingPurgeSentinelCheckResult> {
   const syncSentinel = readPendingPurgeSentinelSync();
-  if (syncSentinel) return syncSentinel;
+  if (syncSentinel) return { state: 'PRESENT', sentinel: syncSentinel };
   return await readPendingPurgeCacheStorage();
 }
 
 async function writePendingPurgeSentinel(
   revokedEpoch?: string
 ): Promise<{ persisted: boolean; channels: string[] }> {
-  // ZERO PHI: stores only opaque boolean flag, timestamp, and random hex epoch (never clinical/patient/user data).
+  // ZERO PHI: stores only opaque boolean flag, timestamp, generation, and random hex epoch (never clinical/patient/user data).
+  cacheStorageSentinelMutationGen += 1;
+  const myGen = cacheStorageSentinelMutationGen;
   const payload: PendingPurgeSentinel = {
     pendingPurge: true,
     ...(revokedEpoch ? { revokedEpoch } : {}),
     failedAt: Date.now(),
+    sentinelGen: myGen,
   };
+  latestRequiredCacheSentinel = { gen: myGen, payload };
   const serialized = JSON.stringify(payload);
   const channels: string[] = [];
 
@@ -353,7 +424,7 @@ async function writePendingPurgeSentinel(
     channels.push('cookie');
   }
 
-  if (await writePendingPurgeCacheStorage(payload)) {
+  if (await writePendingPurgeCacheStorage(payload, myGen)) {
     channels.push('cacheStorage');
   }
 
@@ -366,7 +437,15 @@ async function writePendingPurgeSentinel(
   return { persisted, channels };
 }
 
-async function clearPendingPurgeSentinel(): Promise<void> {
+async function clearPendingPurgeSentinel(expectedPurgeCounter?: number): Promise<void> {
+  if (expectedPurgeCounter !== undefined && purgeEpochCounter !== expectedPurgeCounter) {
+    return;
+  }
+  cacheStorageSentinelMutationGen += 1;
+  const myGen = cacheStorageSentinelMutationGen;
+  const clearStartedAt = Date.now();
+  latestRequiredCacheSentinel = null;
+
   try {
     if (typeof localStorage !== 'undefined' && localStorage) {
       localStorage.removeItem(CLINICAL_DRAFT_PENDING_PURGE_SENTINEL_KEY);
@@ -382,12 +461,13 @@ async function clearPendingPurgeSentinel(): Promise<void> {
     // ignore storage removal errors
   }
   clearPendingPurgeCookie();
-  await clearPendingPurgeCacheStorage();
+  await clearPendingPurgeCacheStorage(myGen, expectedPurgeCounter, clearStartedAt);
 }
 
-async function isVaultPurgePendingAsync(): Promise<boolean> {
-  if (purgeIncompleteBlocked) return true;
-  return (await readPendingPurgeSentinelAsync()) !== null;
+async function getVaultPendingPurgeStateAsync(): Promise<PendingPurgeSentinelState> {
+  if (purgeIncompleteBlocked) return 'PRESENT';
+  const status = await readPendingPurgeSentinelStatusAsync();
+  return status.state;
 }
 
 function broadcastVaultEvent(msg: Omit<VaultBroadcastMessage, 'senderId' | 'ts'>): void {
@@ -420,6 +500,10 @@ function applyCrossTabPurgeSignal(msg: VaultBroadcastMessage): void {
   memoryEncryptedStore.clear();
   memoryKeyRecord = null;
   cachedEpoch = isWebCryptoUsable() ? generateRandomHex(16) : `${Date.now()}_${purgeEpochCounter}`;
+
+  if (msg.type === 'VAULT_PURGE_START' || msg.type === 'VAULT_PURGE_FAILED') {
+    cacheStorageSentinelMutationGen += 1;
+  }
 
   if (msg.type === 'VAULT_PURGE_FAILED') {
     purgeIncompleteBlocked = true;
@@ -470,6 +554,8 @@ export function resetClinicalDraftVaultMemoryForBrowserReopenTest(): void {
   cachedEpoch = '';
   purgeEpochCounter = 0;
   purgeIncompleteBlocked = false;
+  cacheStorageSentinelMutationGen += 1;
+  latestRequiredCacheSentinel = null;
   revokedKeyEpochs.clear();
   clearRevokedClinicalDraftSessionsForTest();
   setClinicalDraftRuntimeSessionId(null);
@@ -1155,7 +1241,16 @@ export async function saveProtectedClinicalDraft<T extends Record<string, unknow
     return false;
   };
 
-  if (await isVaultPurgePendingAsync()) {
+  const pendingPurgeState = await getVaultPendingPurgeStateAsync();
+  if (pendingPurgeState === 'UNKNOWN') {
+    recordDraftVaultError(
+      'PURGE_SENTINEL_STATE_UNKNOWN',
+      'وضعیت نشانگر پاکسازی (CacheStorage) نامشخص است؛ ذخیره پیش‌نویس به‌صورت Fail-Closed مسدود شد بدون آن‌که پیش‌نویس معتبر حذف شود.',
+      scopeKey
+    );
+    return false;
+  }
+  if (pendingPurgeState === 'PRESENT') {
     if (isStaleOrAborted()) {
       return false;
     }
@@ -1270,7 +1365,15 @@ export async function loadProtectedClinicalDraft<T extends Record<string, unknow
     return null;
   }
 
-  if (await isVaultPurgePendingAsync()) {
+  const pendingPurgeState = await getVaultPendingPurgeStateAsync();
+  if (pendingPurgeState === 'UNKNOWN') {
+    recordDraftVaultError(
+      'PURGE_SENTINEL_STATE_UNKNOWN',
+      'وضعیت نشانگر پاکسازی (CacheStorage) نامشخص است؛ بازیابی پیش‌نویس به‌صورت Fail-Closed مسدود شد بدون آن‌که پیش‌نویس معتبر حذف شود.'
+    );
+    return null;
+  }
+  if (pendingPurgeState === 'PRESENT') {
     recordDraftVaultError(
       'PURGE_INCOMPLETE_RECOVERY_BLOCKED',
       'به‌دلیل شکست پاکسازی قبلی IndexedDB، بازیابی پیش‌نویس باقیمانده مسدود و پاکسازی مجدداً اجرا شد.'
@@ -1424,6 +1527,7 @@ export async function purgeAllProtectedClinicalDrafts(reason = 'security_purge')
     revokeClinicalDraftSessionId(revokedSessionId);
   }
   purgeEpochCounter += 1;
+  const myPurgeCounter = purgeEpochCounter;
   memoryEncryptedStore.clear();
   memoryKeyRecord = null;
   cachedEpoch = isWebCryptoUsable() ? generateRandomHex(16) : `${Date.now()}_${purgeEpochCounter}`;
@@ -1468,8 +1572,13 @@ export async function purgeAllProtectedClinicalDrafts(reason = 'security_purge')
     return false;
   }
 
+  // If a newer purge started while this IndexedDB clear was in flight, never clear the newer purge's fence.
+  if (purgeEpochCounter !== myPurgeCounter) {
+    return false;
+  }
+
   purgeIncompleteBlocked = false;
-  await clearPendingPurgeSentinel();
+  await clearPendingPurgeSentinel(myPurgeCounter);
   broadcastVaultEvent({
     type: 'VAULT_PURGE_COMPLETE',
     revokedEpoch: previousEpoch || undefined,
@@ -1524,12 +1633,16 @@ export async function inspectEncryptedDraftVaultForAudit(): Promise<{
   purgeEpochCounter: number;
   purgeIncompleteBlocked: boolean;
   hasPendingPurgeSentinel: boolean;
+  pendingPurgeSentinelState: PendingPurgeSentinelState;
   lastError: DraftVaultFailureInfo | null;
   records: StoredEncryptedDraftRecord[];
 }> {
   const keys = await idbGetAll<StoredDraftKeyRecord>(STORE_KEYS);
   const records = await idbGetAll<StoredEncryptedDraftRecord>(STORE_CIPHERS);
-  const sentinel = await readPendingPurgeSentinelAsync();
+  const sentinelStatus = await readPendingPurgeSentinelStatusAsync();
+  const effectiveState: PendingPurgeSentinelState = purgeIncompleteBlocked
+    ? 'PRESENT'
+    : sentinelStatus.state;
   return {
     dbName: CLINICAL_DRAFT_IDB_NAME,
     keyCount: keys.length,
@@ -1537,7 +1650,8 @@ export async function inspectEncryptedDraftVaultForAudit(): Promise<{
     memoryCiphertextCount: memoryEncryptedStore.size,
     purgeEpochCounter,
     purgeIncompleteBlocked,
-    hasPendingPurgeSentinel: sentinel !== null,
+    hasPendingPurgeSentinel: effectiveState === 'PRESENT',
+    pendingPurgeSentinelState: effectiveState,
     lastError: lastDraftVaultError,
     records,
   };

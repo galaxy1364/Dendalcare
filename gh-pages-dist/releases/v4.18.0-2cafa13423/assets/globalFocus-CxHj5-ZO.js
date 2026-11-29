@@ -1,1 +1,0 @@
-import{Et as e,Tt as t}from"./index-80RvafID.js";function n(e){t(e)}function r(t,n){return e(t,e=>{n({...e,section:e.section})})}export{r as n,n as t};
