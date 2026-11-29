@@ -45,6 +45,7 @@ export function FinanceDebtorsTab({
   safteh,
   reminders,
   searchQuery,
+  focusedPatientId,
   onRefreshAll,
 }: {
   patients: Patient[];
@@ -55,11 +56,12 @@ export function FinanceDebtorsTab({
   safteh: Safteh[];
   reminders: Reminder[];
   searchQuery: string;
+  focusedPatientId?: string | null;
   onRefreshAll: () => void;
 }) {
   const today = todayGregorian();
   const [filterMode, setFilterMode] = useState<'all_debtors' | 'overdue' | 'uncovered' | 'checks_due' | 'installments_due'>('all_debtors');
-  const [expandedPatientId, setExpandedPatientId] = useState<string | null>(null);
+  const [expandedPatientId, setExpandedPatientId] = useState<string | null>(focusedPatientId ?? null);
   const [leadDaysBefore, setLeadDaysBefore] = useState<number>(3);
   const [syncingReminders, setSyncingReminders] = useState(false);
   const [syncResultMsg, setSyncResultMsg] = useState<string | null>(null);
@@ -107,17 +109,23 @@ export function FinanceDebtorsTab({
     else if (filterMode === 'checks_due') list = list.filter((l) => l.collectibleChecks.length > 0 || l.guaranteeChecks.length > 0);
     else if (filterMode === 'installments_due') list = list.filter((l) => l.installments.length > 0);
 
+    if (focusedPatientId) {
+      const exactMatch = list.filter((l) => l.patient.id === focusedPatientId);
+      if (exactMatch.length > 0) return exactMatch;
+    }
+
     const q = searchQuery.trim().toLowerCase();
     if (q) {
       list = list.filter(
         (l) =>
+          l.patient.id.toLowerCase() === q ||
           `${l.patient.first_name} ${l.patient.last_name}`.toLowerCase().includes(q) ||
           l.patient.phone?.includes(q) ||
           l.treatments.some((t) => t.tooth_numbers?.includes(q) || t.diagnosis?.toLowerCase().includes(q))
       );
     }
     return list;
-  }, [patientLedgers, filterMode, searchQuery]);
+  }, [patientLedgers, filterMode, searchQuery, focusedPatientId]);
 
   const allocationPreview = useMemo(() => {
     if (!quickPayPatient) return null;
@@ -302,7 +310,7 @@ export function FinanceDebtorsTab({
           <button
             key={f.id}
             onClick={() => setFilterMode(f.id)}
-            className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all haptic ${filterMode === f.id ? 'bg-slate-800 text-white shadow-sm' : 'bg-white/80 text-gray-600 border border-gray-200'}`}
+            className={`min-h-[var(--md-touch-min,48px)] px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all haptic ${filterMode === f.id ? 'bg-slate-800 text-white shadow-sm' : 'bg-white/80 text-gray-600 border border-gray-200'}`}
           >
             {f.label}
           </button>
@@ -318,14 +326,27 @@ export function FinanceDebtorsTab({
       ) : (
         <div className="space-y-2.5 stagger">
           {filteredLedgers.map((item) => {
-            const isExpanded = expandedPatientId === item.patient.id;
+            const isExpanded = expandedPatientId === item.patient.id || focusedPatientId === item.patient.id;
             return (
               <div
                 key={item.patient.id}
                 className="glass-card p-3.5 transition-all"
                 style={{ borderRight: item.isOverdue ? '4px solid #EF4444' : item.uncoveredDebt > 0 ? '4px solid #F59E0B' : '4px solid #10B981' }}
               >
-                <div className="flex items-start justify-between gap-2 cursor-pointer" onClick={() => setExpandedPatientId(isExpanded ? null : item.patient.id)}>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isExpanded}
+                  aria-label={`باز کردن جزئیات بدهی ${item.patient.first_name} ${item.patient.last_name}`}
+                  className="flex items-start justify-between gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-xl"
+                  onClick={() => setExpandedPatientId(isExpanded ? null : item.patient.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setExpandedPatientId(isExpanded ? null : item.patient.id);
+                    }
+                  }}
+                >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-bold text-sm shrink-0" style={{ background: item.isOverdue ? '#DC2626' : '#059669' }}>
                       {item.patient.first_name[0]}
@@ -337,24 +358,24 @@ export function FinanceDebtorsTab({
                         {!item.isOverdue && item.isUpcoming && <Badge color="#D97706" bg="#FEF3C7">نزدیک سررسید</Badge>}
                         {item.unappliedCredit > 0 && <Badge color="#0284C7" bg="#E0F2FE">بستانکاری: {fmtToman(item.unappliedCredit)} ت</Badge>}
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] text-gray-500 mt-0.5 flex-wrap">
-                        {item.patient.phone && <span className="flex items-center gap-1"><Phone size={10} /> {item.patient.phone}</span>}
+                      <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5 flex-wrap">
+                        {item.patient.phone && <span className="flex items-center gap-1"><Phone size={11} /> {item.patient.phone}</span>}
                         {item.nearestDueDate && <span className="text-amber-700 font-semibold">سررسید: {toJalaliStr(item.nearestDueDate)}</span>}
                       </div>
                     </div>
                   </div>
                   <div className="text-left shrink-0 flex items-center gap-2">
                     <div>
-                      <p className="text-[10px] text-gray-400">مانده بدهی</p>
+                      <p className="text-[11px] text-gray-500">مانده بدهی</p>
                       <p className="text-sm font-black text-rose-600 tabular-nums">{fmtToman(item.totalRemainingDebt)} ت</p>
                     </div>
-                    <div className="w-7 h-7 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500">
+                    <div className="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500">
                       {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5 mt-2.5 pt-2 border-t border-gray-100 text-[10px]">
+                <div className="grid grid-cols-3 gap-1.5 mt-2.5 pt-2 border-t border-gray-100 text-[11px]">
                   <div className="bg-emerald-50/80 rounded-xl px-2 py-1.5"><span className="text-gray-500 block">خالص پرداختی</span><strong className="text-emerald-700 tabular-nums">{fmtToman(item.netPaidTotal)} ت</strong></div>
                   <div className="bg-amber-50/80 rounded-xl px-2 py-1.5"><span className="text-gray-500 block">چک وصولی و قسط</span><strong className="text-amber-700 tabular-nums">{fmtToman(item.installmentRemaining + item.collectiblePendingChecksAmount)} ت</strong></div>
                   <div className="bg-rose-50/80 rounded-xl px-2 py-1.5"><span className="text-gray-500 block">بدهی بدون پوشش</span><strong className="text-rose-700 tabular-nums">{fmtToman(item.uncoveredDebt)} ت</strong></div>
@@ -369,11 +390,11 @@ export function FinanceDebtorsTab({
                       setQuickPayAmount(suggested > 0 ? String(suggested) : '');
                       setQuickPayError(null);
                     }}
-                    className="flex-1 py-1.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1"
+                    className="flex-1 min-h-[var(--md-touch-min,48px)] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1"
                   >
-                    <CheckCircle2 size={13} /> ثبت دریافت وجه اتمیک
+                    <CheckCircle2 size={14} /> ثبت دریافت وجه اتمیک
                   </button>
-                  <button onClick={() => setExpandedPatientId(isExpanded ? null : item.patient.id)} className="py-1.5 px-2.5 rounded-xl bg-gray-100 text-gray-700 text-[11px] font-bold">
+                  <button onClick={() => setExpandedPatientId(isExpanded ? null : item.patient.id)} className="min-h-[var(--md-touch-min,48px)] py-2 px-3.5 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold">
                     {isExpanded ? 'بستن' : 'جزئیات'}
                   </button>
                 </div>

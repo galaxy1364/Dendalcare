@@ -59,10 +59,15 @@ export function Finance() {
   const [tab, setTab] = useState<FinanceTab>('debtors');
   const [searchOpen, setSearchOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
+  const [focusedPatientId, setFocusedPatientId] = useState<string | null>(null);
 
   useEffect(() => {
     return subscribeGlobalFocus('finance', (payload) => {
       if (payload.subTab) setTab(payload.subTab as FinanceTab);
+      if (payload.recordId) {
+        setFocusedPatientId(payload.recordId);
+        setTab('debtors');
+      }
       if (payload.query) {
         setGlobalSearch(payload.query);
         setSearchOpen(true);
@@ -121,17 +126,21 @@ export function Finance() {
             onClick={() => {
               HapticEngine.selection();
               setSearchOpen(!searchOpen);
-              if (searchOpen) setGlobalSearch('');
+              if (searchOpen) {
+                setGlobalSearch('');
+                setFocusedPatientId(null);
+              }
             }}
             data-testid="finance_search_toggle"
-            className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 transition-all haptic ${
+            aria-label={searchOpen ? 'بستن جستجوی امور مالی' : 'جستجوی سریع در امور مالی'}
+            className={`min-w-[var(--md-touch-min,48px)] min-h-[var(--md-touch-min,48px)] w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-all haptic ${
               searchOpen
                 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/30'
                 : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
             }`}
             title="جستجوی سریع در امور مالی"
           >
-            {searchOpen ? <X size={16} /> : <Search size={16} />}
+            {searchOpen ? <X size={18} /> : <Search size={18} />}
           </button>
 
           <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 flex-1 no-scrollbar">
@@ -142,7 +151,7 @@ export function Finance() {
                   key={c.v}
                   onClick={() => selectTab(c.v)}
                   data-testid={`finance_tab_${c.v}`}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all haptic ${
+                  className={`min-h-[var(--md-touch-min,48px)] flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all haptic ${
                     active
                       ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-500/25 scale-[1.02]'
                       : 'bg-gray-100/90 text-gray-600 hover:bg-gray-200/70'
@@ -152,7 +161,7 @@ export function Finance() {
                   <span>{c.l}</span>
                   {c.badge !== undefined && c.badge > 0 && (
                     <span
-                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                      className={`px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${
                         active ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-700'
                       }`}
                     >
@@ -172,7 +181,10 @@ export function Finance() {
               <Input
                 autoFocus
                 value={globalSearch}
-                onChange={(e) => setGlobalSearch(e.target.value)}
+                onChange={(e) => {
+                  setGlobalSearch(e.target.value);
+                  setFocusedPatientId(null);
+                }}
                 placeholder="جستجوی نام بیمار، شماره دندان، شماره چک صیادی، کد درمان..."
                 className="pr-9 text-xs"
               />
@@ -191,6 +203,7 @@ export function Finance() {
           safteh={safteh}
           reminders={reminders}
           searchQuery={globalSearch}
+          focusedPatientId={focusedPatientId}
           onRefreshAll={refreshAll}
         />
       )}

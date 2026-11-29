@@ -45,13 +45,18 @@ export function buildQBankNotchPath(
   notchH = 38,
   innerR = 14
 ): string {
-  const w = Math.max(120, Math.round(width));
-  const h = Math.max(88, Math.round(height));
+  const w = Math.max(68, Math.round(width));
+  const h = Math.max(84, Math.round(height));
+  const isMini = w < 130;
+  const effCornerR = isMini ? Math.min(cornerR, 16) : cornerR;
+  const effNotchW = isMini ? Math.min(notchW, 28) : notchW;
+  const effNotchH = isMini ? Math.min(notchH, 24) : notchH;
+  const effInnerR = isMini ? Math.min(innerR, 9) : innerR;
   const p = 1; // stroke inset
-  const r = Math.min(cornerR, Math.floor((h - notchH) / 2) + 8, 22);
-  const nw = Math.min(notchW, Math.floor(w * 0.42));
-  const nh = Math.min(notchH, Math.floor(h * 0.46));
-  const ir = Math.min(innerR, Math.floor(nw / 3), Math.floor(nh / 2.2));
+  const r = Math.min(effCornerR, Math.floor((h - effNotchH) / 2) + 6, 22);
+  const nw = Math.min(effNotchW, Math.floor(w * 0.38));
+  const nh = Math.min(effNotchH, Math.floor(h * 0.42));
+  const ir = Math.min(effInnerR, Math.floor(nw / 3), Math.floor(nh / 2.2));
 
   // Clockwise path starting at top-left after top-left radius
   // Main corners: top-left, top-right, bottom-right = r (22px)
@@ -134,6 +139,7 @@ export function QBankTile({
   const effectiveDark = darkColor || color;
   const effectiveBorder = borderColor || `${color}45`;
   const tileMinHeight = compact ? 96 : 108;
+  const isMiniTile = boxSize.w > 0 && boxSize.w < 130;
   const pathD = buildQBankNotchPath(boxSize.w, Math.max(boxSize.h, tileMinHeight), 22, 46, 38, 14);
 
   const handleClick = () => {
@@ -146,6 +152,7 @@ export function QBankTile({
       ref={cardRef}
       role="button"
       tabIndex={0}
+      aria-label={label}
       data-testid={testId}
       onClick={handleClick}
       onKeyDown={(e) => {
@@ -190,17 +197,17 @@ export function QBankTile({
         />
       </svg>
 
-      {/* Card Inner Content (RTL: Top-Right Duotone Icon + Title/Subtitle beside it; Bottom-Left pocket kept clear) */}
+      {/* Card Inner Content (RTL: Top-Right Duotone Icon + Title/Subtitle; adapts to vertical stack in 4-col compact row) */}
       <div
-        className="relative z-10 flex flex-col justify-between h-full px-3 py-2.5"
+        className={`relative z-10 flex flex-col justify-between h-full ${isMiniTile ? 'px-2 py-2' : 'px-3 py-2.5'}`}
         style={{ minHeight: `${tileMinHeight}px` }}
       >
-        <div className="flex items-start gap-2.5">
-          {/* RTL Start (Top-Right): Custom Duotone Icon Slot (28–32px) matching QBank Screenshots */}
+        <div className={isMiniTile ? 'flex flex-col items-start gap-1.5' : 'flex items-start gap-2.5'}>
+          {/* RTL Start (Top-Right): Custom Duotone Icon Slot */}
           <div
             aria-hidden="true"
             data-testid={testId ? `${testId}_icon` : undefined}
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] flex items-center justify-center shrink-0 bg-white dark:bg-[#16283B] transition-transform duration-150 group-active:scale-92"
+            className={`${isMiniTile ? 'w-8 h-8 rounded-[11px]' : 'w-10 h-10 sm:w-11 sm:h-11 rounded-[14px]'} flex items-center justify-center shrink-0 bg-white dark:bg-[#16283B] transition-transform duration-150 group-active:scale-92`}
             style={{
               border: `1.5px solid ${effectiveBorder}`,
               boxShadow: `0 3px 8px ${color}1A`,
@@ -209,21 +216,21 @@ export function QBankTile({
             {icon}
           </div>
 
-          {/* Title (14-16px, clean 2-line wrap) & Subtitle (13-14px) */}
-          <div className="min-w-0 flex-1 text-right pt-0.5">
+          {/* Title & Subtitle */}
+          <div className="min-w-0 w-full flex-1 text-right pt-0.5">
             <p
               title={label}
-              className="text-[14px] sm:text-[15px] font-black text-[#14283B] dark:text-[#F1F5F9] leading-snug line-clamp-2"
+              className={`${isMiniTile ? 'text-[11.5px] leading-tight' : 'text-[14px] sm:text-[15px] leading-snug'} font-black text-[#14283B] dark:text-[#F1F5F9] line-clamp-2`}
             >
               {label}
             </p>
-            {sub ? (
+            {!isMiniTile && sub ? (
               <p className="text-[13px] sm:text-[13.5px] font-semibold text-[#526779] dark:text-[#9FB1C1] leading-snug line-clamp-1 mt-0.5">
                 {sub}
               </p>
             ) : value !== undefined ? (
               <p
-                className="text-[13px] sm:text-[13.5px] font-bold tabular-nums leading-snug line-clamp-1 mt-0.5 dark:text-[#CBD5E1]"
+                className={`${isMiniTile ? 'text-[11px]' : 'text-[13px] sm:text-[13.5px]'} font-bold tabular-nums leading-snug line-clamp-1 mt-0.5 dark:text-[#CBD5E1]`}
                 style={{ color: effectiveDark }}
               >
                 {typeof value === 'number' ? `${value.toLocaleString('fa-IR')} مورد` : value}
@@ -233,10 +240,10 @@ export function QBankTile({
         </div>
 
         {/* Bottom-Right Shelf (Opposite the bottom-left cutout): live count pill or badge */}
-        <div className="flex items-center justify-start gap-1.5 pl-[48px] min-h-[22px]">
+        <div className={`flex items-center justify-start gap-1 ${isMiniTile ? 'pl-[28px] min-h-[18px]' : 'pl-[48px] min-h-[22px]'}`}>
           {value !== undefined && sub && (
             <span
-              className="text-[12px] font-black px-2 py-0.5 rounded-full tabular-nums bg-white dark:bg-[#16283B] dark:text-[#F1F5F9]"
+              className={`${isMiniTile ? 'text-[10.5px] px-1.5 py-0' : 'text-[12px] px-2 py-0.5'} font-black rounded-full tabular-nums bg-white dark:bg-[#16283B] dark:text-[#F1F5F9]`}
               style={{
                 color: effectiveDark,
                 border: `1px solid ${effectiveBorder}`,
@@ -245,7 +252,7 @@ export function QBankTile({
               {typeof value === 'number' ? value.toLocaleString('fa-IR') : value}
             </span>
           )}
-          {badge && (
+          {!isMiniTile && badge && (
             <span
               className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-[#16283B] dark:text-[#F1F5F9]"
               style={{
@@ -262,14 +269,14 @@ export function QBankTile({
       {/* Standalone Visual Arrow Pill Nestled Cleanly Inside the Bottom-Left Carved Cutout */}
       <div
         aria-hidden="true"
-        className="qbank-pocket-btn absolute bottom-[2px] left-[2px] z-10 w-[40px] h-[33px] rounded-[13px] flex items-center justify-center bg-white dark:bg-[#182C40] transition-transform duration-150"
+        className={`qbank-pocket-btn absolute bottom-[2px] left-[2px] z-10 ${isMiniTile ? 'w-[24px] h-[20px] rounded-[8px]' : 'w-[40px] h-[33px] rounded-[13px]'} flex items-center justify-center bg-white dark:bg-[#182C40] transition-transform duration-150`}
         style={{
           color: effectiveDark,
           border: `1.3px solid ${effectiveBorder}`,
           boxShadow: `0 3px 8px ${color}24`,
         }}
       >
-        <ChevronLeft size={17} strokeWidth={2.5} className="qbank-spring-arrow dark:text-[#E2E8F0]" />
+        <ChevronLeft size={isMiniTile ? 13 : 17} strokeWidth={2.5} className="qbank-spring-arrow dark:text-[#E2E8F0]" />
       </div>
     </div>
   );

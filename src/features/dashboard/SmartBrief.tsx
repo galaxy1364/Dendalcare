@@ -23,7 +23,8 @@ interface SmartBriefProps {
 }
 
 const fmt = (n: number) => Number(n || 0).toLocaleString('fa-IR');
-const fmtNullable = (n: number | null) => (n === null ? 'N/A' : fmt(n));
+const UNAVAILABLE_METRIC_FA = 'داده ناکافی'; // GE36-011 Persian unavailable indicator (replaces raw 'N/A')
+const fmtNullable = (n: number | null) => (n === null ? UNAVAILABLE_METRIC_FA : fmt(n));
 
 /**
  * V4 / GE-0029 Hardened Smart Clinic Overview Card:
@@ -221,7 +222,7 @@ export function SmartBrief({
             <span>سود {(monthLabel || '').trim().split(/\s+/)[0] || 'ماه'}</span>
           </span>
           <p className="text-[14px] font-black text-[#5B3CC4] dark:text-[#C4B5FD] tabular-nums leading-tight mt-0.5">
-            {financialDataComplete ? fmtNullable(monthNetProfit) : 'N/A'}
+            {financialDataComplete ? fmtNullable(monthNetProfit) : UNAVAILABLE_METRIC_FA}
             {financialDataComplete && monthNetProfit !== null && (
               <span className="text-[12px] font-bold text-[#476075] dark:text-[#CBD5E1]"> ت</span>
             )}

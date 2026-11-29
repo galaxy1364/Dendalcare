@@ -184,6 +184,27 @@ html[data-keyboard-open="true"] .main-no-scroll-home {
   overflow-y: auto;
 }
 
+/* GE-0036 (GE36-001): 4+4 Mobile Favorites Row with Accessible 2x2 Fallback under Large Text or Ultra-Narrow (<360px) */
+.favorites-mobile-page-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+@media (max-width: 359px) {
+  .favorites-mobile-page-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+}
+
+html[data-large-text="true"] .favorites-mobile-page-grid,
+html[data-font-scale="double"] .favorites-mobile-page-grid,
+html[data-font-scale="xlarge"] .favorites-mobile-page-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
 /* ===== FIX 01: Live GPU-Composited Aurora Mesh Backdrop (18s-30s calm cycles, zero offscreen blur-tile bloat) ===== */
 .aurora-mesh-canvas {
   position: fixed;

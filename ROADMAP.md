@@ -1,48 +1,46 @@
-# MINADENTAL / DENDALCARE — ARCHITECTURE-FIRST ROADMAP
+# MINADENTAL / DENDALCARE — ARCHITECTURE-FIRST ENTERPRISE ROADMAP
 
 > **Doctrine:** `ARCHITECTURE FIRST — First the Skeleton, Then the Details.`
-> **Canonical Reference:** `galaxy1364/Dendalcare` · `feat/ge0019-adaptive-shell` (PR #17) · Verified HEAD `ecd58331af5d6d5f0264169afa9f475172c1189e`
-> **Governance:** Global Engineering Constitution v1.0 · `AGENTS.md` · `GE-0029` / `GE-0030` / `GE-0031` · Non-Regression Policy (preserve Build 308 signing, OTA update engine, clinical/financial truth, and all PR #6–#17 fixes).
+> **Canonical Reference:** `galaxy1364/Dendalcare` · Continuity Version `055` · Verified Live Baseline **Build `401`** (`d26b0ee58efd24d7ae80b86770d9fd9494a51100`, Release ID `v4.18.0-5f5d510e81`, Workflow Run `46310549423`, APK SHA-256 `da7335539d45d5e5805c077e01ba7ec2fb10f993bbfc2f9b46506e156fb2baca`)
+> **Governance:** Global Engineering Constitution · `AGENTS.md` · `GEMINI.md` · `docs/engineering/MASTER_PROTOCOL.md` · `docs/engineering/ENGINEERING_MEMORY.md` · `docs/engineering/REGRESSION_REGISTRY.md` (`REG-001`..`REG-025`) · Mandatory Monotonic Build & Live Upgrade Policy (`minadental-monotonic-release`).
 
 ---
 
-## Phase P0 — GE-0027 .. GE-0031 Enterprise Foundation Final Stabilization & Independent Audit Correction
-- **Objective:** Close every architectural, memory, security, idempotency, layout, accessibility, and bundle performance defect under W3C WCAG 2.2 AA, OWASP, and Playwright quality gates across 3 consecutive full Chromium & WebKit runs prior to ChatGPT & Project Owner approval.
-- **Deliverables (Sandbox Status — 100% Complete Locally):**
-  - [x] **Task 1 — WebKit `WPEWebProcess` Crash Root-Cause & Fix:** Multiplexed `useRealtimeTable` channels with immediate `removeChannel` teardown, removed `LiveAuroraBackground` GPU layer thrashing, guarded `index.html` concurrent `reg.update()`, aborted in-flight update checks on `pagehide` in `coordinator.ts`, and eliminated redundant same-URL reloads after `setViewportSize`. Peak 6-navigation RSS reduced from `934.0 MB` (`+381.9 MB` leak) to `746.6 MB` (`-187.4 MB`, non-monotonic with GC recovery).
-  - [x] **Task 2 — 3 Consecutive Full Verification Runs:** `227/227` Node tests + `39/39` Chromium E2E + `39/39` WebKit E2E passed 3 consecutive times (`0` failures, `0` flaky tests) on the identical frozen build.
-  - [x] **Task 3 — Protected AES-GCM 256 Clinical Draft Recovery + Post-Logout Race Fence + Real IDB Failure Detection (GE-0031 #1 & #2):** `clinicalDraftVault.ts` + `clinicalDraftScope.ts` (`extractable: false` WebCrypto `AES-GCM 256`, AAD scope binding, 15m TTL, preserved `clientRequestId`, zero Web Storage PHI, monotonic `purgeEpochCounter` & `inFlightWriteTasks` fence preventing post-logout save race conditions, real IndexedDB failure detection returning `false` and surfacing `protected_draft_idb_error_banner`).
-  - [x] **Task 4 — Server-Side RPC Idempotency, Offline Queue Dedup & Real Isolated SQL Database Execution (GE-0031 #3):** `book_or_update_appointment_v14` & `post_patient_payment_v16` disconnect/retry idempotency + real SQL execution in Node's `node:sqlite` (`P0-GE0031 #17`) and live anonymous RLS probe (`v12-verify-remote-db.mjs`) with synthetic data.
-  - [x] **Task 5 — `SectionStatusBanner`, `SmartBrief`, `AdaptiveTopBar` & `FloatingDock` Readability at `320px` and `200% Text Scale` (GE-0031 #4):** Zero horizontal overflow across `320..1920px`, unrounded `>= 48.00px` touch targets, zero title/subtitle truncation (`مینادنتال` / `شعبه مرکزی مینادنتال`), and all 5 bottom dock labels (`خانه`, `نوبت‌ها`, `بیماران`, `مالی`, `خدمات`) visible and un-truncated at `320px` and `200% Text Scale`.
-  - [x] **Task 6 — 9-Viewport Matrix:** Verified `320, 360, 390, 430, 600, 768, 1024, 1440, 1920` px (`scrollWidth <= clientWidth + 1`, unrounded `>= 48px` touch targets).
-  - [x] **Task 7 — Real Settings UI Appearance Matrix:** Light/Dark (`appearance_theme_dark`), RTL (`dir="rtl"`), Safe Area, Keyboard, Reduced Motion (`appearance_motion_reduce`), and 200% Text Scaling (`appearance_font_double`) with reload persistence.
-  - [x] **Task 8 — `axe-core` WCAG 2.2 AA, Accessibility Tree, Visual Regression & Performance Profiling:** `0` critical/serious violations in `@axe-core/playwright` (Light & Dark, Chromium & WebKit), `ariaSnapshot` verification, Before/After PNG screenshots (`artifacts-ge0029/before-screenshots/` & `after-screenshots/`), and Playwright `trace.zip` artifacts.
-  - [x] **Task 9 — Bundle Splitting & Production Optimization:** Forced production `NODE_ENV` in `vite.config.ts` build + `manualChunks` (`vendor-react`, `vendor-supabase`, `vendor-icons`) + SW `modulePreloadScripts`. Main bundle `< 435 kB` with 0 chunks > 500 kB and 5/5 `verify:assets` PASS.
-  - [x] **Task 10 — Full Source Snapshot ZIP Archive & SHA-256 Checksum (GE-0031 #5):** Generated `minadental-ge0031-full-source-snapshot.zip` with complete source tree, test configs, migrations, 3-run raw logs, traces, screenshots, and zero PHI/secrets.
-  - [ ] **PENDING:** ChatGPT independent audit of GE-0031 deliverables, selective port onto PR #17 (`ecd58331af5d6d5f0264169afa9f475172c1189e`), CI run on GitHub Actions, and explicit Project Owner sign-off.
+## Verified Live Foundation Baseline — Build `401` (`d26b0ee58efd24d7ae80b86770d9fd9494a51100`)
+- **Status:** `VERIFIED LIVE` (`2026-11-29T21:18:32.484Z`)
+- **Automated Test Matrix:** `68/68` Standalone + `185+/185+` Production + `44/44` Chromium + `44/44` WebKit (`341+/341+` Total PASS).
+- **Android Publication:** Official Release `android-v4.18.0-401` (`android-latest`), APK SHA-256 `da7335539d45d5e5805c077e01ba7ec2fb10f993bbfc2f9b46506e156fb2baca`, Certificate SHA-256 `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a` (`apksigner` v2 verified, `debug: false`).
+- **Web Publication:** `45` SHA-256 verified live assets with separated unique GitHub Pages artifact preparation (`minadental-pages-<seq>-<run_id>-<run_attempt>`).
+- **Physical Device Install & Data Preservation:** `NOT VERIFIED` (pending Owner physical device confirmation).
 
 ---
 
-## Phase P1 — Single-Source Design System & Feature-View Dark Mode Parity
-- **Status:** `BLOCKED / NOT STARTED` (strictly held until GE-0031 P0 passes ChatGPT independent audit and Project Owner approval)
-- **Planned Scope:**
-  - [ ] Migrate remaining secondary clinical/financial feature views (`src/features/*`, `src/components/sections/*`) off legacy inline hex colors onto semantic `--md-*` tokens & True Dark Mode parity
-  - [ ] Physical device RTL Safe Area Edge-to-Edge certification across iPhone, iPad, Android, Windows/macOS Desktop, and PWA
+## Phase 1 — `GE-0036`: Ultimate Global Adaptive Shell · Design System 3.0 & Intelligent Workspace Foundation
+- **Active Branch:** `feat/ge0036-intelligent-adaptive-foundation`
+- **Deliverables (`GE36-001` .. `GE36-020`):**
+  - [x] **`GE36-001` — 4+4 Mobile Favorites Architecture:** 4 compact QBank tiles in one row per page on standard mobile viewports (`>= 360px`) with automatic accessible `2x2` fallback under `< 360px` or `200%` large text scaling (`favorites-mobile-page-grid`).
+  - [x] **`GE36-002` — 8-Service Title Alignment:** Updated `'تنظیم ۴ خدمت منتخب'` to `'تنظیم ۸ خدمت برگزیده'` in `shellMetadata.tsx`.
+  - [x] **`GE36-003` & `GE36-012` — Desktop Sidebar Brand & 200% Text-Scale Resilience:** Expanded desktop `NavigationRail` (`lg:w-72`) with decoupled brand row so `'مینادنتال'` never truncates, plus `>= 48px` touch targets and wrapping in `ShellStatusBanners.tsx`.
+  - [x] **`GE36-004` & `GE36-005` — 48px Minimum Touch Targets:** Upgraded `Patients`, `Finance`, `CalendarSection`, `Appointments`, `Reminders`, and `UnifiedStateView` interactive controls to `>= 48px x 48px`.
+  - [x] **`GE36-006` & `GE36-007` — Clinical Typography Floor (`>= 11px`):** Eliminated `7–10px` sub-legible labels across `Patients`, `CalendarSection`, `Appointments`, and `Reminders`.
+  - [x] **`GE36-008` — Keyboard & Assistive Technology Semantics:** Added `role="button"`, `tabIndex={0}`, `aria-label`, and `Enter`/`Space` keyboard handlers to all interactive row containers (`Patients`, `FinanceDebtorsTab`, `CalendarSection`, `AppointmentUnitsTimelinePanel`).
+  - [x] **`GE36-009` & `GE36-010` — Neutral Clinical Avatar & Token Discipline:** Replaced gender-based pink/green avatar colors with gender-neutral clinical token surfaces.
+  - [x] **`GE36-011` — Persian Unavailable-Data Display:** Replaced raw English `'N/A'` with Persian `'داده ناکافی'` across `CompactKPIGrid`, `SmartBrief`, and `ReportsPage`.
+  - [x] **`GE36-013` — Verified Financial Settlement Completeness:** Distinguished `'وضعیت مالی نامشخص'`, `'فاقد صورتحساب'`, `'تسویه کامل'`, `'مانده: ... ت'`, and `'بستانکار: ... ت'` in `Patients.tsx`.
+  - [x] **`GE36-014` — Authoritative Patient-to-Finance ID Routing:** Routed patient financial focus via `recordId: patient.id` (`focusedPatientId`) instead of ambiguous name-only matching.
+  - [x] **`GE36-015` — Verified Notification Dispatch Outcome:** `requestDeviceNotif` and `testDeviceNotif` return verified `Promise<boolean>` permission/dispatch status before displaying user feedback.
+  - [x] **`GE36-016` & `GE36-017` — Architectural Modularization (`<= 500` Lines):** Modularized `OverlayManager.tsx` (`97` lines + `src/app/overlays/*`), `Reminders.tsx` (`424` lines + `src/features/reminders/*`), and `Appointments.tsx` (`479` lines + `src/features/appointments/*`).
+  - [x] **`GE36-018` — Multi-Pane Desktop Workspaces (`AdaptiveSplitView`):** Integrated `AdaptiveSplitView` supporting panes on desktop (`>= 1024px`) across `Patients` and `Appointments`.
+  - [x] **`GE36-019` & `GE36-020` — Roadmap & Engineering Memory Synchronization:** Synchronized `ROADMAP.md` and `docs/engineering/*.md` to Continuity Version `055`.
 
 ---
 
-## Phase P2 — Component Architecture, Command Palette, Motion & Living Dental Mascot
-- **Status:** `NOT STARTED`
-- **Planned Scope:**
-  - [ ] Standardized reusable component library (Cards, Data Tables, Empty/Loading/Error/Success states, Skeleton loaders)
-  - [ ] Keyboard-first Command Palette (`Ctrl+K` / `Cmd+K`) integrated with `overlayStack`
-  - [ ] Controlled Motion System honoring `prefers-reduced-motion`
-  - [ ] Living Dental Mascot full deterministic state machine driven by verified clinical/task state
-
----
-
-## Phase P3 — Asset Pipeline Cleanup & Multi-Platform Release Certification
-- **Status:** `NOT STARTED`
-- **Planned Scope:**
-  - [ ] Resolve build-time relative font path warnings (`../fonts/vazirmatn-*.woff2`) in CSS pipeline
-  - [ ] Full multi-platform release certification preserving RSA-4096 Android signing identity (alias `upload`)
+## Upcoming Enterprise Phases (`GE-0037` .. `GE-0044`)
+- **`GE-0037`:** Patient 360 Master Workspace & Longitudinal Clinical Timeline.
+- **`GE-0038`:** Advanced Odontogram, Periodontal Charting & Chairside Clinical Documentation.
+- **`GE-0039`:** Intelligent Scheduling, Multi-Unit Capacity & Chairside Flow Engine.
+- **`GE-0040`:** Enterprise Financial Ledger, Claims, Installment & Audit Reconciliation Suite.
+- **`GE-0041`:** Specialty Implant & Prosthetic Laboratory Traceability Pipeline.
+- **`GE-0042`:** Smart Inventory, Sterilization Lot Tracking & Supply Chain Radar.
+- **`GE-0043`:** Executive Analytics, Clinical Quality KPIs & Multi-Branch Intelligence.
+- **`GE-0044`:** Multi-Platform Release Certification, Physical Device Upgrade Proof & Offline Resilience.

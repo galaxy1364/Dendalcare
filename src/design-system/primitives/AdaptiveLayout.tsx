@@ -140,7 +140,7 @@ export function UnifiedStateView({
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 min-h-[44px] px-4 py-2 rounded-2xl bg-[#087C76] hover:bg-[#066560] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+          className="mt-4 min-h-[var(--md-touch-min,48px)] px-4 py-2 rounded-2xl bg-[#087C76] hover:bg-[#066560] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform"
         >
           <RefreshCw size={14} />
           <span>{actionLabel}</span>

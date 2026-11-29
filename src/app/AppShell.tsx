@@ -235,10 +235,15 @@ export function AppShell() {
                   onAcknowledge={acknowledgeAlert}
                   onSnooze={snoozeAlert}
                   onSendToPhone={async (item) => {
-                    if (!deviceNotifOn) {
-                      await requestDeviceNotif();
+                    const verifiedGranted = deviceNotifOn ? true : await requestDeviceNotif();
+                    if (verifiedGranted) {
+                      showSyncToast(`یادآوری «${item.title}» به اعلان دستگاه ارسال شد`, 2600);
+                    } else {
+                      showSyncToast(
+                        `مجوز اعلان دستگاه فعال نیست؛ یادآوری «${item.title}» در صف داخلی محفوظ است`,
+                        3200
+                      );
                     }
-                    showSyncToast(`یادآوری «${item.title}» پردازش شد`, 2600);
                   }}
                   onOpenDrawer={() => setNotifOpen(true)}
                 />

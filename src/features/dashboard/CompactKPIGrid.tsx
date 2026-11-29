@@ -9,14 +9,15 @@ interface CompactKPIGridProps {
 }
 
 const fmt = (n: number) => Number(n || 0).toLocaleString('fa-IR');
+const UNAVAILABLE_METRIC_FA = 'داده ناکافی'; // GE36-011 Persian unavailable indicator (replaces raw 'N/A')
 
 export function CompactKPIGrid({ metrics, onNavigate }: CompactKPIGridProps) {
   const { revenue, capacity } = metrics;
-  const pcLabel = metrics.pcRatioPct === null ? 'N/A' : `٪${fmt(metrics.pcRatioPct)}`;
+  const pcLabel = metrics.pcRatioPct === null ? UNAVAILABLE_METRIC_FA : `٪${fmt(metrics.pcRatioPct)}`;
   const caseLabel =
-    metrics.caseAcceptancePct === null ? 'N/A' : `٪${fmt(metrics.caseAcceptancePct)}`;
+    metrics.caseAcceptancePct === null ? UNAVAILABLE_METRIC_FA : `٪${fmt(metrics.caseAcceptancePct)}`;
   const chairLabel =
-    capacity.chairUtilizationPct === null ? 'N/A' : `٪${fmt(capacity.chairUtilizationPct)}`;
+    capacity.chairUtilizationPct === null ? UNAVAILABLE_METRIC_FA : `٪${fmt(capacity.chairUtilizationPct)}`;
 
   return (
     <div
@@ -155,7 +156,7 @@ export function CompactKPIGrid({ metrics, onNavigate }: CompactKPIGridProps) {
             {metrics.totalOverdueFinCount > 0
               ? `${fmt(metrics.totalOverdueFinCount)} معوق`
               : revenue.totalReceivables === null
-              ? 'N/A'
+              ? UNAVAILABLE_METRIC_FA
               : `${fmt(revenue.totalReceivables)} ت`}
           </span>
         </div>

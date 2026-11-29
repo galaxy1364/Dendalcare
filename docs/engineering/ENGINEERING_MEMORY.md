@@ -1,10 +1,10 @@
 # MINADENTAL — PERMANENT ENGINEERING MEMORY (`ENGINEERING_MEMORY.md`)
 
-> **Document Version:** `054` (Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE**)  
+> **Document Version:** `055` (Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE** & Phase **`GE-0036`**)  
 > **Date:** `2026-11-29`  
 > **Canonical Repository:** `https://github.com/galaxy1364/Dendalcare`  
 > **Coordination Record:** `https://github.com/galaxy1364/Dendalcare/issues/4`  
-> **Active Phase:** `GE-0035 — PREMIUM ADAPTIVE SHELL`  
+> **Active Phase:** `GE-0036 — ULTIMATE GLOBAL ADAPTIVE SHELL · Design System 3.0 & Intelligent Workspace Foundation`  
 > **Mandatory Policy:** **READ BEFORE EVERY TASK · ZERO REGRESSION · ZERO CONTEXT LOSS**
 
 ---
@@ -87,16 +87,12 @@ This document is the canonical repository-resident engineering memory for **Mina
 
 ### 4.3 Clinical & Financial Safety
 - **Clinical Truth:** Four explicit allergy states (`unknown`, `none_known`, `has_allergy`, `needs_review`); independent encounters; unambiguous FDI/Palmer tooth identification; signed consent; zero silent `42703` column-stripping; explicit `migration_required` banners; two-step clinical stage confirmation (navigation review never falsifies server record completion).
-- **Financial Truth:** Double-entry integer Toman ledger; realized-only accrual profit vs. cash-flow separation; collateral/guarantee checks isolated from revenue until cleared; deterministic `payment_id` idempotency (`book_or_update_appointment_v14`, `post_patient_payment_v16`); linked direct-cost deduplication; reversal entries instead of destructive row deletion.
+- **Financial Truth:** Double-entry integer Toman ledger; realized-only accrual profit vs. cash-flow separation; collateral/guarantee checks isolated from revenue until cleared; deterministic `payment_id` idempotency (`book_or_update_appointment_v14`, `post_patient_payment_v16`); linked direct-cost deduplication; reversal entries instead of destructive row deletion; verified settlement completeness (`Patients.tsx` distinguishes `'وضعیت مالی نامشخص'`, `'فاقد صورتحساب'`, `'تسویه کامل'`, `'مانده'`, `'بستانکار'`); authoritative `recordId: patient.id` routing between `Patients` and `Finance` (`GE36-013`, `GE36-014`).
 - **Clinical Draft Vault (`GE-0029` .. `GE-0034`):** Non-extractable AES-GCM-256 `CryptoKey` in IndexedDB; zero plaintext PHI in `localStorage`/`sessionStorage`; composite tenant/branch/user/patient/session AAD binding; multi-channel revocation fence (`IndexedDB` tombstone + `localStorage` + `sessionStorage` + `document.cookie` + `CacheStorage` + `BroadcastChannel`); strict distinction between `PRESENT`, `ABSENT`, and `UNKNOWN` (CacheStorage timeout = `UNKNOWN` -> fail-closed block without deleting valid draft or newer session sentinel).
 
-### 4.4 Adaptive Shell & Persian RTL Design Contract (`GE-0035`)
-- First-class Persian RTL layout, Jalali calendar, bundled Vazirmatn (`woff2`/`ttf`), integer Toman formatting.
-- Semantic tokens including `--md-on-primary` and `--md-on-critical` verified `>= 4.5:1` contrast across Light, Dark, High-Contrast Light, and High-Contrast Dark themes.
-- 8 favorite modules (`4+4` layout) with non-destructive `v2 -> v3` preference migration and keyboard-accessible step reordering.
-- Collapsed NavigationRail (`80px`) uses vertical brand/mascot + expand-toggle arrangement with zero horizontal overflow or control overlap.
-- Open visual refinement items tracked for Phase 2 completion:
-  1. Legacy four-service title copy cleanup where 8-module `4+4` launcher is active.
-  2. Desktop expanded sidebar brand truncation review.
-  3. 200% text-scale warning banner layout refinement.
-  4. Compact four-in-one-row module density preference evaluation.
+### 4.4 Adaptive Shell & Persian RTL Design System 3.0 Contract (`GE-0035` & `GE-0036`)
+- First-class Persian RTL layout, Jalali calendar, bundled Vazirmatn (`woff2`/`ttf`), integer Toman formatting, and Persian `'داده ناکافی'` unavailable-metric copy (`GE36-011`).
+- Semantic tokens including `--md-on-primary` and `--md-on-critical` verified `>= 4.5:1` contrast across Light, Dark, High-Contrast Light, and High-Contrast Dark themes (`GE36-010`).
+- 8 favorite modules (`4+4` layout, `'تنظیم ۸ خدمت برگزیده'`) with 4 compact QBank tiles per row on standard mobile viewports (`>= 360px`) and automatic `2x2` accessible fallback under `< 360px` or `200%` text scaling (`GE36-001`, `GE36-002`).
+- Expanded desktop `NavigationRail` (`lg:w-72`) with decoupled brand row so `'مینادنتال'` never truncates, and vertical collapsed header (`80px`) with zero overlap (`GE36-003`, `GE36-012`).
+- Minimum `48px x 48px` touch targets, `>= 11px` clinical typography floor, keyboard-accessible interactive row semantics (`role="button"`, `tabIndex={0}`, `Enter`/`Space`), gender-neutral clinical avatar tokens, verified notification dispatch status, modularized `<= 500`-line files (`OverlayManager.tsx`, `Reminders.tsx`, `Appointments.tsx`, `Patients.tsx`), and `AdaptiveSplitView` desktop multi-pane workspaces (`GE36-004`..`GE36-020`).

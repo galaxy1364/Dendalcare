@@ -18,7 +18,7 @@ export function resolveShellSection(activeRoute: AppRouteId): ShellSectionMeta {
     case 'services':
       return { ...getSection('dashboard'), id: 'services', label: 'همه خدمات کلینیک' };
     case 'customize_services':
-      return { ...getSection('dashboard'), id: 'customize_services', label: 'تنظیم ۴ خدمت منتخب' };
+      return { ...getSection('dashboard'), id: 'customize_services', label: 'تنظیم ۸ خدمت برگزیده' };
     case 'reports':
       return { ...getSection('finance'), id: 'reports', label: 'گزارش جامع کلینیک' };
     case 'patient_form':

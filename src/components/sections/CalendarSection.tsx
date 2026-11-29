@@ -23,6 +23,7 @@ import { AppointmentForm, type AppointmentPayload } from './AppointmentForm';
 import type { SectionId } from '@/lib/sections';
 import { saveAppointmentCommand } from '@/features/appointments/appointmentCommandService';
 import { useClinicShell } from '@/app/AppProviders';
+import { AdaptiveSplitView } from '@/design-system/primitives/AdaptiveLayout';
 
 type CalendarViewMode = 'month' | 'week' | 'day' | 'year';
 
@@ -384,7 +385,9 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={() => setSearchOpen(!searchOpen)}
-              className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-all haptic ${
+              data-testid="calendar_search_toggle"
+              aria-label={searchOpen ? 'بستن جستجوی تقویم' : 'جستجو در رویدادهای تقویم'}
+              className={`min-w-[var(--md-touch-min,48px)] min-h-[var(--md-touch-min,48px)] w-12 h-12 rounded-2xl flex items-center justify-center transition-all haptic ${
                 searchOpen ? 'bg-fuchsia-600 text-white shadow-md' : 'bg-fuchsia-50 text-fuchsia-600 hover:bg-fuchsia-100'
               }`}
               title="جستجو در رویدادهای تقویم"
@@ -393,7 +396,8 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
             </button>
             <button
               onClick={goToday}
-              className="px-3 h-10 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white text-xs font-extrabold shadow-md haptic"
+              data-testid="calendar_today_btn"
+              className="min-h-[var(--md-touch-min,48px)] px-4 h-12 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white text-xs font-extrabold shadow-md haptic"
             >
               امروز
             </button>
@@ -424,7 +428,7 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
             <button
               key={v.id}
               onClick={() => setViewMode(v.id)}
-              className={`px-3.5 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic ${
+              className={`min-h-[var(--md-touch-min,48px)] px-3.5 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic ${
                 viewMode === v.id
                   ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow-md'
                   : 'bg-gray-100/90 text-gray-600 hover:bg-gray-200/70'
@@ -450,7 +454,7 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
             <button
               key={cat.id}
               onClick={() => setFilterCat(cat.id)}
-              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all ${
+              className={`min-h-[var(--md-touch-min,48px)] px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 filterCat === cat.id
                   ? 'text-white shadow-sm'
                   : 'bg-white border border-gray-200 text-gray-600'
@@ -464,55 +468,65 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
       </div>
 
       {/* Perpetual Year & Month Navigator Bar */}
-      <div className="glass-card p-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
+      <div className="glass-card p-3 flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5">
           <button
             onClick={goPrevMonth}
-            className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 haptic"
+            data-testid="calendar_prev_month_btn"
+            aria-label="ماه قبل"
+            className="min-w-[var(--md-touch-min,48px)] min-h-[var(--md-touch-min,48px)] w-12 h-12 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 haptic"
             title="ماه قبل"
           >
             <ChevronRight size={18} />
           </button>
           <button
             onClick={goNextMonth}
-            className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 haptic"
+            data-testid="calendar_next_month_btn"
+            aria-label="ماه بعد"
+            className="min-w-[var(--md-touch-min,48px)] min-h-[var(--md-touch-min,48px)] w-12 h-12 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 haptic"
             title="ماه بعد"
           >
             <ChevronLeft size={18} />
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <select
             value={jm}
+            aria-label="انتخاب ماه شمسی"
             onChange={e => setJm(Number(e.target.value))}
-            className="bg-fuchsia-50 text-fuchsia-900 font-extrabold text-xs rounded-xl px-2.5 py-1.5 border border-fuchsia-200 focus:outline-none"
+            className="min-h-[var(--md-touch-min,48px)] bg-fuchsia-50 text-fuchsia-900 font-extrabold text-xs rounded-xl px-3 py-2 border border-fuchsia-200 focus:outline-none"
           >
             {JALALI_MONTHS.map((mName, idx) => (
               <option key={mName} value={idx + 1}>{mName}</option>
             ))}
           </select>
 
-          <div className="flex items-center bg-purple-50 border border-purple-200 rounded-xl px-1.5 py-1">
+          <div className="flex items-center bg-purple-50 border border-purple-200 rounded-xl p-0.5">
             <button
               onClick={() => setJy(jy - 1)}
-              className="px-1.5 text-purple-700 font-black text-xs hover:text-purple-950"
+              data-testid="calendar_prev_year_btn"
+              aria-label="سال قبل"
+              className="min-w-[var(--md-touch-min,48px)] min-h-[var(--md-touch-min,48px)] w-12 h-12 rounded-xl flex items-center justify-center text-purple-700 font-black text-sm hover:bg-purple-100/70 hover:text-purple-950 haptic"
               title="سال قبل"
             >
               -
             </button>
             <input
               type="number"
+              aria-label="سال شمسی"
               value={jy}
               onChange={e => {
                 const v = Number(e.target.value);
                 if (v >= 1200 && v <= 1600) setJy(v);
               }}
-              className="w-14 text-center bg-transparent font-black text-xs text-purple-900 focus:outline-none"
+              className="w-16 min-h-[var(--md-touch-min,48px)] text-center bg-transparent font-black text-xs text-purple-900 focus:outline-none"
             />
             <button
               onClick={() => setJy(jy + 1)}
-              className="px-1.5 text-purple-700 font-black text-xs hover:text-purple-950"
+              data-testid="calendar_next_year_btn"
+              aria-label="سال بعد"
+              className="min-w-[var(--md-touch-min,48px)] min-h-[var(--md-touch-min,48px)] w-12 h-12 rounded-xl flex items-center justify-center text-purple-700 font-black text-sm hover:bg-purple-100/70 hover:text-purple-950 haptic"
               title="سال بعد"
             >
               +
@@ -521,8 +535,8 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
         </div>
 
         <div className="text-left hidden sm:block">
-          <p className="text-[10px] font-bold text-gray-500">{toGregorianFaStr(selectedDate)}</p>
-          <p className="text-[10px] text-amber-700 font-semibold">{toHijriStr(selectedDate)}</p>
+          <p className="text-[11px] font-bold text-gray-500">{toGregorianFaStr(selectedDate)}</p>
+          <p className="text-[11px] text-amber-700 font-semibold">{toHijriStr(selectedDate)}</p>
         </div>
       </div>
 
@@ -580,7 +594,7 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
                         </span>
                         {dayEvents.length > 0 && (
                           <span
-                            className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded-full ${
+                            className={`text-[11px] font-extrabold px-1.5 py-0.2 rounded-full ${
                               isSelected ? 'bg-white/25 text-white' : 'bg-purple-100 text-purple-800'
                             }`}
                           >
@@ -589,10 +603,10 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
                         )}
                       </div>
 
-                      {/* Occasion tiny label */}
+                      {/* Occasion label */}
                       {occ.occasions.length > 0 && (
                         <p
-                          className={`text-[8px] font-bold truncate w-full leading-tight ${
+                          className={`text-[11px] font-bold truncate w-full leading-tight ${
                             isSelected ? 'text-fuchsia-100' : occ.isOfficialHoliday ? 'text-rose-500' : 'text-purple-600'
                           }`}
                         >
@@ -636,8 +650,17 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
               return (
                 <div
                   key={day.gregorian}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`انتخاب روز ${day.weekdayLabel} ${day.jDate.jd.toLocaleString('fa-IR')} ${JALALI_MONTHS[day.jDate.jm - 1]}`}
                   onClick={() => setSelectedDate(day.gregorian)}
-                  className={`p-3 rounded-2xl border transition-all cursor-pointer ${
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedDate(day.gregorian);
+                    }
+                  }}
+                  className={`p-3 rounded-2xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 ${
                     isSelected
                       ? 'bg-fuchsia-50/90 border-fuchsia-400 shadow-sm'
                       : occ.isOfficialHoliday
@@ -659,7 +682,7 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
                           {day.weekdayLabel} {day.jDate.jd.toLocaleString('fa-IR')} {JALALI_MONTHS[day.jDate.jm - 1]}
                         </p>
                         {occ.occasions.length > 0 && (
-                          <p className="text-[10px] font-bold text-rose-600">{occ.occasions.map(o => o.title).join(' • ')}</p>
+                          <p className="text-[11px] font-bold text-rose-600">{occ.occasions.map(o => o.title).join(' • ')}</p>
                         )}
                       </div>
                     </div>
@@ -672,7 +695,7 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
                       {evs.map(e => (
                         <span
                           key={e.id}
-                          className="text-[10px] font-bold px-2 py-1 rounded-xl"
+                          className="text-[11px] font-bold px-2 py-1 rounded-xl"
                           style={{ background: e.bg, color: e.color }}
                         >
                           {e.time ? `${e.time} - ` : ''}{e.title}
@@ -696,9 +719,9 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
             </h3>
             <button
               onClick={() => setQuickApptOpen(true)}
-              className="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm haptic"
+              className="min-h-[var(--md-touch-min,48px)] px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold flex items-center gap-1 shadow-sm haptic"
             >
-              <Plus size={13} /> ثبت نوبت
+              <Plus size={14} /> ثبت نوبت
             </button>
           </div>
           <div className="space-y-1.5 max-h-96 overflow-y-auto pr-1">
@@ -786,21 +809,21 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={() => setQuickApptOpen(true)}
-              className="px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-sm haptic"
+              className="min-h-[var(--md-touch-min,48px)] px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm haptic"
             >
-              <Plus size={13} /> ثبت نوبت
+              <Plus size={14} /> ثبت نوبت
             </button>
             <button
               onClick={() => setQuickReminderOpen(true)}
-              className="px-2.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-sm haptic"
+              className="min-h-[var(--md-touch-min,48px)] px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm haptic"
             >
-              <Plus size={13} /> ثبت یادآوری
+              <Plus size={14} /> ثبت یادآوری
             </button>
             <button
               onClick={() => setQuickFinanceOpen(true)}
-              className="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center gap-1 shadow-sm haptic"
+              className="min-h-[var(--md-touch-min,48px)] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1 shadow-sm haptic"
             >
-              <Plus size={13} /> تراکنش مالی
+              <Plus size={14} /> تراکنش مالی
             </button>
           </div>
         </div>
@@ -826,8 +849,17 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
             {selectedDayEvents.map(ev => (
               <div
                 key={ev.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`باز کردن رویداد ${ev.title}`}
                 onClick={() => onNavigate?.(ev.targetSection)}
-                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white/95 border border-gray-100 hover:border-purple-200 transition-all cursor-pointer haptic"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onNavigate?.(ev.targetSection);
+                  }
+                }}
+                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white/95 border border-gray-100 hover:border-purple-200 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 haptic"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
@@ -838,7 +870,7 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
                     <div className="flex items-center gap-2">
                       <p className="text-xs font-extrabold text-gray-800 truncate">{ev.title}</p>
                       {ev.time && (
-                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">
+                        <span className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">
                           {ev.time}
                         </span>
                       )}
@@ -846,7 +878,7 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
                     <p className="text-[11px] text-gray-500 truncate mt-0.5">{ev.subtitle}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 text-[10px] font-bold shrink-0" style={{ color: ev.color }}>
+                <div className="flex items-center gap-1 text-[11px] font-bold shrink-0" style={{ color: ev.color }}>
                   <span>مشاهده بخش</span>
                   <ArrowUpLeft size={13} />
                 </div>

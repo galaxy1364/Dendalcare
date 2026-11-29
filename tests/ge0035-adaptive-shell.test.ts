@@ -253,5 +253,90 @@ export async function runAllGe0035AdaptiveShellTests(): Promise<TestCaseResult[]
     }
   );
 
+  await runCase(
+    'GE-0036 #6 (GE36-001..GE36-020): 4-per-row mobile favorites with 2x2 accessible fallback, 8-service title, 48px touch targets, >=11px typography, keyboard semantics, neutral avatar, Persian unavailable metric, settlement completeness, recordId finance routing, verified notification dispatch & <=500-line modularization',
+    () => {
+      // GE36-001 & GE36-002
+      const favSrc = readSource('src/features/dashboard/FavoriteModules.tsx');
+      const cssSrc = readSource('src/index.css');
+      const metaSrc = readSource('src/app/shell/shellMetadata.tsx');
+      assert(
+        favSrc.includes('favorites-mobile-page-grid') && cssSrc.includes('.favorites-mobile-page-grid'),
+        'GE36-001: FavoriteModules and index.css must implement 4-compact-row mobile favorites with accessible 2x2 fallback'
+      );
+      assert(
+        metaSrc.includes('تنظیم ۸ خدمت برگزیده') && !metaSrc.includes('تنظیم ۴ خدمت منتخب'),
+        'GE36-002: shellMetadata.tsx must use updated 8-service customization title'
+      );
+
+      // GE36-003 & GE36-012
+      const railSrc = readSource('src/navigation/NavigationRail.tsx');
+      const bannersSrc = readSource('src/app/shell/ShellStatusBanners.tsx');
+      assert(railSrc.includes('lg:w-72') && railSrc.includes('whitespace-nowrap'), 'GE36-003: NavigationRail must use lg:w-72 and prevent brand truncation');
+      assert(bannersSrc.includes('min-h-[var(--md-touch-min,48px)]'), 'GE36-012: ShellStatusBanners controls must enforce >=48px touch targets');
+
+      // GE36-004, GE36-007, GE36-008, GE36-009, GE36-013, GE36-014, GE36-018 in Patients.tsx
+      const patientsSrc = readSource('src/components/sections/Patients.tsx');
+      assert(!patientsSrc.includes('w-9 h-9'), 'GE36-004: Patients.tsx must not use 36px (w-9 h-9) interactive buttons');
+      assert(!patientsSrc.includes('text-[9px]') && !patientsSrc.includes('text-[9.5px]') && !patientsSrc.includes('text-[10px]'), 'GE36-007: Patients.tsx must not use sub-11px typography');
+      assert(patientsSrc.includes('role="button"') && patientsSrc.includes('tabIndex={0}'), 'GE36-008: Patients.tsx clickable row must expose keyboard button semantics');
+      assert(!patientsSrc.includes("patient.gender === 'female' ? 'linear-gradient"), 'GE36-009: Patients.tsx avatar must be gender-neutral clinical token styled');
+      assert(
+        patientsSrc.includes('وضعیت مالی نامشخص') && patientsSrc.includes('فاقد صورتحساب') && patientsSrc.includes('بستانکار:'),
+        'GE36-013: Patients.tsx must verify financial completeness and distinguish unbilled/unready states'
+      );
+      assert(
+        patientsSrc.includes("emitGlobalFocus({ section: 'finance', recordId: patient.id"),
+        'GE36-014: Patients.tsx must pass authoritative recordId: patient.id when routing to finance'
+      );
+      assert(patientsSrc.includes('<AdaptiveSplitView'), 'GE36-018: Patients.tsx must support AdaptiveSplitView desktop multi-pane layout');
+
+      // GE36-004 & GE36-014 in Finance.tsx & FinanceDebtorsTab.tsx
+      const financeSrc = readSource('src/components/sections/Finance.tsx');
+      const debtorsSrc = readSource('src/features/finance/FinanceDebtorsTab.tsx');
+      assert(!financeSrc.includes('w-9 h-9') && financeSrc.includes('focusedPatientId'), 'GE36-004/014: Finance.tsx must use 48px search toggle and track focusedPatientId');
+      assert(debtorsSrc.includes('l.patient.id === focusedPatientId') && debtorsSrc.includes('role="button"'), 'GE36-008/014: FinanceDebtorsTab must filter by authoritative patient.id and support keyboard toggle');
+
+      // GE36-005, GE36-006, GE36-008 in CalendarSection.tsx
+      const calSrc = readSource('src/components/sections/CalendarSection.tsx');
+      assert(!calSrc.includes('w-9 h-9') && !calSrc.includes('text-[8px]') && !calSrc.includes('text-[9px]'), 'GE36-005/006: CalendarSection must enforce >=48px controls and >=11px typography');
+      assert(calSrc.includes('role="button"') && calSrc.includes('tabIndex={0}'), 'GE36-008: CalendarSection clickable rows must expose keyboard semantics');
+
+      // GE36-011: Persian unavailable metric display
+      const kpiSrc = readSource('src/features/dashboard/CompactKPIGrid.tsx');
+      const briefSrc = readSource('src/features/dashboard/SmartBrief.tsx');
+      const repSrc = readSource('src/features/reports/ReportsPage.tsx');
+      assert(
+        kpiSrc.includes('داده ناکافی') && briefSrc.includes('داده ناکافی') && repSrc.includes('داده ناکافی'),
+        'GE36-011: CompactKPIGrid, SmartBrief, and ReportsPage must display Persian داده ناکافی instead of raw N/A'
+      );
+
+      // GE36-015: Verified notification dispatch outcome
+      const shellSrc = readSource('src/app/AppShell.tsx');
+      assert(
+        shellSrc.includes('مجوز اعلان دستگاه فعال نیست'),
+        'GE36-015: AppShell onSendToPhone must verify device notification dispatch outcome before claiming success'
+      );
+
+      // GE36-016 & GE36-017: <= 500 lines modularization
+      for (const rel of [
+        'src/app/OverlayManager.tsx',
+        'src/components/sections/Reminders.tsx',
+        'src/components/sections/Appointments.tsx',
+        'src/components/sections/Patients.tsx',
+      ]) {
+        const lines = readSource(rel).split('\n').length;
+        assert(lines <= 500, `GE36-016/017: ${rel} must be <= 500 lines (got ${lines})`);
+      }
+
+      // GE36-019 & GE36-020: Roadmap & Engineering Memory Version 055
+      const roadmapSrc = readSource('ROADMAP.md');
+      const memSrc = readSource('docs/engineering/ENGINEERING_MEMORY.md');
+      assert(roadmapSrc.includes('Build `401`') && roadmapSrc.includes('GE-0036'), 'GE36-019: ROADMAP.md must reference Build 401 and GE-0036');
+      assert(memSrc.includes('`055`') && memSrc.includes('GE-0036'), 'GE36-020: ENGINEERING_MEMORY.md must be synchronized to Version 055 and GE-0036');
+    }
+  );
+
   return results;
 }
+

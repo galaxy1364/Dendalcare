@@ -9,8 +9,15 @@ import path from 'node:path';
 // =========================================================================
 function readProjectFileWithShellModules(rootDir, rel) {
   const base = fs.readFileSync(path.join(rootDir, rel), 'utf8');
-  if (rel === 'src/app/AppShell.tsx') {
-    const shellDir = path.join(rootDir, 'src/app/shell');
+  const moduleDirMap = {
+    'src/app/AppShell.tsx': 'src/app/shell',
+    'src/app/OverlayManager.tsx': 'src/app/overlays',
+    'src/components/sections/Reminders.tsx': 'src/features/reminders',
+    'src/components/sections/Appointments.tsx': 'src/features/appointments',
+  };
+  const extraRelDir = moduleDirMap[rel];
+  if (extraRelDir) {
+    const shellDir = path.join(rootDir, extraRelDir);
     if (fs.existsSync(shellDir)) {
       const extras = fs
         .readdirSync(shellDir)

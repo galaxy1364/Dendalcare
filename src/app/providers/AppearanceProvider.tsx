@@ -30,8 +30,8 @@ export interface AppearanceProviderContextValue {
   deviceNotifOn: boolean;
   deviceNotifPerm: string;
   toggleDeviceNotif: (next: boolean) => void;
-  requestDeviceNotif: () => Promise<void>;
-  testDeviceNotif: (notifCount: number) => Promise<void>;
+  requestDeviceNotif: () => Promise<boolean>;
+  testDeviceNotif: (notifCount: number) => Promise<boolean>;
 }
 
 const AppearanceContext = createContext<AppearanceProviderContextValue | null>(null);
@@ -82,7 +82,7 @@ export function AppearanceProvider({
     setDeviceNotifOn(next);
   }, []);
 
-  const requestDeviceNotif = useCallback(async () => {
+  const requestDeviceNotif = useCallback(async (): Promise<boolean> => {
     const perm = await requestPermissionFn();
     setDeviceNotifPerm(perm);
     const enabled = perm === 'granted';
@@ -94,10 +94,11 @@ export function AppearanceProvider({
         tag: 'minadental-connected',
       });
     }
+    return enabled;
   }, [requestPermissionFn]);
 
-  const testDeviceNotif = useCallback(async (notifCount: number) => {
-    await sendRealDeviceNotification({
+  const testDeviceNotif = useCallback(async (notifCount: number): Promise<boolean> => {
+    return sendRealDeviceNotification({
       title: 'مینادنتال • تست اعلان گوشی',
       body: `${notifCount.toLocaleString('fa-IR')} یادآوری فعال در کلینیک ثبت شده است.`,
       tag: `minadental-test-${Date.now()}`,

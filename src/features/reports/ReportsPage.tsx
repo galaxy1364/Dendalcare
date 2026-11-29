@@ -23,8 +23,9 @@ import {
 import { shiftGregorianDate, todayInClinicTz, toJalaliStr } from '@/lib/jalali';
 
 const fmt = (n: number) => Number(n || 0).toLocaleString('fa-IR');
+const UNAVAILABLE_METRIC_FA = 'داده ناکافی'; // GE36-011 Persian unavailable indicator (replaces raw 'N/A')
 const fmtOrNA = (n: number | null, suffix = '') =>
-  n === null ? 'N/A' : `${Number(n).toLocaleString('fa-IR')}${suffix}`;
+  n === null ? UNAVAILABLE_METRIC_FA : `${Number(n).toLocaleString('fa-IR')}${suffix}`;
 
 type HuddleDayKey = 'yesterday' | 'today' | 'tomorrow';
 
@@ -378,7 +379,7 @@ export function ReportsPage() {
             بهره‌وری واقعی یونیت و شاخص‌های کلینیک
           </h3>
           <span className="text-xs font-black text-[#0E7490] dark:text-[#38BDF8] tabular-nums">
-            {capacity.chairUtilizationPct !== null ? `٪${fmt(capacity.chairUtilizationPct)}` : 'N/A'}
+            {capacity.chairUtilizationPct !== null ? `٪${fmt(capacity.chairUtilizationPct)}` : UNAVAILABLE_METRIC_FA}
           </span>
         </div>
 
@@ -406,7 +407,7 @@ export function ReportsPage() {
           <div className="p-2.5 rounded-[14px] bg-[#F4F7F9] dark:bg-[#162738]">
             <span className="text-[#526779] dark:text-[#9FB1C1] block">پذیرش طرح درمان</span>
             <strong className="text-sm font-black text-[#5B3CC4] dark:text-[#C4B5FD] tabular-nums">
-              {metrics.caseAcceptancePct !== null ? `٪${fmt(metrics.caseAcceptancePct)}` : 'N/A'}
+              {metrics.caseAcceptancePct !== null ? `٪${fmt(metrics.caseAcceptancePct)}` : UNAVAILABLE_METRIC_FA}
             </strong>
           </div>
         </div>

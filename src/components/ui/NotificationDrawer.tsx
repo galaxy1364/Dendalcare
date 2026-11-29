@@ -29,8 +29,8 @@ interface NotificationDrawerProps {
   deviceNotifOn: boolean;
   deviceNotifPerm: string;
   onToggleDeviceNotif: (next: boolean) => void;
-  onRequestDeviceNotif: () => Promise<void>;
-  onTestDeviceNotif: () => Promise<void>;
+  onRequestDeviceNotif: () => Promise<boolean | void>;
+  onTestDeviceNotif: () => Promise<boolean | void>;
   spotlightQueue: GlobalReminderPopupItem[];
   alerts: GlobalReminderPopupItem[];
   unreadMessages: Message[];

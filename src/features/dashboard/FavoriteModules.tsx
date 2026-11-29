@@ -274,7 +274,10 @@ export function FavoriteModules({
               aria-label={`صفحه ${(pageIdx + 1).toLocaleString('fa-IR')} از ${totalPages.toLocaleString('fa-IR')}`}
               className="favorites-page-slide"
             >
-              <div className="favorites-page-grid grid grid-cols-2 gap-2">
+              <div
+                data-mobile-layout="4-compact-row-with-accessible-fallback"
+                className="favorites-page-grid favorites-mobile-page-grid grid grid-cols-4 gap-1.5"
+              >
                 {pageItems.map((id, localIdx) =>
                   renderTile(id, pageIdx * MOBILE_FAVORITES_PAGE_SIZE + localIdx, true)
                 )}

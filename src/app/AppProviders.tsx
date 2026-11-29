@@ -189,8 +189,8 @@ interface ClinicShellContextValue {
   deviceNotifOn: boolean;
   deviceNotifPerm: string;
   toggleDeviceNotif: (next: boolean) => void;
-  requestDeviceNotif: () => Promise<void>;
-  testDeviceNotif: () => Promise<void>;
+  requestDeviceNotif: () => Promise<boolean>;
+  testDeviceNotif: () => Promise<boolean>;
 
   deferredPrompt: any;
   clearDeferredPrompt: () => void;

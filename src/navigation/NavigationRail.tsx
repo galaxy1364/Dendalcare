@@ -119,86 +119,56 @@ export function NavigationRail({
       data-sidebar-collapsed={collapsed ? 'true' : 'false'}
       aria-label="منوی اصلی دسکتاپ و تبلت"
       className={`hidden md:flex shrink-0 w-20 ${
-        collapsed ? 'lg:w-20' : 'lg:w-64'
+        collapsed ? 'lg:w-20' : 'lg:w-72'
       } h-full flex-col bg-[#142E43] border-l border-white/10 text-white z-30 shadow-xl transition-[width] duration-200 motion-reduce:transition-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] overflow-visible`}
     >
-      {/* Brand Header & Expand/Collapse Toggle (vertically stacked when collapsed to avoid 80px rail collision) */}
+      {/* Brand Header & Expand/Collapse Toggle (vertically stacked when collapsed; full spacious brand row when expanded — GE36-003) */}
       <div
         className={`px-2 ${
           collapsed
             ? 'flex-col items-center justify-center gap-2'
-            : 'flex-col lg:flex-row lg:px-3.5 items-center lg:justify-between gap-2 lg:gap-1.5'
+            : 'flex-col lg:px-3.5 items-stretch gap-2'
         } pt-3 pb-3 border-b border-white/10 flex`}
       >
         <div
           className={`flex items-center ${
-            collapsed ? 'justify-center' : 'justify-center lg:justify-start'
-          } gap-1.5 min-w-0 ${collapsed ? '' : 'lg:flex-1'}`}
+            collapsed
+              ? 'flex-col items-center justify-center gap-2'
+              : 'justify-center lg:justify-between gap-2'
+          } min-w-0`}
         >
-          {canGoBack && onBack && !collapsed && (
-            <button
-              type="button"
-              data-testid="sidebar_back_btn"
-              onClick={() => {
-                PlatformHapticAdapter.selection();
-                onBack();
-              }}
-              aria-label="بازگشت به صفحه قبل"
-              title="بازگشت به صفحه قبل"
-              className="hidden lg:flex min-w-[48px] min-h-[48px] w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 items-center justify-center text-white shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
-            >
-              <ChevronRight size={19} />
-            </button>
-          )}
           <button
             type="button"
             data-testid="sidebar_brand_home_btn"
             onClick={() => handleSelect('dashboard')}
             aria-label="مینادنتال - صفحه اصلی"
             className={`flex items-center ${
-              collapsed ? 'justify-center w-12' : 'justify-center lg:justify-start'
-            } gap-2 min-w-[48px] min-h-[48px] text-right group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 rounded-xl shrink-0 ${
-              collapsed ? '' : 'lg:shrink lg:min-w-0'
+              collapsed ? 'justify-center w-12' : 'justify-center lg:justify-start lg:flex-1'
+            } gap-2.5 min-w-[48px] min-h-[48px] text-right group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 rounded-xl ${
+              collapsed ? 'shrink-0' : 'min-w-0'
             }`}
           >
             <div className="w-12 h-12 shrink-0 flex items-center justify-center pointer-events-none">
               <MascotTooth mood={mascotMood} size={44} interactive={false} />
             </div>
-            <div className={`${labelVisibility} min-w-0`}>
-              <p className="text-sm font-bold text-white leading-tight truncate">مینادنتال</p>
-              <p className="text-xs text-slate-300 font-medium flex items-center gap-1 mt-0.5">
+            <div className={`${labelVisibility} min-w-0 flex-1`}>
+              <p
+                data-testid="sidebar_brand_title"
+                className="text-base font-black text-white leading-snug whitespace-nowrap"
+              >
+                مینادنتال
+              </p>
+              <p className="text-xs text-slate-300 font-medium flex items-center gap-1 mt-0.5 leading-snug">
                 {platformInfo.formFactor === 'tablet' ? (
-                  <Tablet size={12} aria-hidden="true" />
+                  <Tablet size={12} className="shrink-0" aria-hidden="true" />
                 ) : (
-                  <Monitor size={12} aria-hidden="true" />
+                  <Monitor size={12} className="shrink-0" aria-hidden="true" />
                 )}
-                <span>{platformInfo.labelFa}</span>
+                <span className="truncate">{platformInfo.labelFa}</span>
               </p>
             </div>
           </button>
-        </div>
 
-        <div
-          className={`hidden lg:flex items-center justify-center gap-1 shrink-0 ${
-            collapsed ? 'w-full' : ''
-          }`}
-        >
-          {!collapsed && (
-            <button
-              type="button"
-              onClick={() => {
-                PlatformHapticAdapter.lightImpact();
-                onOpenShortcuts();
-              }}
-              aria-label="راهنمای کلیدهای میانبر"
-              title="کلیدهای میانبر (F1)"
-              data-testid="sidebar_shortcuts_btn"
-              className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-mono text-slate-200 min-w-[48px] min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
-            >
-              <Keyboard size={14} aria-hidden="true" />
-              <span>F1</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={handleToggleCollapse}
@@ -206,7 +176,7 @@ export function NavigationRail({
             aria-label={collapsed ? 'باز کردن منوی کناری' : 'جمع کردن منوی کناری'}
             title={collapsed ? 'باز کردن منوی کناری' : 'جمع کردن منوی کناری'}
             data-testid="sidebar_expand_toggle"
-            className="flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-slate-100 min-w-[48px] min-h-[48px] w-12 h-12 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+            className="hidden lg:flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-slate-100 min-w-[48px] min-h-[48px] w-12 h-12 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
           >
             {collapsed ? (
               <PanelRightOpen size={17} aria-hidden="true" />
@@ -215,6 +185,41 @@ export function NavigationRail({
             )}
           </button>
         </div>
+
+        {!collapsed && (
+          <div className="hidden lg:flex items-center justify-between gap-1.5">
+            {canGoBack && onBack && (
+              <button
+                type="button"
+                data-testid="sidebar_back_btn"
+                onClick={() => {
+                  PlatformHapticAdapter.selection();
+                  onBack();
+                }}
+                aria-label="بازگشت به صفحه قبل"
+                title="بازگشت به صفحه قبل"
+                className="flex-1 min-w-[48px] min-h-[48px] px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center gap-1.5 text-xs font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+              >
+                <ChevronRight size={17} aria-hidden="true" />
+                <span>بازگشت</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                PlatformHapticAdapter.lightImpact();
+                onOpenShortcuts();
+              }}
+              aria-label="راهنمای کلیدهای میانبر (F1)"
+              title="کلیدهای میانبر (F1)"
+              data-testid="sidebar_shortcuts_btn"
+              className="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-bold text-slate-200 min-w-[48px] min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+            >
+              <Keyboard size={14} aria-hidden="true" />
+              <span>راهنمای میانبرها (F1)</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Global Search & Notifications Strip */}
