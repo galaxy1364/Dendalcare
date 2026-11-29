@@ -205,7 +205,10 @@ export function InfoTab({ patient }: { patient: Patient }) {
       certainty: ['manager', 'dentist'].includes(effectiveRole)
         ? 'confirmed_by_clinician'
         : 'unconfirmed',
-      reviewedBy: 'دکتر مهدی امیری',
+      reviewedBy:
+        getRuntimeAuthStatus() === 'authenticated'
+          ? loadActiveUser().fullName || 'کاربر احرازنشده'
+          : 'کاربر احرازنشده',
       reviewerRole: effectiveRole,
     });
     if (res.ok && res.review) {

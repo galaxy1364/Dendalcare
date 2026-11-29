@@ -75,8 +75,8 @@ function readActiveActor(): ActiveActorInfo {
   const sessionStatus = getRuntimeAuthStatus();
   const serverVerifiedRole = getRuntimeServerVerifiedRole();
 
-  let localRole = 'manager';
-  let fullName = 'دکتر مهدی امیری';
+  let localRole = 'unauthorized';
+  let fullName = 'کاربر احرازنشده';
   let localCanEditPrices: boolean | undefined;
   let localCanDeleteRecords: boolean | undefined;
 
@@ -86,12 +86,14 @@ function readActiveActor(): ActiveActorInfo {
       const rawUsers = localStorage.getItem('minadental_clinic_users_v4');
       if (rawUsers) {
         const users = JSON.parse(rawUsers);
-        if (Array.isArray(users) && users.length > 0) {
-          const matched = (activeId && users.find((u: any) => u.id === activeId)) || users[0];
-          localRole = matched?.role || 'manager';
-          fullName = matched?.fullName || matched?.name || 'دکتر مهدی امیری';
-          localCanEditPrices = matched?.permissions?.canEditPricesAfterSave;
-          localCanDeleteRecords = matched?.permissions?.canDeleteCriticalRecords;
+        if (Array.isArray(users) && users.length > 0 && activeId) {
+          const matched = users.find((u: any) => u.id === activeId);
+          if (matched) {
+            localRole = matched.role || 'unauthorized';
+            fullName = matched.fullName || matched.name || 'کاربر احرازنشده';
+            localCanEditPrices = matched.permissions?.canEditPricesAfterSave;
+            localCanDeleteRecords = matched.permissions?.canDeleteCriticalRecords;
+          }
         }
       }
     } catch {
@@ -170,7 +172,7 @@ export function evaluateMutationGuard(params: {
   if (operation === 'DELETE' && CRITICAL_DELETE_PROTECTED_TABLES.has(table) && !actor.canDeleteCriticalRecords) {
     return {
       allowed: false,
-      reason: `قفل امنیتی ضدحذف: کاربر «${actor.fullName}» مجاز به حذف رکورد از «${table}» نیست. فقط مدیر کلینیک (دکتر مهدی امیری) مجوز حذف دارد.`,
+      reason: `قفل امنیتی ضدحذف: کاربر «${actor.fullName}» مجاز به حذف رکورد از «${table}» نیست. فقط مدیر کلینیک مجوز حذف دارد.`,
     };
   }
 

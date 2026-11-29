@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { CORE_PALETTE, DARK_PALETTE } from '@/design-system/tokens/colors';
+import {
+  CORE_PALETTE,
+  DARK_PALETTE,
+  HIGH_CONTRAST_DARK_PALETTE,
+  HIGH_CONTRAST_LIGHT_PALETTE,
+} from '@/design-system/tokens/colors';
 import { resolveSurfaceTokens } from '@/design-system/tokens/surfaces';
 import { FOCUS_RING_TOKENS, TOUCH_TARGET_TOKENS } from '@/design-system/tokens/accessibility';
 import { MOTION_TOKENS } from '@/design-system/tokens/motion';
@@ -9,6 +14,8 @@ import { detectPlatformFromUA } from '@/platform/capabilities';
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type FontScaleMode = 'compact' | 'default' | 'large' | 'xlarge' | 'double';
 export type MotionMode = 'system' | 'reduce' | 'full';
+export type TransparencyMode = 'system' | 'reduce' | 'full';
+export type ContrastMode = 'system' | 'more' | 'standard';
 export type AuroraBackdropMode = 'live' | 'low_power' | 'static';
 export type DensityMode = 'compact' | 'comfortable' | 'spacious';
 export type PlatformDesignLanguage = 'auto' | 'apple' | 'material' | 'fluent';
@@ -20,6 +27,10 @@ export interface AppearanceSettings {
   fontScale: FontScaleMode;
   motionMode: MotionMode;
   resolvedReduceMotion: boolean;
+  transparencyMode: TransparencyMode;
+  resolvedReduceTransparency: boolean;
+  contrastMode: ContrastMode;
+  resolvedHighContrast: boolean;
   auroraMode: AuroraBackdropMode;
   resolvedAuroraMode: AuroraBackdropMode;
   density: DensityMode;
@@ -31,6 +42,8 @@ export interface AppearanceSettings {
 const THEME_KEY = 'minadental_appearance_theme_v2';
 const FONT_SCALE_KEY = 'minadental_appearance_font_scale_v2';
 const MOTION_KEY = 'minadental_appearance_motion_v2';
+const TRANSPARENCY_KEY = 'minadental_appearance_transparency_v1';
+const CONTRAST_KEY = 'minadental_appearance_contrast_v1';
 const AURORA_KEY = 'minadental_appearance_aurora_v2';
 const DENSITY_KEY = 'minadental_appearance_density_v1';
 const PLATFORM_DESIGN_KEY = 'minadental_appearance_platform_design_v1';
@@ -175,6 +188,46 @@ export function resolveReduceMotion(mode: MotionMode): boolean {
   return false;
 }
 
+export function getTransparencyMode(): TransparencyMode {
+  if (typeof window === 'undefined') return 'system';
+  try {
+    const val = localStorage.getItem(TRANSPARENCY_KEY);
+    if (val === 'system' || val === 'reduce' || val === 'full') return val;
+  } catch {
+    // ignore
+  }
+  return 'system';
+}
+
+export function getContrastMode(): ContrastMode {
+  if (typeof window === 'undefined') return 'system';
+  try {
+    const val = localStorage.getItem(CONTRAST_KEY);
+    if (val === 'system' || val === 'more' || val === 'standard') return val;
+  } catch {
+    // ignore
+  }
+  return 'system';
+}
+
+export function resolveReduceTransparency(mode: TransparencyMode): boolean {
+  if (mode === 'reduce') return true;
+  if (mode === 'full') return false;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-reduced-transparency: reduce)').matches;
+  }
+  return false;
+}
+
+export function resolveHighContrast(mode: ContrastMode): boolean {
+  if (mode === 'more') return true;
+  if (mode === 'standard') return false;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-contrast: more)').matches;
+  }
+  return false;
+}
+
 export function resolveEffectiveAuroraMode(
   auroraMode: AuroraBackdropMode,
   reduceMotion: boolean
@@ -193,6 +246,10 @@ export function getAppearanceSettings(): AppearanceSettings {
   const fontScale = getFontScaleMode();
   const motionMode = getMotionMode();
   const resolvedReduceMotion = resolveReduceMotion(motionMode);
+  const transparencyMode = getTransparencyMode();
+  const resolvedReduceTransparency = resolveReduceTransparency(transparencyMode);
+  const contrastMode = getContrastMode();
+  const resolvedHighContrast = resolveHighContrast(contrastMode);
   const auroraMode = getAuroraBackdropMode();
   const density = getDensityMode();
   const platformDesign = getPlatformDesignLanguage();
@@ -203,6 +260,10 @@ export function getAppearanceSettings(): AppearanceSettings {
     fontScale,
     motionMode,
     resolvedReduceMotion,
+    transparencyMode,
+    resolvedReduceTransparency,
+    contrastMode,
+    resolvedHighContrast,
     auroraMode,
     resolvedAuroraMode: resolveEffectiveAuroraMode(auroraMode, resolvedReduceMotion),
     density,
@@ -224,6 +285,11 @@ export function applyAppearanceToDocument(
   root.setAttribute('data-large-text', settings.isLargeText ? 'true' : 'false');
   root.setAttribute('data-text-scale-200', settings.fontScale === 'double' ? 'true' : 'false');
   root.setAttribute('data-reduce-motion', settings.resolvedReduceMotion ? 'true' : 'false');
+  root.setAttribute(
+    'data-reduce-transparency',
+    settings.resolvedReduceTransparency ? 'true' : 'false'
+  );
+  root.setAttribute('data-high-contrast', settings.resolvedHighContrast ? 'true' : 'false');
   root.setAttribute('data-aurora-mode', settings.resolvedAuroraMode);
   root.setAttribute('data-density', settings.density);
   root.setAttribute('data-platform-design', settings.resolvedPlatformDesign);
@@ -241,7 +307,9 @@ export function applyAppearanceToDocument(
   root.style.setProperty('--focus-ring-color', focusTok.color);
   root.style.setProperty('--focus-ring-offset-color', focusTok.offsetColor);
 
-  const surfaceTok = resolveSurfaceTokens(settings.resolvedPlatformDesign, settings.resolvedTheme);
+  const surfaceTok = resolveSurfaceTokens(settings.resolvedPlatformDesign, settings.resolvedTheme, {
+    reduceTransparency: settings.resolvedReduceTransparency || settings.resolvedHighContrast,
+  });
   root.style.setProperty('--surface-glass-bg', surfaceTok.glassBg);
   root.style.setProperty('--surface-glass-elevated', surfaceTok.glassElevated);
   root.style.setProperty('--surface-glass-border', surfaceTok.glassBorder);
@@ -253,11 +321,18 @@ export function applyAppearanceToDocument(
   root.style.setProperty('--radius-card', surfaceTok.cardRadius);
   root.style.setProperty('--radius-btn', surfaceTok.controlRadius);
 
-  const palette = settings.resolvedTheme === 'dark' ? DARK_PALETTE : CORE_PALETTE;
+  const palette = settings.resolvedHighContrast
+    ? settings.resolvedTheme === 'dark'
+      ? HIGH_CONTRAST_DARK_PALETTE
+      : HIGH_CONTRAST_LIGHT_PALETTE
+    : settings.resolvedTheme === 'dark'
+    ? DARK_PALETTE
+    : CORE_PALETTE;
   root.style.setProperty('--md-primary', palette.primary);
   root.style.setProperty('--md-navy', palette.navy);
   root.style.setProperty('--md-bg', palette.background);
   root.style.setProperty('--md-surface', palette.surface);
+  root.style.setProperty('--md-surface-subtle', palette.mutedSurface);
   root.style.setProperty('--md-text', palette.text);
   root.style.setProperty('--md-ink', palette.text);
   root.style.setProperty('--md-secondary', palette.secondary);
@@ -353,6 +428,24 @@ export function setPlatformDesignLanguage(mode: PlatformDesignLanguage): void {
   notifyAppearanceChanged();
 }
 
+export function setTransparencyMode(mode: TransparencyMode): void {
+  try {
+    if (typeof window !== 'undefined') localStorage.setItem(TRANSPARENCY_KEY, mode);
+  } catch {
+    // ignore
+  }
+  notifyAppearanceChanged();
+}
+
+export function setContrastMode(mode: ContrastMode): void {
+  try {
+    if (typeof window !== 'undefined') localStorage.setItem(CONTRAST_KEY, mode);
+  } catch {
+    // ignore
+  }
+  notifyAppearanceChanged();
+}
+
 let initialized = false;
 
 export function initAppearanceEngine(): () => void {
@@ -366,14 +459,20 @@ export function initAppearanceEngine(): () => void {
 
   const darkMq = window.matchMedia?.('(prefers-color-scheme: dark)');
   const motionMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const transMq = window.matchMedia?.('(prefers-reduced-transparency: reduce)');
+  const contrastMq = window.matchMedia?.('(prefers-contrast: more)');
   const onSystemChange = () => notifyAppearanceChanged();
 
   darkMq?.addEventListener?.('change', onSystemChange);
   motionMq?.addEventListener?.('change', onSystemChange);
+  transMq?.addEventListener?.('change', onSystemChange);
+  contrastMq?.addEventListener?.('change', onSystemChange);
 
   return () => {
     darkMq?.removeEventListener?.('change', onSystemChange);
     motionMq?.removeEventListener?.('change', onSystemChange);
+    transMq?.removeEventListener?.('change', onSystemChange);
+    contrastMq?.removeEventListener?.('change', onSystemChange);
     initialized = false;
   };
 }
@@ -382,8 +481,6 @@ export function useAppearanceSettings(): AppearanceSettings {
   const [state, setState] = useState<AppearanceSettings>(() => getAppearanceSettings());
 
   useEffect(() => {
-    // Re-read authoritative persisted settings on mount instead of applying captured render-time state.
-    // Prevents WebKit hydration/fast-interaction race where a theme/font change prior to effect commit gets reverted.
     const reconcileLatest = () => {
       const latest = getAppearanceSettings();
       applyAppearanceToDocument(latest);
@@ -393,6 +490,10 @@ export function useAppearanceSettings(): AppearanceSettings {
         prev.fontScale === latest.fontScale &&
         prev.motionMode === latest.motionMode &&
         prev.resolvedReduceMotion === latest.resolvedReduceMotion &&
+        prev.transparencyMode === latest.transparencyMode &&
+        prev.resolvedReduceTransparency === latest.resolvedReduceTransparency &&
+        prev.contrastMode === latest.contrastMode &&
+        prev.resolvedHighContrast === latest.resolvedHighContrast &&
         prev.auroraMode === latest.auroraMode &&
         prev.resolvedAuroraMode === latest.resolvedAuroraMode &&
         prev.density === latest.density &&

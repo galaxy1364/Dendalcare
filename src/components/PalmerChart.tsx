@@ -48,7 +48,10 @@ export function PalmerChart({ patientId, actorRole, actorName }: Props) {
       serverVerifiedRole: getRuntimeServerVerifiedRole(),
       localRole: loadActiveUser().role,
     });
-  const effectiveAuthor = actorName || 'دکتر مهدی امیری';
+  const effectiveAuthor =
+    actorName?.trim() ||
+    (getRuntimeAuthStatus() === 'authenticated' ? loadActiveUser().fullName : '') ||
+    'کاربر احرازنشده';
 
   const fetchLegacyRows = useCallback(async () => {
     const [{ data }] = await Promise.all([

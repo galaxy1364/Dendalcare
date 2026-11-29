@@ -58,12 +58,16 @@ import {
   setThemeMode,
   setFontScaleMode,
   setMotionMode,
+  setTransparencyMode,
+  setContrastMode,
   setAuroraBackdropMode,
   setDensityMode,
   setPlatformDesignLanguage,
   type ThemeMode,
   type FontScaleMode,
   type MotionMode,
+  type TransparencyMode,
+  type ContrastMode,
   type AuroraBackdropMode,
   type DensityMode,
   type PlatformDesignLanguage,
@@ -600,6 +604,78 @@ function ClinicSettingsTab({
                   className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold min-h-[var(--md-touch-min)] transition-all ${
                     active
                       ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2" data-testid="appearance_transparency_controls">
+          <span className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+            <Eye size={13} /> شفافیت سطوح (Reduced Transparency)
+          </span>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: 'system' as TransparencyMode, label: 'مطابق سیستم' },
+                { id: 'reduce' as TransparencyMode, label: 'سطوح مات' },
+                { id: 'full' as TransparencyMode, label: 'شیشه‌ای کامل' },
+              ] as const
+            ).map(({ id, label }) => {
+              const active = appearance.transparencyMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  data-testid={`appearance_transparency_${id}`}
+                  onClick={() => {
+                    HapticEngine.selection();
+                    setTransparencyMode(id);
+                  }}
+                  className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold min-h-[var(--md-touch-min)] transition-all ${
+                    active
+                      ? 'bg-sky-700 text-white border-sky-700 shadow-sm'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2" data-testid="appearance_contrast_controls">
+          <span className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+            <ShieldCheck size={13} /> کنتراست نمایش (High Contrast)
+          </span>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: 'system' as ContrastMode, label: 'مطابق سیستم' },
+                { id: 'more' as ContrastMode, label: 'کنتراست بالا' },
+                { id: 'standard' as ContrastMode, label: 'استاندارد' },
+              ] as const
+            ).map(({ id, label }) => {
+              const active = appearance.contrastMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  data-testid={`appearance_contrast_${id}`}
+                  onClick={() => {
+                    HapticEngine.selection();
+                    setContrastMode(id);
+                  }}
+                  className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold min-h-[var(--md-touch-min)] transition-all ${
+                    active
+                      ? 'bg-slate-900 dark:bg-teal-600 text-white border-slate-900 dark:border-teal-600 shadow-sm'
                       : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
                   }`}
                 >

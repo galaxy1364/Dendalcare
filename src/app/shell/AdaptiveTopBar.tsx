@@ -12,6 +12,7 @@ interface AdaptiveTopBarProps {
   canGoBack: boolean;
   mascotMood: MascotMood;
   currentUser: ClinicUserAccount;
+  isAuthenticated?: boolean;
   effectiveRole: EffectiveClinicRole;
   branchName: string;
   onlinePeersCount: number;
@@ -26,10 +27,11 @@ interface AdaptiveTopBarProps {
 }
 
 /**
- * GE-0027 Adaptive Header Bar (320px–1920px):
+ * GE-0027 / GE-0035 Adaptive Header Bar (320px–1920px):
  * - Enforces strict unrounded 48 CSS px touch targets on ALL interactive buttons even at 320px (ZERO shrinking)
  * - ZERO overflow-hidden on outer control bar so any layout violation is exposed rather than silently clipped
- * - Uses semantic CSS variables for surfaces, borders, inks, and touch targets
+ * - Physical safe-area-inset-left/right padding preserved across RTL & LTR landscape viewports
+ * - Renders honest unauthenticated identity instead of hardcoded fallback names/roles
  */
 export function AdaptiveTopBar({
   activeRoute,
@@ -37,6 +39,7 @@ export function AdaptiveTopBar({
   canGoBack,
   mascotMood,
   currentUser,
+  isAuthenticated = false,
   effectiveRole,
   branchName,
   onlinePeersCount,
@@ -49,9 +52,18 @@ export function AdaptiveTopBar({
   onOpenUserModal,
   onOpenProjectFolder,
 }: AdaptiveTopBarProps) {
+  const displayUserName =
+    isAuthenticated && (currentUser.fullName || currentUser.name)
+      ? currentUser.fullName || currentUser.name
+      : 'کاربر احرازنشده';
+  const displayRoleLabel =
+    isAuthenticated && effectiveRole !== 'unauthorized'
+      ? ROLE_LABELS[effectiveRole]
+      : 'فاقد نشست فعال';
+
   return (
     <header
-      className="shrink-0 bg-[#F4F7F9]/95 dark:bg-[var(--md-bg)]/95 liquid-glass-header border-b border-[var(--md-border)]/80 px-1 sm:px-2.5 md:px-4 py-1"
+      className="shrink-0 bg-[#F4F7F9]/95 dark:bg-[var(--md-bg)]/95 liquid-glass-header border-b border-[var(--md-border)]/80 pl-[max(0.375rem,env(safe-area-inset-left))] pr-[max(0.375rem,env(safe-area-inset-right))] md:pl-[max(1rem,env(safe-area-inset-left))] md:pr-[max(1rem,env(safe-area-inset-right))] py-1"
       style={{ zIndex: 'var(--z-sticky-header, 20)' }}
     >
       <div className="adaptive-shell-container">
@@ -67,7 +79,7 @@ export function AdaptiveTopBar({
                 onClick={onGoBack}
                 aria-label="بازگشت به صفحه قبل"
                 title="بازگشت"
-                className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-[var(--md-touch-min)] h-[var(--md-touch-min)] rounded-[var(--radius-btn)] bg-[var(--md-surface-subtle)] border border-[var(--md-border)] flex items-center justify-center text-[var(--md-ink)] shrink-0 active:scale-95"
+                className="min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-[var(--md-touch-min)] h-[var(--md-touch-min)] rounded-[var(--radius-btn)] bg-[var(--md-surface-subtle)] border border-[var(--md-border)] flex items-center justify-center text-[var(--md-ink)] shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color,#065A56)]"
               >
                 <ChevronRight size={19} strokeWidth={2.5} aria-hidden="true" />
               </button>
@@ -76,7 +88,7 @@ export function AdaptiveTopBar({
             <button
               type="button"
               data-testid="topbar_brand_logo_button"
-              className={`inline-flex items-center justify-center min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-[var(--md-touch-min)] h-[var(--md-touch-min)] shrink-0 bg-transparent cursor-pointer active:scale-95 md:hidden ${
+              className={`inline-flex items-center justify-center min-w-[var(--md-touch-min)] min-h-[var(--md-touch-min)] w-[var(--md-touch-min)] h-[var(--md-touch-min)] shrink-0 bg-transparent cursor-pointer active:scale-95 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color,#065A56)] rounded-xl ${
                 canGoBack ? 'max-[359px]:hidden' : ''
               }`}
               onClick={onGoHome}
@@ -85,7 +97,7 @@ export function AdaptiveTopBar({
               <MascotTooth mood={mascotMood} size={42} interactive={false} />
             </button>
 
-            <div className="min-w-0 flex-1 overflow-hidden">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
                 <h1
                   data-testid="topbar_clinic_title"
@@ -97,10 +109,11 @@ export function AdaptiveTopBar({
                   <span className="hidden md:inline">{section.label}</span>
                 </h1>
                 <span
-                  className="hidden lg:inline-flex text-xs font-bold px-2 py-0.5 rounded-md text-white truncate max-w-[160px]"
-                  style={{ background: section.color }}
+                  data-testid="topbar_user_identity_badge"
+                  className="hidden lg:inline-flex text-xs font-bold px-2 py-0.5 rounded-md text-white truncate max-w-[175px]"
+                  style={{ background: isAuthenticated ? section.color : '#475569' }}
                 >
-                  {currentUser.fullName || currentUser.name}
+                  {displayUserName}
                 </span>
               </div>
               <p
@@ -154,15 +167,15 @@ export function AdaptiveTopBar({
                 PlatformHapticAdapter.selection();
                 onOpenUserModal();
               }}
-              aria-label="حساب کاربری و مدیریت دسترسی"
-              title={`${currentUser.fullName || 'مدیر'} (${effectiveRole === 'unauthorized' ? 'فاقد عضویت فعال' : ROLE_LABELS[effectiveRole]})`}
+              aria-label={`حساب کاربری: ${displayUserName}`}
+              title={`${displayUserName} (${displayRoleLabel})`}
               data-testid="topbar_user_avatar_button"
             >
               <User size={18} className="text-[var(--md-primary)]" aria-hidden="true" />
               <span
                 aria-hidden="true"
                 className="absolute bottom-[5px] right-[5px] w-[8px] h-[8px] rounded-full border border-white"
-                style={{ background: currentUser.avatarColor || 'var(--md-primary)' }}
+                style={{ background: isAuthenticated && currentUser.avatarColor ? currentUser.avatarColor : '#64748B' }}
               />
             </button>
 

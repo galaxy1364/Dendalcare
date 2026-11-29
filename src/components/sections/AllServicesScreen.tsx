@@ -121,9 +121,9 @@ export function AllServicesScreen({ onNavigate }: AllServicesScreenProps) {
               PlatformHapticAdapter.selection();
               onNavigate('customize_services');
             }}
-            className="min-h-[40px] px-3 py-1.5 rounded-[14px] bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] text-[#14283B] dark:text-[#F1F5F9] text-[11px] font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+            className="min-h-[var(--md-touch-min,48px)] min-w-[var(--md-touch-min,48px)] px-3.5 py-2 rounded-[var(--radius-btn,12px)] bg-[var(--md-surface)] border border-[var(--md-border)] text-[var(--md-text)] text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform"
           >
-            <SlidersHorizontal size={14} className="text-[#087C76] dark:text-[#2DD4BF]" />
+            <SlidersHorizontal size={15} className="text-[var(--md-primary)]" aria-hidden="true" />
             <span>چیدمان خانه</span>
           </button>
         </div>
@@ -131,7 +131,7 @@ export function AllServicesScreen({ onNavigate }: AllServicesScreenProps) {
         {/* Pure QBank 3-Column Icon Launcher Grid */}
         <div
           data-testid="services_launcher_grid"
-          className="rounded-[26px] bg-white/95 dark:bg-[#11202E]/95 border border-[#D8E2EA] dark:border-[#25394D] p-4 shadow-sm"
+          className="rounded-[26px] bg-[var(--surface-glass-elevated,var(--md-surface))] border border-[var(--md-border)] p-4 shadow-sm"
         >
           {filteredServices.length > 0 ? (
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-x-3 gap-y-5">
@@ -147,7 +147,7 @@ export function AllServicesScreen({ onNavigate }: AllServicesScreenProps) {
                   className="group flex flex-col items-center text-center gap-2 py-1 rounded-2xl min-h-[84px] transition-transform active:scale-95"
                 >
                   <div
-                    className="w-[58px] h-[58px] rounded-[20px] flex items-center justify-center shadow-sm transition-transform duration-150 group-hover:-translate-y-0.5 bg-white dark:bg-[#162738]"
+                    className="w-[58px] h-[58px] rounded-[20px] flex items-center justify-center shadow-sm transition-transform duration-150 group-hover:-translate-y-0.5 bg-[var(--md-surface)]"
                     style={{
                       background: `linear-gradient(145deg, #FFFFFF 0%, ${item.surfaceBg} 100%)`,
                       border: `1.5px solid ${item.surfaceBorder}`,
@@ -161,21 +161,21 @@ export function AllServicesScreen({ onNavigate }: AllServicesScreenProps) {
                       secondaryColor={item.color}
                     />
                   </div>
-                  <span className="text-[12.5px] font-extrabold text-[#14283B] dark:text-[#F1F5F9] leading-tight line-clamp-2 max-w-[92px]">
+                  <span className="text-[12.5px] font-extrabold text-[var(--md-text)] leading-tight line-clamp-2 max-w-[92px]">
                     {item.label}
                   </span>
                 </button>
               ))}
             </div>
           ) : (
-            <div className="py-10 text-center space-y-1.5">
-              <p className="text-xs font-black text-[#14283B] dark:text-[#F1F5F9]">
+            <div className="py-10 text-center space-y-2">
+              <p className="text-xs font-black text-[var(--md-text)]">
                 خدمتی با عبارت «{query}» یافت نشد
               </p>
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="text-[11px] font-bold text-[#087C76] dark:text-[#2DD4BF]"
+                className="min-h-[var(--md-touch-min,48px)] px-4 py-2 rounded-[var(--radius-btn,12px)] bg-[var(--md-surface-subtle)] border border-[var(--md-border)] text-xs font-bold text-[var(--md-primary)]"
               >
                 نمایش همه خدمات
               </button>
@@ -189,7 +189,7 @@ export function AllServicesScreen({ onNavigate }: AllServicesScreenProps) {
         data-testid="services_bottom_search_bar"
         className="sticky bottom-1 z-20 pt-2"
       >
-        <div className="rounded-full bg-white/95 dark:bg-[#11202E]/95 border border-[#D8E2EA] dark:border-[#25394D] p-1.5 shadow-lg flex items-center gap-2 backdrop-blur-md">
+        <div className="rounded-full liquid-glass-bar p-1.5 shadow-lg flex items-center gap-2">
           <button
             type="button"
             data-testid="services_bottom_back_btn"
@@ -202,13 +202,13 @@ export function AllServicesScreen({ onNavigate }: AllServicesScreenProps) {
               }
             }}
             aria-label="بازگشت"
-            className="w-11 h-11 rounded-full bg-[#EEF3F7] dark:bg-[#162738] border border-[#D8E2EA] dark:border-[#25394D] flex items-center justify-center text-[#14283B] dark:text-[#F1F5F9] shrink-0 active:scale-92 transition-transform"
+            className="w-12 h-12 min-w-[var(--md-touch-min,48px)] min-h-[var(--md-touch-min,48px)] rounded-full bg-[var(--md-surface-subtle)] border border-[var(--md-border)] flex items-center justify-center text-[var(--md-text)] shrink-0 active:scale-92 transition-transform"
           >
-            <ChevronRight size={20} strokeWidth={2.5} />
+            <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" />
           </button>
 
-          <div className="flex-1 flex items-center gap-2 rounded-full bg-[#F4F7F9] dark:bg-[#0D1B2A] focus-within:bg-white dark:focus-within:bg-[#162738] border border-transparent focus-within:border-[#087C76] px-3.5 py-2.5 transition-colors">
-            <Search size={17} className="text-[#526779] dark:text-[#9FB1C1] shrink-0" />
+          <div className="flex-1 flex items-center gap-2 rounded-full bg-[var(--md-bg)] focus-within:bg-[var(--md-surface)] border border-transparent focus-within:border-[var(--md-primary)] px-3.5 min-h-[48px] transition-colors">
+            <Search size={17} className="text-[var(--md-secondary)] shrink-0" aria-hidden="true" />
             <input
               ref={inputRef}
               type="text"
@@ -216,16 +216,18 @@ export function AllServicesScreen({ onNavigate }: AllServicesScreenProps) {
               onChange={(e) => setQuery(e.target.value)}
               data-testid="services_search_input"
               placeholder="جستجوی خدمت (نوبت، بیمار، لابراتوار، مالی...)"
-              className="w-full bg-transparent text-xs font-bold text-[#14283B] dark:text-[#F1F5F9] placeholder:text-[#526779] dark:placeholder:text-[#9FB1C1] focus:outline-none"
+              className="w-full bg-transparent text-xs font-bold text-[var(--md-text)] placeholder:text-[var(--md-secondary)] focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 aria-label="پاک کردن جستجو"
                 onClick={() => setQuery('')}
-                className="w-6 h-6 rounded-full bg-[#D8E2EA] dark:bg-[#25394D] text-[#14283B] dark:text-[#F1F5F9] flex items-center justify-center shrink-0"
+                className="min-w-[48px] min-h-[48px] -ml-2 rounded-full text-[var(--md-text)] flex items-center justify-center shrink-0"
               >
-                <X size={13} />
+                <span className="w-7 h-7 rounded-full bg-[var(--md-border)] flex items-center justify-center">
+                  <X size={14} aria-hidden="true" />
+                </span>
               </button>
             )}
           </div>

@@ -798,9 +798,9 @@ describe('Phase 11 [TRC-MINA-IOS27-V2-9011-K]: V2 Viewport-Based No-Scroll Home,
     assert.ok(dashSrc.includes('data-testid="no_scroll_home_viewport"'), 'DashboardPage must mark no_scroll_home_viewport');
     assert.ok(dashSrc.includes('<SmartBrief') && read('src/features/dashboard/SmartBrief.tsx').includes('data-testid="dashboard_smart_summary"'), 'Dashboard must render single Smart Summary');
     assert.ok(dashSrc.includes('<PriorityAction') && read('src/features/dashboard/PriorityAction.tsx').includes('data-testid="dashboard_priority_action"'), 'Dashboard must render single Priority Action');
-    assert.ok(useDashSrc.includes('selectedServices.slice(0, 4)') && favSrc.includes('selectedServices.slice(0, 4)'), 'Dashboard must strictly cap home selected services at 4');
+    assert.ok(useDashSrc.includes('selectedServices.slice(0, MAX_SELECTED_HOME_SERVICES)') && favSrc.includes('selectedServices.slice(0, MAX_SELECTED_HOME_SERVICES)'), 'Dashboard must cap home selected services at MAX_SELECTED_HOME_SERVICES (8) (GE-0035)');
     assert.ok(favSrc.includes('home_open_all_services_btn') && favSrc.includes("onNavigate('services')"), 'FavoriteModules must link to independent services screen');
-    assert.ok(dashSrc.includes('<QuickActionsRow') && dashSrc.includes('ResizeObserver') && dashSrc.includes('showPriorityAlert'), 'Dashboard must include 5 Quick Actions and dynamically gate PriorityAction via ResizeObserver fit (FIX 06)');
+    assert.ok(dashSrc.includes('<QuickActionsRow') && dashSrc.includes('ResizeObserver') && dashSrc.includes('data-priority-always-visible="true"') && !dashSrc.includes('showPriorityAlert'), 'Dashboard must include 5 Quick Actions, measure viewport fit via ResizeObserver, and NEVER hide PriorityAction on short viewports (GE-0035 UX-005)');
     assert.ok(!dashSrc.includes('dashboard_morning_huddle_bar') && !dashSrc.includes('dashboard_qbank_slide_banner') && !dashSrc.includes('<CompactKPIGrid'), 'Dashboard must not nest full modules, multi-day lists, or 4-card KPI grid');
 
     assert.ok(cssSrc.includes('.no-scroll-home-shell') && cssSrc.includes('.main-no-scroll-home'), 'index.css must define viewport-fit no-scroll home rules');
@@ -1296,9 +1296,9 @@ describe('Phase 14 [TRC-MINA-THIRD-AUDIT-9014-N]: Third Audit Final Correction (
 
     // FIX 05: Pure 3-column QBank Service Launcher + dedicated CustomizeServicesPage
     assert.ok(servicesSrc.includes('grid-cols-3') && servicesSrc.includes('services_search_input') && servicesSrc.includes('services_bottom_back_btn') && servicesSrc.includes('canAccessRoute('), 'AllServicesScreen must render RBAC-filtered 3-column grid with sticky bottom search and Back button');
-    assert.ok(customizerSrc.includes('customize_services_page') && customizerSrc.includes('services_home_customizer'), 'CustomizeServicesPage must provide dedicated 4-favorite selector & drag-and-drop reorder');
+    assert.ok(customizerSrc.includes('customize_services_page') && customizerSrc.includes('services_home_customizer') && customizerSrc.includes('MAX_SELECTED_HOME_SERVICES'), 'CustomizeServicesPage must provide dedicated 8-favorite selector, drag-and-drop & non-drag reorder (GE-0035)');
 
-    // FIX 06: Final Home layout (Smart Clinic Overview + 5 Quick Actions + 4 QBankTiles + ResizeObserver PriorityAction, no CompactKPIGrid)
+    // FIX 06 + GE-0035: Final Home layout (Smart Clinic Overview + 5 Quick Actions + 8 QBankTiles + Permanent PriorityAction, no CompactKPIGrid)
     assert.ok(quickSrc.includes('DASHBOARD_QUICK_ACTIONS') && quickSrc.includes('new_appointment') && quickSrc.includes('new_patient') && quickSrc.includes('receive_payment') && quickSrc.includes('reminders') && quickSrc.includes('search'), 'QuickActionsRow must expose all 5 clinic quick actions');
     assert.ok(dashSrc.includes('<QuickActionsRow') && dashSrc.includes('data-home-fits-viewport') && !dashSrc.includes('CompactKPIGrid'), 'DashboardPage must render QuickActionsRow and measure viewport fit without CompactKPIGrid');
 

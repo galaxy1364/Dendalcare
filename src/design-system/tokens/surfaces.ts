@@ -115,9 +115,41 @@ export const SURFACE_TOKENS: Record<
   },
 };
 
+export const REDUCED_TRANSPARENCY_SURFACE_TOKENS: Record<
+  SurfaceThemeMode,
+  Pick<
+    SemanticSurfaceTokens,
+    'glassBg' | 'glassElevated' | 'glassBorder' | 'blurRadius' | 'headerBg' | 'dockBg'
+  >
+> = Object.freeze({
+  light: {
+    glassBg: '#FFFFFF',
+    glassElevated: '#FFFFFF',
+    glassBorder: '#C5D3DF',
+    blurRadius: '0px',
+    headerBg: '#F4F7F9',
+    dockBg: '#FFFFFF',
+  },
+  dark: {
+    glassBg: '#11202E',
+    glassElevated: '#162738',
+    glassBorder: '#35506A',
+    blurRadius: '0px',
+    headerBg: '#0A141E',
+    dockBg: '#11202E',
+  },
+});
+
 export function resolveSurfaceTokens(
   design: SurfaceDesignLanguage,
-  theme: SurfaceThemeMode
+  theme: SurfaceThemeMode,
+  options?: { reduceTransparency?: boolean }
 ): SemanticSurfaceTokens {
-  return SURFACE_TOKENS[design]?.[theme] ?? SURFACE_TOKENS.apple[theme];
+  const base = SURFACE_TOKENS[design]?.[theme] ?? SURFACE_TOKENS.apple[theme];
+  if (!options?.reduceTransparency) return base;
+  return {
+    ...base,
+    ...REDUCED_TRANSPARENCY_SURFACE_TOKENS[theme],
+  };
 }
+

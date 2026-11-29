@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "releaseId": "v4.18.0-e73a5dc9d6",
+  "releaseId": "v4.18.0-2dae5cf326",
   "releaseSequence": 309,
   "semver": "4.18.0",
   "gitCommit": "local-uncommitted",
@@ -8,174 +8,174 @@
   "platform": "web",
   "minNativeVersion": "4.9.0",
   "minSchemaVersion": 4,
-  "publishedAt": "2026-11-29T11:35:44.244Z",
-  "expiresAt": "2027-11-29T11:35:44.244Z",
-  "contentDigest": "e73a5dc9d61a6bc89d7a548f309e4b180b983236d4ea43cc02decea5f1824cb9",
+  "publishedAt": "2026-11-29T18:48:49.788Z",
+  "expiresAt": "2027-11-29T18:48:49.788Z",
+  "contentDigest": "2dae5cf326f2c05601d2b8b6fb69abb6eaf46b1ec2c621966c3860a0a58a1704",
   "releaseNotes": "نسخه v4.18.0 (انتشار #224) — رفع دائمی خطای کش CDN و Service Worker در آپدیت خودکار، طراحی لبه به لبه (Edge-to-Edge)، لوگوی سه‌بعدی بدون کادر ۷-حالته، و یکپارچه‌سازی کامل انتشار وب و APK امضاشده (GE-0008)",
   "entryScripts": [
-    "./assets/index-DOjAbTO-.js"
+    "./assets/index-CF-mr_Ij.js"
   ],
   "entryStyles": [
-    "./assets/index-HT6oR7A2.css"
+    "./assets/index-Ba1Qf9OS.css"
   ],
   "assets": [
     {
       "path": "./index.html",
-      "sha256": "28d48f93bf5eb1d7acf637dc21a5a3a5a22b0bdc30d6bb10e39ed31219b84c8d",
+      "sha256": "38cd575e7c8dee5e971c7d36160888593a1d05c06e90540cf43308bd5a1e695f",
       "size": 25106,
       "critical": true,
       "contentType": "text/html; charset=utf-8"
     },
     {
-      "path": "./assets/AllServicesScreen-C7D-NPG6.js",
-      "sha256": "d8730b3fb8d44623f6f9bfe84e041bede998c08e03a21accd0497fceada9016b",
-      "size": 6291,
+      "path": "./assets/AllServicesScreen-CLXCr8np.js",
+      "sha256": "a819d152f456bfcaa4b02034d0bcf41f9ed947d59315e4602b7a178cd0642cea",
+      "size": 6504,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/AppointmentForm-CP9LGfiS.js",
-      "sha256": "a75cfef3abe30a6b2fcb3ff1fd210ddf5cffe518f466a73b4a6ce66cace08711",
-      "size": 8758,
+      "path": "./assets/AppointmentForm-tY1rfFz8.js",
+      "sha256": "56d11b43a08ca548a190340815c928e96ad6e0577228d660e70041f5ec9390d0",
+      "size": 8763,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/Appointments-Dz0fQj_W.js",
-      "sha256": "4f83e39f617870b4da2753c333f2dad55fe519d752c386108fefab53fa6cd174",
+      "path": "./assets/Appointments-Ch-RMg6k.js",
+      "sha256": "dc96df9929a3a81acc21ac4af180314daf1118dc2b757bc2605496d3e4d8d2e9",
       "size": 24066,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/CalendarSection-l_pRHo9b.js",
-      "sha256": "29e171ec83b59599909ab28077cc1be2739b4ca2ff5664616f86f3ad6613b6ae",
-      "size": 24754,
+      "path": "./assets/CalendarSection-Yj0Kv7FP.js",
+      "sha256": "4a49c02df4cebabd49dfdff89e87194514ca19d59de2775201b918cd045d2058",
+      "size": 24755,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/ClinicDefinitionsModal-BcmqGYEb.js",
-      "sha256": "2ec1c5c87fc76dd1cb0865a67a3e0abda46054c9706c3e05f710067df54db6eb",
+      "path": "./assets/ClinicDefinitionsModal-C8C7EsQe.js",
+      "sha256": "6447c2928ace499bf598a9a1df7fa5c5866414e2e680bffa7988beea2c2d51a2",
       "size": 14632,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/ContextMenu-CLUMYRXO.js",
-      "sha256": "0d6080ea0f11b6790324caf5f38322b99c8e3478a05ecdc5b80d8e2aaaea4779",
+      "path": "./assets/ContextMenu-DYRhQW5u.js",
+      "sha256": "14e2da1f13ae623670b198715752fa3ec5af73192e3581b6a0c07e3bf8515d87",
       "size": 5041,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/CustomizeServicesPage-E3fUdw9L.js",
-      "sha256": "1e0b5618c84c6d15eba85fd5b814055e299c68b9200853983682b2503dfbe187",
-      "size": 4306,
+      "path": "./assets/CustomizeServicesPage-C35NtkHc.js",
+      "sha256": "fe4eb6e50f639ac981ef038f090651b9a4e50df31e764d06b49bab6bc014eb55",
+      "size": 8217,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/DashboardPage-CORDlizO.js",
-      "sha256": "a3e5587f5b6d36d4d08ad3d6b68d1ce7a58ee2177525e11368b548288023ccd2",
-      "size": 17833,
+      "path": "./assets/DashboardPage-WkhlIdxD.js",
+      "sha256": "ff39262a8862ec4f1f3a8522288e9718c5d3fedcd87fdf9db6322ea6df49de5f",
+      "size": 21987,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/Finance-CtmVXIJp.js",
-      "sha256": "71372ab9afa99df07203ff36468353f21e3684a8f67ded767542ff5a2a1a64bb",
-      "size": 101220,
+      "path": "./assets/Finance-n5ivGiYv.js",
+      "sha256": "02e916263c8bc66fb85f9aa8316cc91d4262d12ebb02899faab775e04958b2fe",
+      "size": 101219,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/Implants-DlMSNbf2.js",
-      "sha256": "b195985f33723be12af58498c784ed3dc654ab8f23955f7f196b068bc6624ff4",
+      "path": "./assets/Implants-D8vhk0Wp.js",
+      "sha256": "e5562f77cbb767ca40c15acd114fbcc2c0b0a0c37aa3cb58ac4e2567fff901d6",
       "size": 17364,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/Inventory-Q92SfeAd.js",
-      "sha256": "809e46cc52a5633558fca3570267cfe52b6bf465d4363eed5c22717ce803716d",
+      "path": "./assets/Inventory-C2XnfXQ-.js",
+      "sha256": "f8e71af5b54cd5c44d3e521bc5ea169dc9e3ff7163d2df5cb49c6aa4fc72173c",
       "size": 16341,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/JalaliDatePicker-CUz8LkOG.js",
-      "sha256": "63b6d8f1559c5ded7c1d6dbe5cea3aa390c82231e88aa6db52d499dc285ad903",
+      "path": "./assets/JalaliDatePicker-Cn7B1-d_.js",
+      "sha256": "c4cacab345932907aa1cac33fe4d478504c9851e83a17133a7f372eb077c244c",
       "size": 4044,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/Lab-D67ZKjVB.js",
-      "sha256": "00896447b8e18d618d00f849206ee1305df909803b53e595d5b5a19fb7588fd1",
-      "size": 15421,
+      "path": "./assets/Lab-C-LvoVef.js",
+      "sha256": "ee2ca74eb97c31000103f967c367df82c685dfc136044e46082ca6ade891bb99",
+      "size": 15426,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/Messages-z3zuI0fI.js",
-      "sha256": "68694c95490d64b59d643891b0e313d33626f0fbc50bed5124f51d5b43f023b3",
-      "size": 15201,
+      "path": "./assets/Messages-kzJE09OR.js",
+      "sha256": "8567ffe05fba0977d8885b348d7810bb3f6fd1949f3e51bd0c979f4e96bcc366",
+      "size": 15200,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/OperationalFormRoutes-CM6xbb7k.js",
-      "sha256": "238ce966609ec9f0cc13afc411bdebeb12cd37f67fa9f0b593e416125401ec0c",
+      "path": "./assets/OperationalFormRoutes-CpdGbVIK.js",
+      "sha256": "d98e99f1ce116498c65f4b249d3b3c2508dd4da73c50b4c8b98d10567e399788",
       "size": 24940,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/PalmerChart-sQGTCNvh.js",
-      "sha256": "64b5071df076e3c0c525ea8a502cd5da103a9c02312a0e3f182a2acf35f7af30",
-      "size": 28101,
+      "path": "./assets/PalmerChart-Ddnl3fyW.js",
+      "sha256": "e91d83e66f724059fdd75cc6304d375e744f250c719048c36352d6867a3fca1b",
+      "size": 28151,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/Patients-Dbi3CSUh.js",
-      "sha256": "11ad0dd4e3dc2351c767eeb01fa354eff84070583849f2cad570a3b78f6ed06a",
-      "size": 140944,
+      "path": "./assets/Patients-BouqETGC.js",
+      "sha256": "02122fc64214ae1bd9bd173c6255c29a0954233f96c8956c2897f46742e24e15",
+      "size": 140987,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/Reminders-C1nHaLv7.js",
-      "sha256": "f28c8287dfe0c2315a752ca0eee7144515c160a5605262fbdbf6680284dc4d4d",
-      "size": 33067,
+      "path": "./assets/Reminders-DDatInYE.js",
+      "sha256": "7f3760d3b58efb33a9d849afee8aaf83e872bea1cb5d59c07593320becbb0181",
+      "size": 33068,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/ReportsPage-Cd4YQt9-.js",
-      "sha256": "e19e73bdb5f3651e402ec4fe85a63caec8c01a1fb77a66f740926ca50e0db2a9",
-      "size": 22625,
+      "path": "./assets/ReportsPage-qnc55PX1.js",
+      "sha256": "82b5070fd4ca6bf100242f5a47bf9630158eaff3a326f84859fb4f6e0021def4",
+      "size": 22630,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/SettingsSection-D2BTNj0_.js",
-      "sha256": "5270b7da4798ed7f41c5848d664f46aa9433deba1c678bc37841ebf518af2c19",
-      "size": 117681,
+      "path": "./assets/SettingsSection-CH71v1FX.js",
+      "sha256": "4d067ab43212cb9543804e3f7ca6e75edcba5cdb8ed3484ddfd532a05bcf5bc2",
+      "size": 119678,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/StaffSection-C3uZUKsn.js",
-      "sha256": "6e7c2fae5855e84afc5f0f42a1de1342a6b00416c3032b14dde807eccb9e000b",
+      "path": "./assets/StaffSection-Dsn2_jRX.js",
+      "sha256": "f337d7f6e1db6f3f584828ac2531687f126be39ff0768d980f25403b56854992",
       "size": 42335,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/Treatments-Du0FeueA.js",
-      "sha256": "f65f48eaa9e2abe408095ed692e0841210c17322757c159e5d2427ce6ed39873",
+      "path": "./assets/Treatments-Dp6iOQBi.js",
+      "sha256": "a01ca3b286b164fc303b2656a749f10bde6e37273fef33bf57c133ded9c5c01f",
       "size": 28643,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
@@ -195,8 +195,8 @@
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/dashboard.metrics-CkvntrsS.js",
-      "sha256": "3b2d81fc1803f1e53438b19ecef91c9e74d71e9f7f601a07d48fef53abf5166c",
+      "path": "./assets/dashboard.metrics-D5IPKlrc.js",
+      "sha256": "40e62bedd785920bfda25f86ef36664fbd58cb3b6c40d37819e0f38e1f147fc9",
       "size": 15777,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
@@ -209,22 +209,22 @@
       "contentType": "image/svg+xml"
     },
     {
-      "path": "./assets/financialCommandService-C5zaO3s6.js",
-      "sha256": "67284f02564d028723b6ef06f813bd5294bead62c1cef88d8490f1a9383de3a7",
+      "path": "./assets/financialCommandService-B1jvKU6D.js",
+      "sha256": "f762f90ae2cecca8485530295e7164d7ff4f7a05e01e7f0629d4d1452d839652",
       "size": 28108,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/focusEngine-Bh7aO6U9.js",
-      "sha256": "5d5d53a3f288afb517c7918aacc6f8fc54a8988e57afca9abc6a0d2d15a768b6",
+      "path": "./assets/focusEngine-DsIhghm6.js",
+      "sha256": "f4826bbebf33a83f1e4da9fb795425c06021179aa84c4c52bedd841ac97ece55",
       "size": 1668,
       "critical": true,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/globalFocus-he_Fux08.js",
-      "sha256": "8a2f578ee6203a543995fba270ea7004821fbecefa65edcbf8cdc1c1ad0a588f",
+      "path": "./assets/globalFocus-Daxa4rzq.js",
+      "sha256": "787c0e4f984e2a073a4a4a2870a9a6c9e7fe15dc8157c9269248e7dc2a0b07e3",
       "size": 151,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
@@ -237,18 +237,18 @@
       "contentType": "image/png"
     },
     {
-      "path": "./assets/index-DOjAbTO-.js",
-      "sha256": "91fb01df1a3fd38a72b7e71650c2fefb7442361a9ee084bd188cb48d3d749fa7",
-      "size": 429966,
-      "critical": true,
-      "contentType": "application/javascript; charset=utf-8"
-    },
-    {
-      "path": "./assets/index-HT6oR7A2.css",
-      "sha256": "784b14be8c86bf9347e886cddf66e795cd08f25375189402366a89368d31ede9",
-      "size": 143723,
+      "path": "./assets/index-Ba1Qf9OS.css",
+      "sha256": "ff4ecd6552830e12b5671aa8109e316eb6760a288716d2f26e4c375314a78f1f",
+      "size": 147232,
       "critical": true,
       "contentType": "text/css; charset=utf-8"
+    },
+    {
+      "path": "./assets/index-CF-mr_Ij.js",
+      "sha256": "9527a8ce99b9ab62e8eed568d350c07c4e460cd6c59658bfec3d798afab1e13c",
+      "size": 438374,
+      "critical": true,
+      "contentType": "application/javascript; charset=utf-8"
     },
     {
       "path": "./assets/rolldown-runtime-WkwZ5CU-.js",
@@ -258,29 +258,29 @@
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/useDashboard-C5sOcOjw.js",
-      "sha256": "193b3c8407bda083831df813ab58449b091370519bee8384989e9c02e28df9fb",
-      "size": 8924,
+      "path": "./assets/useDashboard-C9Zgyam8.js",
+      "sha256": "e8297c30abdfaf3652f00cf78458ecba0e8b83ca18698c1f2058ca0e2c9188ee",
+      "size": 8995,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/useRealtimeTable-Dc3h8s0b.js",
-      "sha256": "b25e63071148306c921e32f5f1fbb6f6b758fd755e68ad5d2be11940351699e3",
-      "size": 196864,
+      "path": "./assets/useRealtimeTable-BawSsgk4.js",
+      "sha256": "0ad6ff66c5294d4cf4388bfcc450d4c091a0b9f983478ef76301c7feef0193fa",
+      "size": 196839,
       "critical": true,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/vendor-icons-CsA_gLT1.js",
-      "sha256": "b6bae802e8b85b261d422644e0d3eb4352aaa159bfb7fd7fb00847f58ab577df",
-      "size": 41702,
+      "path": "./assets/vendor-icons-CHNzTspg.js",
+      "sha256": "acd1cac8affdb5789ec671ecd86a25804b2449ce9432cbe99132874eb8553658",
+      "size": 42354,
       "critical": true,
       "contentType": "application/javascript; charset=utf-8"
     },
     {
-      "path": "./assets/vendor-react-Bu8b-0w6.js",
-      "sha256": "20c569c0c41500001d81287ecba085f880f1b1c321916acc3b1fe8e663854f6e",
+      "path": "./assets/vendor-react-DOQsQZOd.js",
+      "sha256": "02c5191c211b5b884fdd6e28a9eba4fcace7581bd0885e9a2fd6dc5dbbe81df3",
       "size": 133369,
       "critical": true,
       "contentType": "application/javascript; charset=utf-8"
@@ -329,7 +329,7 @@
     },
     {
       "path": "./sw.js",
-      "sha256": "a09e236a7d057cc92cf993563ee005ce8e80909d5201086d9525dd311f72a950",
+      "sha256": "e766150c6e9b8083465f0533cbd6fb7ab260c48dee9cdffaad9a29ba1ba8ade2",
       "size": 26779,
       "critical": false,
       "contentType": "application/javascript; charset=utf-8"

@@ -612,7 +612,10 @@ export function OverlayManager() {
                           patient_name: samplePatient
                             ? `${samplePatient.first_name} ${samplePatient.last_name}`
                             : 'بیمار نمونه آزمایشی',
-                          doctor_name: 'دکتر مهدی امیری',
+                          doctor_name:
+                            verifiedSession.status === 'authenticated' && currentUser?.fullName
+                              ? currentUser.fullName
+                              : 'پزشک ثبت‌نشده',
                           service_type: 'ویزیت و معاینه',
                           appointment_date: todayGregorian(),
                           appointment_time: '18:00',
@@ -631,19 +634,23 @@ export function OverlayManager() {
                 onClick={() => {
                   setProjectFolderOpen(false);
                   const samplePatient = patients[0];
+                  const activeClinicianName =
+                    verifiedSession.status === 'authenticated' && currentUser?.fullName
+                      ? currentUser.fullName
+                      : 'پزشک ثبت‌نشده';
                   window.dispatchEvent(
                     new CustomEvent('minadental-table-mutated', {
                       detail: {
                         table: 'treatments',
                         operation: 'INSERT',
-                        actor: 'دکتر مهدی امیری',
-                        actorRole: 'manager',
+                        actor: activeClinicianName,
+                        actorRole: effectiveRole,
                         payload: {
                           patient_id: samplePatient?.id,
                           patient_name: samplePatient
                             ? `${samplePatient.first_name} ${samplePatient.last_name}`
                             : 'بیمار نمونه آزمایشی',
-                          doctor_name: 'دکتر مهدی امیری',
+                          doctor_name: activeClinicianName,
                           tooth_number: 'UR6',
                           treatment_type: 'ترمیم / درمان دندانپزشکی',
                           cost: 0,

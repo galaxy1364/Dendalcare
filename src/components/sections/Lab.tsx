@@ -268,8 +268,8 @@ export function Lab() {
                       <p className="text-sm font-black text-slate-800 truncate">
                         {patient ? `${patient.first_name} ${patient.last_name}` : 'بیمار نامشخص'}
                       </p>
-                      <p className="text-[10.5px] font-bold text-pink-600 truncate">
-                        {order.lab_name ?? 'لابراتوار تخصصی'} • پزشک: دکتر مهدی امیری
+                      <p className="text-[11px] font-bold text-pink-600 truncate">
+                        {order.lab_name ?? 'لابراتوار تخصصی'} • پزشک: {(order as { doctor_name?: string }).doctor_name || 'ثبت‌نشده'}
                       </p>
                     </div>
                   </div>

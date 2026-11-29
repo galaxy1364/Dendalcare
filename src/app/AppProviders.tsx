@@ -738,7 +738,7 @@ function ClinicShellProviders({
           : toJalaliStr(todayGregorian());
         const apptTime = rawPayload?.appointment_time || '17:30';
         const serviceType = rawPayload?.service_type || rawPayload?.title || 'ویزیت و معاینه تخصصی';
-        const docName = rawPayload?.doctor_name || 'دکتر مهدی امیری';
+        const docName = rawPayload?.doctor_name || 'پزشک ثبت‌نشده';
         HapticEngine.impact('medium');
         setSmartWorkflowPopup({
           id: `wf_appt_${Date.now()}`,
@@ -757,7 +757,7 @@ function ClinicShellProviders({
       } else if (detail.table === 'treatments' && (detail.operation === 'INSERT' || detail.operation === 'UPDATE')) {
         const toothNum = rawPayload?.tooth_number ? `دندان شماره ${rawPayload.tooth_number}` : 'چارت پالمر';
         const treatType = rawPayload?.treatment_type || rawPayload?.description || 'درمان دندانپزشکی';
-        const docName = rawPayload?.doctor_name || detail.actor || 'دکتر مهدی امیری';
+        const docName = rawPayload?.doctor_name || detail.actor || 'پزشک ثبت‌نشده';
         const costVal = Number(rawPayload?.cost || rawPayload?.final_cost || 0);
         const estDoctorHalf = costVal > 0 ? Math.round(costVal / 2) : 0;
         HapticEngine.impact('medium');

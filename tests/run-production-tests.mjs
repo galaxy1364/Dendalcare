@@ -30,6 +30,7 @@ try {
   const ge0007Mod = await server.ssrLoadModule('/tests/ge0007-universal-install.test.ts');
   const ge0008Mod = await server.ssrLoadModule('/tests/ge0008-edge-mascot-release.test.ts');
   const p0Mod = await server.ssrLoadModule('/tests/p0-architecture-accessibility.test.ts');
+  const ge0035Mod = await server.ssrLoadModule('/tests/ge0035-adaptive-shell.test.ts');
 
   const v4Results = await v4Mod.runAllV4ProductionTests();
   const v5Results = await v5Mod.runAllV5ReliabilityTests();
@@ -52,6 +53,7 @@ try {
   const ge0007Results = await ge0007Mod.runAllGe0007UniversalInstallTests();
   const ge0008Results = await ge0008Mod.runAllGe0008EdgeMascotReleaseTests();
   const p0Results = await p0Mod.runAllP0ArchitectureAccessibilityTests();
+  const ge0035Results = await ge0035Mod.runAllGe0035AdaptiveShellTests();
   const allResults = [
     ...v4Results,
     ...v5Results,
@@ -74,6 +76,7 @@ try {
     ...ge0007Results,
     ...ge0008Results,
     ...p0Results,
+    ...ge0035Results,
   ];
 
   let passed = 0;

@@ -1,73 +1,73 @@
-import { AlertTriangle, ArrowUpLeft, CalendarDays, Target } from 'lucide-react';
+import { AlertTriangle, CalendarClock, ChevronLeft, Sparkles } from 'lucide-react';
 import { PlatformHapticAdapter } from '@/platform/haptics';
-import type { AppRouteId } from '@/lib/navigationStack';
-import type { DeepLinkPayload } from '@/navigation/DeepLinkHandler';
-import type { DashboardPriorityAction, DashboardRevenueMetrics } from './dashboard.types';
+import type { DashboardPriorityAction } from './dashboard.types';
 
 interface PriorityActionProps {
-  action: DashboardPriorityAction;
-  revenue: DashboardRevenueMetrics;
-  onNavigate: (route: AppRouteId, deepLink?: Omit<DeepLinkPayload, 'section'>) => void;
+  item: DashboardPriorityAction;
+  onActivate: () => void;
 }
 
-const fmt = (n: number) => Number(n || 0).toLocaleString('fa-IR');
-
-export function PriorityAction({ action, revenue, onNavigate }: PriorityActionProps) {
-  const hasRealDailyTarget =
-    revenue.dailyRevenueTarget !== null && revenue.dailyGoalProgressPct !== null;
+/**
+ * GE-0035 UX-005 — Permanently visible high-priority clinical/operational alert card.
+ * Never hidden or unmounted due to viewport height; uses semantic tokens & >= 48px target.
+ */
+export function PriorityAction({ item, onActivate }: PriorityActionProps) {
+  const accent = item.urgent ? 'var(--md-critical)' : 'var(--md-primary)';
+  const cardTone = item.urgent
+    ? {
+        bg: 'var(--md-critical-bg, #FFF1F2)',
+        border: 'var(--md-critical-border, #FECDD3)',
+      }
+    : {
+        bg: 'var(--md-surface)',
+        border: 'var(--md-border)',
+      };
 
   return (
     <button
       type="button"
       data-testid="dashboard_priority_action"
+      data-priority-urgent={item.urgent ? 'true' : 'false'}
       onClick={() => {
-        PlatformHapticAdapter.impact('medium');
-        onNavigate(action.target, {
-          subTab: action.subTab,
-          recordId: action.recordId,
-        });
+        PlatformHapticAdapter.selection();
+        onActivate();
       }}
-      className="priority-action-card w-full min-h-[56px] rounded-[20px] px-3.5 py-2.5 border shadow-sm flex flex-wrap items-center justify-between gap-2.5 text-right active:scale-[0.99] transition-transform"
+      className="priority-action-card w-full text-right rounded-[var(--radius-card,20px)] px-3.5 py-2.5 min-h-[60px] flex items-center justify-between gap-2.5 border shadow-sm active:scale-[0.99] transition-transform"
       style={{
-        ['--pa-light-bg' as string]: action.bg,
-        ['--pa-light-border' as string]: action.border,
+        ['--pa-light-bg' as string]: cardTone.bg,
+        ['--pa-light-border' as string]: cardTone.border,
       }}
     >
-      <div className="flex items-center gap-2.5 min-w-[min(100%,13rem)] flex-1">
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <div
           aria-hidden="true"
-          className="w-[40px] h-[40px] rounded-[14px] flex items-center justify-center text-white shrink-0 shadow-sm"
-          style={{ background: action.color }}
+          className="w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0 border border-[var(--md-border)] bg-[var(--md-surface)]"
+          style={{ color: accent }}
         >
-          {action.urgent ? <AlertTriangle size={18} /> : <CalendarDays size={18} />}
+          {item.urgent ? (
+            <AlertTriangle size={18} strokeWidth={2.3} />
+          ) : item.target === 'appointments' ? (
+            <CalendarClock size={18} strokeWidth={2.3} />
+          ) : (
+            <Sparkles size={18} strokeWidth={2.3} />
+          )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold text-[#14283B] dark:text-[#F1F5F9] leading-snug">
-            {action.title}
+          <p className="text-[13.5px] font-black text-[var(--md-text)] leading-snug line-clamp-1">
+            {item.title}
           </p>
-          <p className="text-[12px] font-medium text-[#476075] dark:text-[#CBD5E1] leading-snug mt-0.5">
-            {action.subtitle}
+          <p className="text-[12px] font-semibold text-[var(--md-secondary)] leading-snug line-clamp-1 mt-0.5">
+            {item.subtitle}
           </p>
-          {hasRealDailyTarget && (
-            <div className="flex items-center gap-1.5 mt-1">
-              <Target size={11} className="text-[#065A56] dark:text-[#2DD4BF] shrink-0" aria-hidden="true" />
-              <div className="flex-1 h-1.5 rounded-full bg-white/80 dark:bg-[#0F2030] border border-[#D8E2EA] dark:border-[#253E54] overflow-hidden max-w-[140px]">
-                <div
-                  className="h-full rounded-full bg-[#087C76] dark:bg-[#2DD4BF]"
-                  style={{ width: `${revenue.dailyGoalProgressPct}%` }}
-                />
-              </div>
-              <span className="text-[11px] font-bold text-[#14283B] dark:text-[#E2E8F0] tabular-nums">
-                هدف روز: ٪{fmt(revenue.dailyGoalProgressPct!)}
-              </span>
-            </div>
-          )}
         </div>
       </div>
 
-      <span className="min-h-[38px] px-3 py-1.5 rounded-[12px] bg-white dark:bg-[#11202E] text-[12px] font-bold shrink-0 border border-[#CBD5E1] dark:border-[#32516D] text-[#065A56] dark:text-[#5EEAD4] flex items-center gap-1 shadow-sm">
-        <span>{action.cta}</span>
-        <ArrowUpLeft size={13} aria-hidden="true" />
+      <span
+        className="shrink-0 min-h-[40px] px-3 py-1.5 rounded-[var(--radius-btn,12px)] text-white text-xs font-extrabold flex items-center gap-1 shadow-sm"
+        style={{ background: accent }}
+      >
+        <span>{item.cta}</span>
+        <ChevronLeft size={14} strokeWidth={2.5} aria-hidden="true" />
       </span>
     </button>
   );

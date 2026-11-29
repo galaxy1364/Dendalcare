@@ -94,7 +94,7 @@ export function QuickActionsRow({ userRole, onNavigate }: QuickActionsRowProps) 
     <section
       aria-label="اقدام‌های سریع کلینیک"
       data-testid="dashboard_quick_actions_row"
-      className="rounded-[20px] px-2 py-2 bg-white/92 dark:bg-[#11202E]/95 border border-[#D8E2EA] dark:border-[#25394D] shadow-sm"
+      className="rounded-[var(--radius-card,20px)] px-2 py-2 bg-[var(--surface-glass-bg,var(--md-surface))] border border-[var(--md-border)] shadow-sm"
     >
       <div
         className="quick-actions-grid grid gap-1"
@@ -109,7 +109,7 @@ export function QuickActionsRow({ userRole, onNavigate }: QuickActionsRowProps) 
               PlatformHapticAdapter.selection();
               onNavigate(item.route, item.subTab ? { subTab: item.subTab } : undefined);
             }}
-            className="min-h-[58px] min-w-[var(--md-touch-min)] rounded-[14px] flex flex-col items-center justify-center gap-1 px-0.5 py-1 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
+            className="min-h-[58px] min-w-[var(--md-touch-min,48px)] rounded-[var(--radius-btn,14px)] flex flex-col items-center justify-center gap-1 px-0.5 py-1 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
           >
             <span
               aria-hidden="true"
@@ -121,7 +121,7 @@ export function QuickActionsRow({ userRole, onNavigate }: QuickActionsRowProps) 
             >
               {renderQuickActionIcon(item.id, item.accent)}
             </span>
-            <span className="text-[12px] font-bold text-[#14283B] dark:text-[#F1F5F9] leading-tight text-center max-w-full">
+            <span className="text-[12px] font-bold text-[var(--md-text)] leading-tight text-center max-w-full">
               {item.label}
             </span>
           </button>

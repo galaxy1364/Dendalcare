@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { SECTIONS, type SectionId } from '@/lib/sections';
 import type { AppRouteId } from '@/lib/navigationStack';
 import { MascotTooth, type MascotMood } from '@/components/ui/MascotTooth';
@@ -11,12 +12,34 @@ import {
   Search,
   BellRing,
   ChevronRight,
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react';
 import type { ClinicUserAccount, ClinicUserRole } from '@/lib/cloudSyncEngine';
 import { ROLE_LABELS } from '@/lib/cloudSyncEngine';
 import type { PlatformInfo } from '@/platform/capabilities';
 import { canAccessRoute, type EffectiveClinicRole } from '@/services/permissions/accessControl';
 import { ModuleDuotoneIcon } from '@/design-system/icons/DentalDuotoneIcons';
+
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'minadental_sidebar_collapsed_v1';
+
+function loadSidebarCollapsed(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function saveSidebarCollapsed(collapsed: boolean): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(collapsed));
+    }
+  } catch {
+    // ignore storage failures
+  }
+}
 
 interface NavigationRailProps {
   active: AppRouteId;
@@ -25,6 +48,7 @@ interface NavigationRailProps {
   canGoBack?: boolean;
   mascotMood: MascotMood;
   currentUser: ClinicUserAccount;
+  isAuthenticated?: boolean;
   effectiveRole?: ClinicUserRole | EffectiveClinicRole;
   platformInfo: PlatformInfo;
   notifCount?: number;
@@ -48,6 +72,7 @@ export function NavigationRail({
   canGoBack = false,
   mascotMood,
   currentUser,
+  isAuthenticated = false,
   effectiveRole,
   platformInfo,
   notifCount = 0,
@@ -57,22 +82,54 @@ export function NavigationRail({
   onOpenGlobalSearch,
   onOpenNotifications,
 }: NavigationRailProps) {
+  const [collapsed, setCollapsed] = useState<boolean>(() => loadSidebarCollapsed());
   const resolvedRole = effectiveRole ?? currentUser?.role;
+  const displayName =
+    isAuthenticated && currentUser?.fullName?.trim()
+      ? currentUser.fullName.trim()
+      : 'کاربر احرازنشده';
+  const displayRole =
+    isAuthenticated && resolvedRole && resolvedRole !== 'unauthorized'
+      ? ROLE_LABELS[resolvedRole as ClinicUserRole] || 'نقش نامشخص'
+      : 'نقش نامشخص';
+
   const handleSelect = (id: AppRouteId) => {
     PlatformHapticAdapter.selection();
     onChange(id);
   };
 
+  const handleToggleCollapse = () => {
+    PlatformHapticAdapter.selection();
+    setCollapsed((prev) => {
+      const next = !prev;
+      saveSidebarCollapsed(next);
+      return next;
+    });
+  };
+
+  // Expanded desktop shows labels at lg+; collapsed desktop stays rail-width (w-20)
+  const labelVisibility = collapsed ? 'hidden' : 'hidden lg:block';
+  const inlineLabelVisibility = collapsed ? 'hidden' : 'hidden lg:inline';
+  const rowAlignment = collapsed ? 'justify-center' : 'justify-center lg:justify-start';
+  const rowSpaceBetween = collapsed ? 'justify-center' : 'justify-center lg:justify-between';
+
   return (
     <aside
       data-testid="adaptive_desktop_sidebar"
+      data-sidebar-collapsed={collapsed ? 'true' : 'false'}
       aria-label="منوی اصلی دسکتاپ و تبلت"
-      className="hidden md:flex shrink-0 w-20 lg:w-64 h-full flex-col bg-[#142E43] border-l border-white/10 text-white z-30 shadow-xl"
+      className={`hidden md:flex shrink-0 w-20 ${
+        collapsed ? 'lg:w-20' : 'lg:w-64'
+      } h-full flex-col bg-[#142E43] border-l border-white/10 text-white z-30 shadow-xl transition-[width] duration-200 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]`}
     >
-      {/* Brand Header */}
-      <div className="px-3 lg:px-4 pt-4 pb-3 border-b border-white/10 flex items-center justify-center lg:justify-between gap-2">
+      {/* Brand Header & Expand/Collapse Toggle */}
+      <div
+        className={`px-2 ${
+          collapsed ? '' : 'lg:px-4'
+        } pt-3 pb-3 border-b border-white/10 flex items-center ${rowSpaceBetween} gap-1.5`}
+      >
         <div className="flex items-center gap-2 min-w-0">
-          {canGoBack && onBack && (
+          {canGoBack && onBack && !collapsed && (
             <button
               type="button"
               data-testid="sidebar_back_btn"
@@ -82,7 +139,7 @@ export function NavigationRail({
               }}
               aria-label="بازگشت به صفحه قبل"
               title="بازگشت به صفحه قبل"
-              className="hidden lg:flex min-w-[48px] min-h-[48px] w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 items-center justify-center text-white shrink-0"
+              className="hidden lg:flex min-w-[48px] min-h-[48px] w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 items-center justify-center text-white shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
             >
               <ChevronRight size={19} />
             </button>
@@ -90,39 +147,63 @@ export function NavigationRail({
           <button
             type="button"
             onClick={() => handleSelect('dashboard')}
-            className="flex items-center gap-2.5 min-w-0 text-right group min-h-[48px]"
+            aria-label="مینادنتال - صفحه اصلی"
+            className="flex items-center gap-2.5 min-w-0 text-right group min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 rounded-xl"
           >
             <div className="shrink-0 flex items-center justify-center">
-              <MascotTooth mood={mascotMood} size={48} interactive={false} />
+              <MascotTooth mood={mascotMood} size={46} interactive={false} />
             </div>
-            <div className="hidden lg:block min-w-0">
+            <div className={`${labelVisibility} min-w-0`}>
               <p className="text-sm font-bold text-white leading-tight truncate">مینادنتال</p>
               <p className="text-xs text-slate-300 font-medium flex items-center gap-1 mt-0.5">
-                {platformInfo.formFactor === 'tablet' ? <Tablet size={12} aria-hidden="true" /> : <Monitor size={12} aria-hidden="true" />}
+                {platformInfo.formFactor === 'tablet' ? (
+                  <Tablet size={12} aria-hidden="true" />
+                ) : (
+                  <Monitor size={12} aria-hidden="true" />
+                )}
                 <span>{platformInfo.labelFa}</span>
               </p>
             </div>
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            PlatformHapticAdapter.lightImpact();
-            onOpenShortcuts();
-          }}
-          aria-label="راهنمای کلیدهای میانبر"
-          title="کلیدهای میانبر (F1)"
-          data-testid="sidebar_shortcuts_btn"
-          className="hidden lg:flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-mono text-slate-200 min-w-[48px] min-h-[48px]"
-        >
-          <Keyboard size={14} aria-hidden="true" />
-          <span>F1</span>
-        </button>
+        <div className="hidden lg:flex items-center gap-1 shrink-0">
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => {
+                PlatformHapticAdapter.lightImpact();
+                onOpenShortcuts();
+              }}
+              aria-label="راهنمای کلیدهای میانبر"
+              title="کلیدهای میانبر (F1)"
+              data-testid="sidebar_shortcuts_btn"
+              className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-mono text-slate-200 min-w-[48px] min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+            >
+              <Keyboard size={14} aria-hidden="true" />
+              <span>F1</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleToggleCollapse}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'باز کردن منوی کناری' : 'جمع کردن منوی کناری'}
+            title={collapsed ? 'باز کردن منوی کناری' : 'جمع کردن منوی کناری'}
+            data-testid="sidebar_expand_toggle"
+            className="flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-slate-100 min-w-[48px] min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+          >
+            {collapsed ? (
+              <PanelRightOpen size={17} aria-hidden="true" />
+            ) : (
+              <PanelRightClose size={17} aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Global Search & Notifications Strip */}
-      <div className="px-2 lg:px-3 pt-2.5 pb-1 space-y-1.5">
+      <div className={`px-2 ${collapsed ? '' : 'lg:px-3'} pt-2.5 pb-1 space-y-1.5`}>
         <button
           type="button"
           onClick={() => {
@@ -132,13 +213,15 @@ export function NavigationRail({
           data-testid="sidebar_global_search_btn"
           aria-label="جستجوی سراسری و پوشه‌ها"
           title="جستجوی سراسری و پوشه‌ها (Ctrl+K)"
-          className="w-full flex items-center justify-center lg:justify-between gap-2 px-2.5 py-2 rounded-btn bg-[#087C76]/30 hover:bg-[#087C76]/45 border border-teal-400/30 text-white min-h-[48px]"
+          className={`w-full flex items-center ${rowSpaceBetween} gap-2 px-2.5 py-2 rounded-btn bg-[#087C76]/30 hover:bg-[#087C76]/45 border border-teal-400/30 text-white min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300`}
         >
           <span className="flex items-center gap-2">
             <Search size={17} className="shrink-0" aria-hidden="true" />
-            <span className="hidden lg:inline text-xs font-bold">جستجوی سراسری</span>
+            <span className={`${inlineLabelVisibility} text-xs font-bold`}>جستجوی سراسری</span>
           </span>
-          <span className="hidden lg:inline text-xs font-mono bg-white/10 px-1.5 py-0.5 rounded">⌘K</span>
+          <span className={`${inlineLabelVisibility} text-xs font-mono bg-white/10 px-1.5 py-0.5 rounded`}>
+            ⌘K
+          </span>
         </button>
 
         <button
@@ -150,11 +233,11 @@ export function NavigationRail({
           data-testid="sidebar_notifications_btn"
           aria-label="مرکز اعلان‌ها و یادآوری‌ها"
           title="مرکز اعلان‌ها و یادآوری‌ها"
-          className="w-full flex items-center justify-center lg:justify-between gap-2 px-2.5 py-2 rounded-btn bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-100 min-h-[48px]"
+          className={`w-full flex items-center ${rowSpaceBetween} gap-2 px-2.5 py-2 rounded-btn bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-100 min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300`}
         >
           <span className="flex items-center gap-2">
             <BellRing size={17} className="shrink-0" aria-hidden="true" />
-            <span className="hidden lg:inline text-xs font-bold">مرکز اعلان‌ها</span>
+            <span className={`${inlineLabelVisibility} text-xs font-bold`}>مرکز اعلان‌ها</span>
           </span>
           {notifCount > 0 && (
             <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#AD293C] text-white text-xs font-bold flex items-center justify-center tabular-nums">
@@ -165,15 +248,19 @@ export function NavigationRail({
       </div>
 
       {/* Scrollable Navigation Groups */}
-      <nav aria-label="بخش‌های کلینیک" className="flex-1 overflow-y-auto px-2 lg:px-3 py-2 space-y-4 desktop-scroll">
+      <nav
+        aria-label="بخش‌های کلینیک"
+        className={`flex-1 overflow-y-auto px-2 ${collapsed ? '' : 'lg:px-3'} py-2 space-y-4 desktop-scroll`}
+      >
         {canAccessRoute(resolvedRole, 'services') && (
           <button
             type="button"
             onClick={() => handleSelect('services')}
             aria-label="همه خدمات و گزارش نوبت"
+            title="همه خدمات و گزارش نوبت"
             aria-current={active === 'services' ? 'page' : undefined}
             data-testid="sidebar_nav_services"
-            className={`w-full flex items-center justify-center lg:justify-start gap-2.5 px-2.5 py-2 rounded-btn min-h-[48px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 ${
+            className={`w-full flex items-center ${rowAlignment} gap-2.5 px-2.5 py-2 rounded-btn min-h-[48px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 ${
               active === 'services'
                 ? 'bg-white/15 text-white'
                 : 'text-slate-200 hover:bg-white/10 hover:text-white'
@@ -182,7 +269,7 @@ export function NavigationRail({
             <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-teal-500/25 text-teal-200 border border-teal-400/35">
               <ModuleDuotoneIcon id="services" size={20} primaryColor="#FFFFFF" secondaryColor="#2DD4BF" />
             </span>
-            <span className="hidden lg:block text-xs font-bold truncate">همه خدمات و گزارش نوبت</span>
+            <span className={`${labelVisibility} text-xs font-bold truncate`}>همه خدمات و گزارش نوبت</span>
           </button>
         )}
 
@@ -191,9 +278,10 @@ export function NavigationRail({
             type="button"
             onClick={() => handleSelect('reports')}
             aria-label="گزارش مالی و عملکرد"
+            title="گزارش مالی و عملکرد"
             aria-current={active === 'reports' ? 'page' : undefined}
             data-testid="sidebar_nav_reports"
-            className={`w-full flex items-center justify-center lg:justify-start gap-2.5 px-2.5 py-2 rounded-btn min-h-[48px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 ${
+            className={`w-full flex items-center ${rowAlignment} gap-2.5 px-2.5 py-2 rounded-btn min-h-[48px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 ${
               active === 'reports'
                 ? 'bg-white/15 text-white'
                 : 'text-slate-200 hover:bg-white/10 hover:text-white'
@@ -202,7 +290,7 @@ export function NavigationRail({
             <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-indigo-500/25 text-indigo-200 border border-indigo-400/35">
               <ModuleDuotoneIcon id="reports" size={20} primaryColor="#FFFFFF" secondaryColor="#A5B4FC" />
             </span>
-            <span className="hidden lg:block text-xs font-bold truncate">گزارش مالی و عملکرد</span>
+            <span className={`${labelVisibility} text-xs font-bold truncate`}>گزارش مالی و عملکرد</span>
           </button>
         )}
 
@@ -211,7 +299,7 @@ export function NavigationRail({
           if (visibleIds.length === 0) return null;
           return (
             <div key={group.title} className="space-y-1">
-              <p className="hidden lg:block px-2.5 text-xs font-semibold text-slate-300 mb-1">
+              <p className={`${labelVisibility} px-2.5 text-xs font-semibold text-slate-300 mb-1`}>
                 {group.title}
               </p>
               {visibleIds.map((id) => {
@@ -228,16 +316,12 @@ export function NavigationRail({
                     aria-current={isActive ? 'page' : undefined}
                     title={sec.label}
                     data-testid={`sidebar_nav_${sec.id}`}
-                    className={`w-full flex items-center justify-center lg:justify-start gap-2.5 px-2.5 py-2 rounded-btn min-h-[48px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 ${
+                    className={`w-full flex items-center ${rowAlignment} gap-2.5 px-2.5 py-2 rounded-btn min-h-[48px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 ${
                       isActive
                         ? 'bg-white/15 text-white'
                         : 'text-slate-200 hover:bg-white/10 hover:text-white'
                     }`}
-                    style={
-                      isActive
-                        ? { boxShadow: `inset -3px 0 0 ${sec.color}` }
-                        : undefined
-                    }
+                    style={isActive ? { boxShadow: `inset -3px 0 0 ${sec.color}` } : undefined}
                   >
                     <span
                       className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
@@ -249,9 +333,7 @@ export function NavigationRail({
                     >
                       <Icon size={18} strokeWidth={isActive ? 2.3 : 2} aria-hidden="true" />
                     </span>
-                    <span className="hidden lg:block text-xs font-bold truncate">
-                      {sec.label}
-                    </span>
+                    <span className={`${labelVisibility} text-xs font-bold truncate`}>{sec.label}</span>
                   </button>
                 );
               })}
@@ -261,7 +343,7 @@ export function NavigationRail({
       </nav>
 
       {/* Bottom Workspace Controls */}
-      <div className="p-2.5 lg:p-3 border-t border-white/10 space-y-1.5">
+      <div className={`p-2 ${collapsed ? '' : 'lg:p-3'} border-t border-white/10 space-y-1.5`}>
         <button
           type="button"
           onClick={() => {
@@ -271,10 +353,10 @@ export function NavigationRail({
           data-testid="sidebar_project_folder_btn"
           aria-label="ابزارها و پوشه برنامه"
           title="ابزارها و پوشه برنامه"
-          className="w-full flex items-center justify-center lg:justify-start gap-2.5 px-2.5 py-2 rounded-btn min-h-[48px] bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/25 text-amber-100 transition-colors"
+          className={`w-full flex items-center ${rowAlignment} gap-2.5 px-2.5 py-2 rounded-btn min-h-[48px] bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/25 text-amber-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300`}
         >
           <FolderKanban size={18} className="shrink-0" aria-hidden="true" />
-          <span className="hidden lg:block text-xs font-bold truncate">ابزارها و نصب</span>
+          <span className={`${labelVisibility} text-xs font-bold truncate`}>ابزارها و نصب</span>
         </button>
 
         <button
@@ -284,22 +366,22 @@ export function NavigationRail({
             onOpenUserModal();
           }}
           data-testid="sidebar_user_profile_btn"
-          aria-label={`پروفایل کاربری: ${currentUser?.fullName || 'دکتر مهدی امیری'}`}
-          title={currentUser?.fullName || 'دکتر مهدی امیری'}
-          className="w-full flex items-center justify-center lg:justify-start gap-2.5 px-2.5 py-2 rounded-btn min-h-[48px] bg-white/8 hover:bg-white/15 border border-white/10 transition-colors"
+          aria-label={`پروفایل کاربری: ${displayName}`}
+          title={`${displayName} (${displayRole})`}
+          className={`w-full flex items-center ${rowAlignment} gap-2.5 px-2.5 py-2 rounded-btn min-h-[48px] bg-white/8 hover:bg-white/15 border border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300`}
         >
           <span
             className="w-8 h-8 rounded-lg flex items-center justify-center text-white shrink-0 font-bold text-xs"
-            style={{ background: currentUser?.avatarColor || '#087C76' }}
+            style={{ background: isAuthenticated && currentUser?.avatarColor ? currentUser.avatarColor : '#475569' }}
           >
             <User size={16} aria-hidden="true" />
           </span>
-          <div className="hidden lg:block min-w-0 text-right">
-            <p className="text-xs font-bold text-white truncate">
-              {currentUser?.fullName || 'دکتر مهدی امیری'}
+          <div className={`${labelVisibility} min-w-0 text-right`}>
+            <p className="text-xs font-bold text-white truncate" data-testid="sidebar_user_display_name">
+              {displayName}
             </p>
-            <p className="text-xs text-slate-300 truncate">
-              {ROLE_LABELS[resolvedRole as ClinicUserRole] || ROLE_LABELS[currentUser?.role || 'assistant']}
+            <p className="text-xs text-slate-300 truncate" data-testid="sidebar_user_display_role">
+              {displayRole}
             </p>
           </div>
         </button>

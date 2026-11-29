@@ -9,19 +9,28 @@ import {
   type ClinicalNoteRecord,
 } from '@/features/clinical-record/clinicalRecordService';
 import { Input } from '@/components/ui/Form';
+import { getRuntimeAuthStatus } from '@/services/authentication/authService';
+import { loadActiveUser } from '@/lib/cloudSyncEngine';
 
 export function ClinicalNotesPanel({
   patientId,
   effectiveRole,
+  actorName,
 }: {
   patientId: string;
   effectiveRole: string;
+  actorName?: string;
 }) {
   const [notesList, setNotesList] = useState<ClinicalNoteRecord[]>(() => getPatientClinicalNotes(patientId));
   const [noteDiagnosis, setNoteDiagnosis] = useState('');
   const [noteNarrative, setNoteNarrative] = useState('');
   const [noteTooth, setNoteTooth] = useState('');
   const [noteFeedback, setNoteFeedback] = useState<string | null>(null);
+
+  const resolvedClinicianName =
+    actorName?.trim() ||
+    (getRuntimeAuthStatus() === 'authenticated' ? loadActiveUser().fullName : '') ||
+    'کاربر احرازنشده';
 
   useEffect(() => {
     hydratePatientClinicalRecordFromServer(patientId).then(() => {
@@ -36,7 +45,7 @@ export function ClinicalNotesPanel({
       assessmentDiagnosis: noteDiagnosis.trim() || 'ارزیابی بالینی دندانپزشکی',
       procedureNarrative: noteNarrative.trim(),
       fdiTeethScope: noteTooth.trim() || null,
-      authoredBy: 'دکتر مهدی امیری',
+      authoredBy: resolvedClinicianName,
       authoredRole: effectiveRole,
     });
     if (res.ok && res.note) {
@@ -58,7 +67,7 @@ export function ClinicalNotesPanel({
     const res = await persistSignClinicalNoteCommand({
       patientId,
       noteId: note.id,
-      signerName: 'دکتر مهدی امیری',
+      signerName: resolvedClinicianName,
       signerRole: effectiveRole,
     });
     if (res.ok) {
@@ -76,7 +85,7 @@ export function ClinicalNotesPanel({
       amendedDiagnosis: note.assessmentDiagnosis,
       amendedNarrative: `${note.procedureNarrative}\n[اصلاحیه الحاقی ثبت شد]`,
       amendmentReason: 'تکمیل شرح بالینی پس از امضا بدون بازنویسی نسخه اصلی',
-      signerName: 'دکتر مهدی امیری',
+      signerName: resolvedClinicianName,
       signerRole: effectiveRole,
     });
     if (res.ok) {

@@ -33,6 +33,37 @@ export const DARK_PALETTE = Object.freeze({
   mutedSurface: '#162738',
 });
 
+export const HIGH_CONTRAST_LIGHT_PALETTE = Object.freeze({
+  primary: '#045753',
+  navy: '#0A1B2A',
+  background: '#FFFFFF',
+  surface: '#FFFFFF',
+  text: '#091420',
+  secondary: '#263B4D',
+  critical: '#8F1627',
+  warning: '#6E3B04',
+  success: '#0D4D3A',
+  border: '#465D71',
+  borderSubtle: '#687E91',
+  mutedSurface: '#EFF4F8',
+});
+
+export const HIGH_CONTRAST_DARK_PALETTE = Object.freeze({
+  primary: '#5EEAD4',
+  navy: '#060E17',
+  background: '#050B11',
+  surface: '#0B1622',
+  text: '#FFFFFF',
+  secondary: '#D6E2EC',
+  critical: '#FDA4AF',
+  warning: '#FDE047',
+  success: '#6EE7B7',
+  border: '#7A96B0',
+  borderSubtle: '#4E6B86',
+  mutedSurface: '#122436',
+});
+
+
 export type ModuleTokenId =
   | 'dashboard'
   | 'patients'

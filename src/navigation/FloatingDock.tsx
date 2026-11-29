@@ -82,7 +82,7 @@ export function FloatingDock({
   active,
   onChange,
   onOpenServices,
-  userRole = 'assistant',
+  userRole = 'unauthorized',
 }: FloatingDockProps) {
   const visibleDockIds = getRoleAdaptedDockIds(userRole);
   const canOpenServices = canAccessRoute(userRole, 'services');
@@ -97,13 +97,13 @@ export function FloatingDock({
     <nav
       aria-label="ناوبری اصلی پایین"
       data-testid="floating_bottom_dock"
-      className="shrink-0 z-30 md:hidden pl-[max(0.375rem,env(safe-area-inset-left))] pr-[max(0.375rem,env(safe-area-inset-right))] sm:px-2.5 pt-1 pb-[max(0.45rem,env(safe-area-inset-bottom))]"
+      className="shrink-0 z-30 md:hidden pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-1 pb-[max(0.45rem,env(safe-area-inset-bottom))]"
     >
       <div className="w-full max-w-2xl mx-auto flex items-center gap-1.5 sm:gap-2 min-w-0" dir="rtl">
         {/* Main 4-Destination Role-Aware QBank Pill Bar */}
         {visibleDockIds.length > 0 && (
           <div
-            className="bottom-dock flex-1 min-w-0 min-h-[58px] max-[349px]:min-h-[54px] rounded-full flex items-center justify-between px-1 sm:px-1.5 py-1 gap-0.5 sm:gap-1 overflow-hidden"
+            className="bottom-dock flex-1 min-w-0 min-h-[58px] max-[349px]:min-h-[54px] rounded-full flex items-center justify-between px-1 sm:px-1.5 py-1 gap-0.5 sm:gap-1 overflow-visible"
             data-testid="qbank_primary_pill_bar"
           >
             {visibleDockIds.map((id) => {
@@ -123,7 +123,7 @@ export function FloatingDock({
                   }}
                   aria-label={shortLabel}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`dock-tab-btn min-h-[48px] min-w-[48px] rounded-full flex max-[429px]:flex-col sm:flex-row items-center justify-center transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color,#065A56)] overflow-hidden ${
+                  className={`dock-tab-btn min-h-[48px] min-w-[48px] rounded-full flex max-[429px]:flex-col sm:flex-row items-center justify-center transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-[var(--focus-ring-color,#065A56)] overflow-visible ${
                     isActive
                       ? 'flex-[1.15] sm:flex-[1.5] px-1 sm:px-3 py-0.5 gap-0.5 sm:gap-1.5 shadow-sm'
                       : 'flex-1 px-0.5 sm:px-1.5 py-0.5 gap-0.5 sm:gap-1'

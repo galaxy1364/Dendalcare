@@ -128,7 +128,7 @@ body {
   overflow: hidden;
 }
 
-/* ===== Viewport-Based Edge-to-Edge App Shell (GE-0008 — Safe Areas + Legacy WebView 100vh -> 100dvh) ===== */
+/* ===== Viewport-Based Edge-to-Edge App Shell (GE-0008 / GE-0035 — Physical Safe Areas in RTL & LTR) ===== */
 .app-shell-viewport {
   display: flex;
   flex-direction: column;
@@ -140,8 +140,9 @@ body {
   overflow: hidden;
   padding-top: var(--safe-top);
   padding-bottom: var(--safe-bottom);
-  padding-inline-start: var(--safe-left);
-  padding-inline-end: var(--safe-right);
+  /* Physical left/right MUST NOT use padding-inline-* because hardware notches are physical edges in RTL & LTR (UX-006) */
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
 }
 
 .app-shell-main {
@@ -653,6 +654,12 @@ select:focus:not(:focus-visible) {
 
 .safe-bottom { padding-bottom: var(--safe-bottom); }
 .safe-top    { padding-top: var(--safe-top); }
+.safe-left   { padding-left: var(--safe-left); }
+.safe-right  { padding-right: var(--safe-right); }
+.safe-area-x {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
 
 .compact-row {
   display: flex;
@@ -1063,9 +1070,109 @@ html[data-text-scale-200="true"] .topbar-btn,
 }
 
 html[data-theme="dark"] .priority-action-card {
-  background: #162738 !important;
-  border-color: #2B4258 !important;
+  background: var(--md-surface-subtle, #162738) !important;
+  border-color: var(--md-border, #2B4258) !important;
 }
+
+/* ===== GE-0035 Design System 2.0: Reduced Transparency & High Contrast Fallbacks (UX-004 / UX-007) ===== */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-card,
+  .liquid-glass-header,
+  .liquid-glass-bar,
+  .bottom-dock {
+    background: var(--md-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+html[data-reduce-transparency="true"] .glass,
+html[data-reduce-transparency="true"] .glass-card,
+html[data-reduce-transparency="true"] .liquid-glass-header,
+html[data-reduce-transparency="true"] .liquid-glass-bar,
+html[data-reduce-transparency="true"] .bottom-dock {
+  background: var(--md-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (prefers-contrast: more) {
+  .glass,
+  .glass-card,
+  .liquid-glass-bar,
+  .bottom-dock,
+  .manus-ui-card {
+    border-width: 2px !important;
+    border-color: var(--md-border) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  [role="button"]:focus-visible,
+  [role="tab"]:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid var(--focus-ring-color, #045753);
+    outline-offset: 2px;
+  }
+}
+
+html[data-high-contrast="true"] .glass,
+html[data-high-contrast="true"] .glass-card,
+html[data-high-contrast="true"] .liquid-glass-bar,
+html[data-high-contrast="true"] .bottom-dock,
+html[data-high-contrast="true"] .manus-ui-card {
+  border-width: 2px !important;
+  border-color: var(--md-border) !important;
+  background: var(--md-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-high-contrast="true"] button:focus-visible,
+html[data-high-contrast="true"] a:focus-visible,
+html[data-high-contrast="true"] [role="button"]:focus-visible,
+html[data-high-contrast="true"] [role="tab"]:focus-visible,
+html[data-high-contrast="true"] input:focus-visible,
+html[data-high-contrast="true"] select:focus-visible,
+html[data-high-contrast="true"] textarea:focus-visible {
+  outline: 3px solid var(--focus-ring-color, #045753);
+  outline-offset: 2px;
+}
+
+/* ===== GE-0035 8-Module RTL Horizontal 2-Page Mobile Pager & Focus Safety (UX-001 / UX-002 / UX-011) ===== */
+.favorites-rtl-pager {
+  display: flex;
+  flex-direction: row;
+  overflow-x: auto;
+  overflow-y: visible;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 6px;
+  margin: -4px -2px -6px;
+}
+
+.favorites-page-slide {
+  flex: 0 0 100%;
+  min-width: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+html[data-text-scale-200="true"] .favorites-page-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+@media (max-width: 359px) {
+  html[data-large-text="true"] .favorites-page-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
 
 
 

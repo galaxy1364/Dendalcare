@@ -20,6 +20,7 @@ import { AppRouter } from './AppRouter';
 import { OverlayManager } from './OverlayManager';
 import { AdaptiveTopBar } from './shell/AdaptiveTopBar';
 import { ShellAccessibilityBar } from './shell/ShellAccessibilityBar';
+import { ShellBreadcrumbs } from './shell/ShellBreadcrumbs';
 import { ShellStatusBanners } from './shell/ShellStatusBanners';
 import { buildShellContextualActions, resolveShellSection } from './shell/shellMetadata';
 import { useShellKeyboardAndScroll } from './shell/useShellKeyboardAndScroll';
@@ -36,6 +37,7 @@ import { useShellKeyboardAndScroll } from './shell/useShellKeyboardAndScroll';
 export function AppShell() {
   const {
     currentUser,
+    verifiedSession,
     effectiveRole,
     branchId,
     isOnline,
@@ -92,6 +94,7 @@ export function AppShell() {
   const edgeSwipeRef = useRef<EdgeBackTracker | null>(null);
   useViewportMetrics();
 
+  const isAuthenticated = verifiedSession.status === 'authenticated';
   const effectiveMascotMood = !isOnline ? 'offline' : mascotMood;
   const section = useMemo(() => resolveShellSection(activeRoute), [activeRoute]);
   const activeBranch = CLINIC_BRANCHES.find((b) => b.id === branchId) ?? CLINIC_BRANCHES[0];
@@ -130,6 +133,7 @@ export function AppShell() {
           notifCount={notifCount}
           mascotMood={effectiveMascotMood}
           currentUser={currentUser}
+          isAuthenticated={isAuthenticated}
           effectiveRole={effectiveRole}
           platformInfo={platformInfo}
           onOpenUserModal={() => setUserModalOpen(true)}
@@ -152,6 +156,7 @@ export function AppShell() {
             canGoBack={canGoBack}
             mascotMood={effectiveMascotMood}
             currentUser={currentUser}
+            isAuthenticated={isAuthenticated}
             effectiveRole={effectiveRole}
             branchName={activeBranch.name}
             onlinePeersCount={onlinePeersCount}
@@ -238,6 +243,11 @@ export function AppShell() {
                   onOpenDrawer={() => setNotifOpen(true)}
                 />
               )}
+
+              <ShellBreadcrumbs
+                activeRoute={activeRoute}
+                onNavigate={(route) => navigate(route)}
+              />
 
               <AppRouter />
             </div>

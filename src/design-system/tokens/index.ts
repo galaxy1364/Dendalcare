@@ -6,3 +6,5 @@ export * from './motion';
 export * from './surfaces';
 export * from './accessibility';
 export * from './zIndex';
+export * from './breakpoints';
+

@@ -3,6 +3,8 @@ import { loadDentalUnits } from '@/lib/clinicDefinitions';
 import type { SectionId } from '@/lib/sections';
 import {
   loadSelectedHomeServices,
+  MAX_SELECTED_HOME_SERVICES,
+  moveSelectedHomeServiceByStep,
   reorderSelectedHomeServices,
   saveSelectedHomeServices,
   subscribeHomeServicesChange,
@@ -116,16 +118,23 @@ export function useDashboard() {
     PlatformHapticAdapter.selection();
   };
 
+  const handleMoveByStep = (idx: number, delta: -1 | 1) => {
+    const updated = moveSelectedHomeServiceByStep(selectedServices, idx, delta);
+    setSelectedServices(saveSelectedHomeServices(updated));
+    PlatformHapticAdapter.selection();
+  };
+
   return {
     metrics,
     sources,
     status: sources.status,
     refreshAll: sources.refreshAll,
-    selectedServices: selectedServices.slice(0, 4),
+    selectedServices: selectedServices.slice(0, MAX_SELECTED_HOME_SERVICES),
     draggingIndex,
     setDraggingIndex,
     handleReorderDrop,
     handleMoveToFirst,
+    handleMoveByStep,
     showNextAppointmentCard,
     navigate,
     userRole: activeUser.role,
