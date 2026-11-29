@@ -1,0 +1,53 @@
+# MINADENTAL — RELEASE INCIDENTS & PERMANENT RECOVERY LEDGER (`RELEASE_INCIDENTS.md`)
+
+> **Version:** `054` (`Build 401 Verified Live — 2026-11-29`)  
+> **Canonical Repository:** `https://github.com/galaxy1364/Dendalcare`  
+> **Policy:** Every release pipeline failure, root cause, and permanent structural fix is recorded here so no historical deployment failure is ever repeated.
+
+---
+
+## 1. Chronological Release Sequence Ledger (`Build 306` .. `Build 401`)
+
+| Build / Sequence | Commit SHA / Run | Status | Summary & Engineering Outcome |
+|---|---|---|---|
+| **Build 306 – 307** | `a4643e24495f841b709b211714166e579a327a99` (Run `45985649628`) | **VERIFIED HISTORICAL ARCHIVE** | Initial unified Web (`v4.18.0-5b59380970`) + production-signed Android APK (`android-v4.18.0-306`, `android-v4.18.0-307`) with `apksigner` v2 verification and immutable tag archiving (`GE-0010` .. `GE-0014`). |
+| **Build 308** | `ecd58331af5d6d5f0264169afa9f475172c1189e` (CI `46060204220`) | **VERIFIED HISTORICAL ARCHIVE** | Stabilized clinical draft vault and multi-tenant RBAC baseline prior to `GE-0034`. |
+| **Build 397** | Pre-`GE-0035` live remote baseline | **VERIFIED HISTORICAL ARCHIVE** | Last synchronized remote Web + Android publication prior to `GE-0035` adaptive shell release sequence allocations. |
+| **Build 399** | `a1f72f6f4e376809000ea56e7254dc36f388ae8d` (Deploy #89, Run `46305638495`, Job `141480215498`) | **FAILED AT TEST GATE (`V8-12`) — SUPERSEDED** | Sequence `#399` allocated above remote `#397`; CI passed `338/338`, but `deploy.yml` failed at `V8-12` (`181/182`) because the second `computeMonotonicSequence()` call in `tests/v8-release-assurance.test.ts` omitted `inspectLocalRepo: true`. Fixed in commit `37fbe2da7f774cbf1f2da786aca6b995ffb94604`. |
+| **Build 400** | `37fbe2da7f774cbf1f2da786aca6b995ffb94604` (Deploy #90, Run `46307421675`) | **ANDROID PUBLISHED; WEB PAGES FAILED ON ARTIFACT COLLISION — SUPERSEDED BY 401** | Signed Android APK `#400` published, but GitHub Pages job failed on attempt 1 with `No artifacts named github-pages` (metadata propagation delay) and failed on retry attempt 2 with `Multiple artifacts named github-pages. Artifact count is 2` because retrying the combined job re-ran `actions/upload-pages-artifact@v3` with default name `github-pages`. |
+| **Build 401 (CURRENT LIVE)** | `d26b0ee58efd24d7ae80b86770d9fd9494a51100` (Run `46310549423`) | **VERIFIED LIVE (WEB + SIGNED ANDROID SYNCHRONIZED)** | Release ID `v4.18.0-5f5d510e81`; all 5 jobs succeeded (`141495726742`, `141497265757`, `141497948251`, `141498146596`, `141498245869`); `341/341` tests PASS (`68` standalone + `185` production + `44` Chromium + `44` WebKit); live remote HTTP/MIME/SHA-256 health gate PASS (`45` verified assets at `2026-11-29T21:18:32.484Z`); APK SHA-256 `da7335539d45d5e5805c077e01ba7ec2fb10f993bbfc2f9b46506e156fb2baca` signed with official cert `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`. |
+
+---
+
+## 2. Detailed Incident Post-Mortems & Permanent Safeguards
+
+### INC-001 — Legacy Android SDK `tools` Package Failure (Deploy #85)
+- **Evidence:** Run `46260785006`, Job `141340984839` (Base commit `04ab22daa46053338e318c4dfdb240cd71edd9cf`).
+- **Exact Failure:** `Warning: Failed to find package 'tools'` during `android-actions/setup-android@v3`.
+- **Root Cause:** Deprecated `tools` SDK package requested in workflow setup instead of modern `platform-tools` alongside explicit `platforms;android-36.1` and `build-tools;36.0.0`.
+- **Permanent Fix:** Replaced all 4 occurrences in `.github/workflows/deploy.yml` and `.github/workflows/android-apk.yml` with `packages: 'platform-tools'` and explicit `sdkmanager` installation of `platforms;android-36.1` and `build-tools;36.0.0` without `|| true` or `continue-on-error`.
+- **Regression Gate:** `REG-004`.
+
+### INC-002 — Monotonic Allocator Source Asymmetry in `V8-12` (Deploy #89 / Build 399)
+- **Evidence:** Run `46305638495`, Job `141480215498` (Base commit `a1f72f6f4e376809000ea56e7254dc36f388ae8d`).
+- **Exact Failure:** `V8-12 — AssertionError: Missing expected rejection` (`181/182` production tests).
+- **Root Cause:** In `tests/v8-release-assurance.test.ts`, the first `computeMonotonicSequence()` call included `inspectLocalRepo: true`, raising `effectiveFloor` to the stamped CI sequence (`399`), whereas the second call inside `assert.rejects` omitted `inspectLocalRepo: true`, leaving its internal floor at `313` so `overrideInput: "399"` did not reject.
+- **Permanent Fix:** Added `inspectLocalRepo: true` to the second invocation so both allocator calls inspect identical authoritative sources under both baseline `#310` and allocated CI sequences `>= #399`.
+- **Regression Gate:** `REG-002` (`V8-12`).
+
+### INC-003 — GitHub Pages Missing Artifact & Retry Duplicate Collision (Deploy #90 / Build 400)
+- **Evidence:** Run `46307421675` (Commit `37fbe2da7f774cbf1f2da786aca6b995ffb94604`).
+- **Exact Failure:**
+  - Attempt 1: `No artifacts named github-pages`
+  - Attempt 2 (Retry): `Multiple artifacts named github-pages. Artifact count is 2.`
+- **Root Cause:**
+  1. `actions/upload-pages-artifact@v3` and `actions/deploy-pages@v4` were coupled inside the same job (`deploy_pages_and_verify_live`) using the default static artifact name `github-pages`.
+  2. When GitHub's artifact metadata service experienced a brief propagation delay on Attempt 1, `deploy-pages@v4` failed immediately.
+  3. Re-running the failed job executed `upload-pages-artifact@v3` a second time under the same run, creating a second `github-pages` artifact and causing `deploy-pages@v4` to abort with `Artifact count is 2`.
+- **Permanent Fix (Verified Live in Build 401, Run `46310549423`):**
+  1. Split artifact upload into upstream job `prepare_pages_artifact` (`deploy.yml`) and `prepare-pages-artifact` (`release.yml`).
+  2. Assigned unique artifact name `minadental-pages-<seq>-<run_id>-<run_attempt>` via `buildUniquePagesArtifactName()` and passed it via job outputs to `actions/deploy-pages@v4` (`artifact_name:`).
+  3. Removed `upload-pages-artifact@v3` from the deployment job so retrying deployment never uploads a second artifact.
+  4. Added `--verify-pages-preflight` (`verifyCandidateNotSuperseded` + `waitForUniquePagesArtifact`) before Attempt 1 and before bounded Attempt 2 (`deploy_attempt_2` fails closed with no `continue-on-error`).
+  5. Gated `COMPLETED` status (`--record-completion pages-release-completion.json`) strictly after live `--verify-remote` passes.
+- **Regression Gate:** `REG-003` (`V8-16`, `V8-17`, `V8-18`).

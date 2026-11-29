@@ -1003,8 +1003,8 @@ export async function runAllV8ReleaseAssuranceTests(): Promise<V8TestResult[]> {
     assert.ok(adapterSrc.includes('GITHUB_ANDROID_APK_DIRECT_URL'), 'NativePlatformUpdateAdapter must fall back to signed GitHub APK URL when store URL is unset');
   });
 
-  // V8-15: Governance & DoD documentation permanently records Mandatory Monotonic Build & Live Upgrade Policy
-  await runCase('V8-15: All 6 governance & checklist documents permanently record Monotonic Build Policy, official cert pin, and DoD', () => {
+  // V8-15: Governance, DoD & Permanent Engineering Memory (Version 054 / Build 401 + REG-001..REG-025)
+  await runCase('V8-15: All governance, checklist & permanent engineering memory documents record Monotonic Build Policy, official cert pin, Build 401 baseline, and REG-001..REG-025', () => {
     const requiredDocs = [
       'AGENTS.md',
       'GEMINI.md',
@@ -1019,6 +1019,38 @@ export async function runAllV8ReleaseAssuranceTests(): Promise<V8TestResult[]> {
       const content = fs.readFileSync(abs, 'utf8');
       assert.ok(content.includes('Monotonic') || content.includes('monotonic'), `${rel} must codify monotonic build policy`);
     }
+
+    const memoryDocs = [
+      'docs/engineering/ENGINEERING_MEMORY.md',
+      'docs/engineering/REGRESSION_REGISTRY.md',
+      'docs/engineering/STANDARDS_REGISTRY.md',
+      'docs/engineering/RELEASE_INCIDENTS.md',
+      'docs/engineering/SESSION_CONTINUITY.md',
+    ];
+    for (const rel of memoryDocs) {
+      const abs = path.resolve(process.cwd(), rel);
+      assert.ok(fs.existsSync(abs), `Missing canonical engineering memory document: ${rel}`);
+    }
+
+    for (const entryDoc of ['AGENTS.md', 'GEMINI.md', 'docs/engineering/MASTER_PROTOCOL.md']) {
+      const entryContent = fs.readFileSync(path.resolve(process.cwd(), entryDoc), 'utf8');
+      for (const memFile of [
+        'ENGINEERING_MEMORY.md',
+        'REGRESSION_REGISTRY.md',
+        'STANDARDS_REGISTRY.md',
+        'RELEASE_INCIDENTS.md',
+        'SESSION_CONTINUITY.md',
+      ]) {
+        assert.ok(entryContent.includes(memFile), `${entryDoc} must link ${memFile} under mandatory read-before-work policy`);
+      }
+    }
+
+    const regRegistry = fs.readFileSync(path.resolve(process.cwd(), 'docs/engineering/REGRESSION_REGISTRY.md'), 'utf8');
+    for (let i = 1; i <= 25; i += 1) {
+      const regId = `REG-${String(i).padStart(3, '0')}`;
+      assert.ok(regRegistry.includes(regId), `REGRESSION_REGISTRY.md missing ${regId}`);
+    }
+
     const checklist = fs.readFileSync(path.resolve(process.cwd(), 'RELEASE_CHECKLIST.md'), 'utf8');
     assert.ok(checklist.includes('bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a'), 'RELEASE_CHECKLIST.md must pin official upload cert SHA-256');
     assert.ok(checklist.includes('com.aistudio.auditpro.kxmfzq'), 'RELEASE_CHECKLIST.md must pin Android Application ID');

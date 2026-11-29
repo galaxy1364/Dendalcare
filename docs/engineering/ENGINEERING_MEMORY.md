@@ -1,0 +1,102 @@
+# MINADENTAL — PERMANENT ENGINEERING MEMORY (`ENGINEERING_MEMORY.md`)
+
+> **Document Version:** `054` (Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE**)  
+> **Date:** `2026-11-29`  
+> **Canonical Repository:** `https://github.com/galaxy1364/Dendalcare`  
+> **Coordination Record:** `https://github.com/galaxy1364/Dendalcare/issues/4`  
+> **Active Phase:** `GE-0035 — PREMIUM ADAPTIVE SHELL`  
+> **Mandatory Policy:** **READ BEFORE EVERY TASK · ZERO REGRESSION · ZERO CONTEXT LOSS**
+
+---
+
+## 1. Purpose & Honest Memory Boundary
+
+This document is the canonical repository-resident engineering memory for **MinaDental / Dendalcare**.
+
+- **Honest Platform Boundary:** No agent may claim that Google AI Studio's internal conversational memory is permanently locked or immune to context compaction. Institutional memory exists **because it is codified in versioned repository documents (`docs/engineering/*.md`) and enforced by executable automated tests (`npm test`, `npm run test:e2e`, `scripts/ci-release-gate.mjs`)**.
+- **Mandatory Read-Before-Work Rule:** Before starting any analysis, code edit, migration, or release action, every agent (ChatGPT and Google AI Studio / Gemini) MUST read:
+  1. [`AGENTS.md`](../../AGENTS.md)
+  2. [`GEMINI.md`](../../GEMINI.md)
+  3. [`docs/engineering/MASTER_PROTOCOL.md`](./MASTER_PROTOCOL.md)
+  4. [`docs/engineering/ENGINEERING_MEMORY.md`](./ENGINEERING_MEMORY.md) (this file)
+  5. [`docs/engineering/REGRESSION_REGISTRY.md`](./REGRESSION_REGISTRY.md) (`REG-001` .. `REG-025`)
+  6. [`docs/engineering/STANDARDS_REGISTRY.md`](./STANDARDS_REGISTRY.md)
+  7. [`docs/engineering/RELEASE_INCIDENTS.md`](./RELEASE_INCIDENTS.md)
+  8. [`docs/engineering/SESSION_CONTINUITY.md`](./SESSION_CONTINUITY.md)
+  9. [`RELEASE_CHECKLIST.md`](../../RELEASE_CHECKLIST.md)
+
+---
+
+## 2. Verified Live Release Baseline (Build 401 — `2026-11-29`)
+
+| Attribute | Verified Canonical Value |
+|---|---|
+| **Repository** | `galaxy1364/Dendalcare` |
+| **Verified Commit SHA (`main`)** | `d26b0ee58efd24d7ae80b86770d9fd9494a51100` |
+| **Official Version & Build** | `4.18.0` — **Build `401`** (`releaseSequence: 401`, `versionCode: 401`) |
+| **Release ID** | `v4.18.0-5f5d510e81` |
+| **GitHub Actions Workflow Run** | Run `46310549423` (`https://github.com/galaxy1364/Dendalcare/actions/runs/46310549423`) |
+| **Job 1 — Web Allocation & Verification** | `141495726742` — `SUCCESS` |
+| **Job 2 — Android Signed Candidate** | `141497265757` — `SUCCESS` |
+| **Job 3 — Stable Android Promotion** | `141497948251` — `SUCCESS` |
+| **Job 4 — Unique Pages Artifact Prep (`3a`)** | `141498146596` — `SUCCESS` |
+| **Job 5 — Live Pages Deployment (`3b`)** | `141498245869` — `SUCCESS` |
+| **Verified Automated Test Totals** | `68/68` Standalone + `185/185` Production + `44/44` Chromium + `44/44` WebKit = **`341/341 TOTAL PASS`** |
+| **Live Remote Health Gate** | `PASS` — Build `401`, `45` SHA-256 verified assets at `2026-11-29T21:18:32.484Z` |
+| **Official Android Release Tag** | `https://github.com/galaxy1364/Dendalcare/releases/tag/android-v4.18.0-401` (`android-latest`) |
+| **APK SHA-256 (Build 401)** | `da7335539d45d5e5805c077e01ba7ec2fb10f993bbfc2f9b46506e156fb2baca` |
+| **Pinned Signing Certificate SHA-256** | `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a` (`apksigner` v2 verified, `debug: false`) |
+| **Android Application ID & Keystore** | `com.aistudio.auditpro.kxmfzq` · `my-upload-key.jks` (alias `upload`) |
+| **Toolchain Baseline** | Gradle `9.3.1`, Java `21`, Node `22`, `compileSdk 36.1`, Build Tools `36.0.0`, `minSdk 24`, `targetSdk 36` |
+| **Physical Device Install & Data Preservation** | **`NOT VERIFIED` / `PENDING OWNER PHYSICAL DEVICE CONFIRMATION`** |
+
+---
+
+## 3. Division of Authority & Governance Protocol
+
+1. **ChatGPT:** Independent Lead Engineer, System Architect, QA Supervisor, Security Auditor, and Technical Release Authority.
+2. **Google AI Studio / Antigravity (Gemini):** Implementation and actual local/sandbox test execution. Remains `READ-ONLY` wrt canonical branch promotion until explicit owner writer handoff.
+3. **Project Owner:** Manual GitHub Push, branch merge, and release environment approval (`candidate-signing`, `production-release`, `github-pages`, `production`).
+4. **Hard Prohibitions:**
+   - No automatic Push, no direct `main` Push, no force Push, no unauthorized Merge, no unauthorized Stable release, no unauthorized database mutation.
+   - **NO EVIDENCE = NO APPROVAL.**
+   - **FAILED QUALITY GATE = NO RELEASE.**
+   - **PATIENT SAFETY FIRST.**
+   - **ZERO CONTEXT LOSS.**
+
+---
+
+## 4. Non-Negotiable Architectural & Domain Invariants
+
+### 4.1 Monotonic Build & Release Identity
+- Current live sequence floor is **Build `401`**. Every subsequent changed application deliverable MUST allocate a strictly higher sequence (`>= 402`) above all 6 sources:
+  1. Live Web `release-pointer.json`
+  2. Live Android `android-release-pointer.json`
+  3. Live `apk-release.json`
+  4. GitHub Releases & `android-v*` tags
+  5. Active reserved Candidate artifacts (`minadental-candidate-android-apk-*`, `minadental-web-dist-*`)
+  6. Local repo baseline (`public/version.json`, `app/build.gradle.kts`) and `MINA_INSTALLED_DEVICE_SEQUENCE`
+- Documentation-only commits must NOT trigger unnecessary application rebuilds or fake build allocations.
+- All release workflows (`deploy.yml`, `android-apk.yml`, `release.yml`) share concurrency group `"minadental-monotonic-release"` (`cancel-in-progress: false`).
+- GitHub Pages artifact preparation/upload (`prepare_pages_artifact` / `prepare-pages-artifact`) is strictly separated from deployment (`deploy_pages_and_verify_live` / `production-promotion`) and uses `minadental-pages-<seq>-<run_id>-<run_attempt>`.
+
+### 4.2 Android Signing & Upgrade Integrity
+- Never modify `signingConfigs`, `buildTypes`, `debug.keystore`, `debug.keystore.base64`, Application ID `com.aistudio.auditpro.kxmfzq`, or the official upload key certificate pin `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`.
+- Never publish a Debug-signed APK on a Stable release channel (`--forbid-debug-signing`).
+- Never request `REQUEST_INSTALL_PACKAGES`; Android APK downloads require explicit user confirmation and OS package installer handoff.
+
+### 4.3 Clinical & Financial Safety
+- **Clinical Truth:** Four explicit allergy states (`unknown`, `none_known`, `has_allergy`, `needs_review`); independent encounters; unambiguous FDI/Palmer tooth identification; signed consent; zero silent `42703` column-stripping; explicit `migration_required` banners; two-step clinical stage confirmation (navigation review never falsifies server record completion).
+- **Financial Truth:** Double-entry integer Toman ledger; realized-only accrual profit vs. cash-flow separation; collateral/guarantee checks isolated from revenue until cleared; deterministic `payment_id` idempotency (`book_or_update_appointment_v14`, `post_patient_payment_v16`); linked direct-cost deduplication; reversal entries instead of destructive row deletion.
+- **Clinical Draft Vault (`GE-0029` .. `GE-0034`):** Non-extractable AES-GCM-256 `CryptoKey` in IndexedDB; zero plaintext PHI in `localStorage`/`sessionStorage`; composite tenant/branch/user/patient/session AAD binding; multi-channel revocation fence (`IndexedDB` tombstone + `localStorage` + `sessionStorage` + `document.cookie` + `CacheStorage` + `BroadcastChannel`); strict distinction between `PRESENT`, `ABSENT`, and `UNKNOWN` (CacheStorage timeout = `UNKNOWN` -> fail-closed block without deleting valid draft or newer session sentinel).
+
+### 4.4 Adaptive Shell & Persian RTL Design Contract (`GE-0035`)
+- First-class Persian RTL layout, Jalali calendar, bundled Vazirmatn (`woff2`/`ttf`), integer Toman formatting.
+- Semantic tokens including `--md-on-primary` and `--md-on-critical` verified `>= 4.5:1` contrast across Light, Dark, High-Contrast Light, and High-Contrast Dark themes.
+- 8 favorite modules (`4+4` layout) with non-destructive `v2 -> v3` preference migration and keyboard-accessible step reordering.
+- Collapsed NavigationRail (`80px`) uses vertical brand/mascot + expand-toggle arrangement with zero horizontal overflow or control overlap.
+- Open visual refinement items tracked for Phase 2 completion:
+  1. Legacy four-service title copy cleanup where 8-module `4+4` launcher is active.
+  2. Desktop expanded sidebar brand truncation review.
+  3. 200% text-scale warning banner layout refinement.
+  4. Compact four-in-one-row module density preference evaluation.

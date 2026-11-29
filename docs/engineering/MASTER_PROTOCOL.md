@@ -27,3 +27,18 @@ Canonical repository: galaxy1364/Dendalcare. Coordination: https://github.com/ga
 
 Update this baseline or append a dated evidence record after each accepted release. The latest verified main/CI and Issue #4 supersede historical snapshot claims.
 
+## Verified baseline (2026-11-29 — Checkpoint Version 054 / Build 401 Verified Live)
+- **Canonical `main` commit:** `d26b0ee58efd24d7ae80b86770d9fd9494a51100` (`4.18.0` **Build `401`**, Release ID `v4.18.0-5f5d510e81`).
+- **GitHub Release Workflow:** Run `46310549423` succeeded across all 5 jobs: Web allocation/verification (`141495726742`), Android signed candidate (`141497265757`), Stable Android promotion (`141497948251`), Unique Pages artifact preparation (`141498146596`), and Live Pages deployment (`141498245869`).
+- **Verified Automated Suite (`341/341 PASS`):** `68/68` Standalone + `185/185` Production (including `V8-16..V8-18`) + `44/44` Chromium + `44/44` WebKit (`88/88` browser tests green on `ubuntu-24.04`). Live remote health gate passed for Build `401` (`45` SHA-256 verified assets at `2026-11-29T21:18:32.484Z`).
+- **Verified APK Identity (`android-v4.18.0-401` / `android-latest`):** SHA-256 `da7335539d45d5e5805c077e01ba7ec2fb10f993bbfc2f9b46506e156fb2baca`, signed with pinned official certificate `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a` (`apksigner` v2 verified, `debug: false`, Application ID `com.aistudio.auditpro.kxmfzq`, keystore `my-upload-key.jks`, alias `upload`).
+- **Physical Device Installation & Data Preservation:** `NOT INDEPENDENTLY VERIFIED` (pending Owner physical device upgrade confirmation).
+
+## Permanent Engineering Memory & Regression Registry (Mandatory Read-Before-Work)
+Before starting any task, every agent MUST read these canonical engineering memory documents alongside `AGENTS.md`, `GEMINI.md`, and `RELEASE_CHECKLIST.md`:
+1. [docs/engineering/ENGINEERING_MEMORY.md](ENGINEERING_MEMORY.md) — Institutional architectural invariants, Build 401 baseline, and division of authority.
+2. [docs/engineering/REGRESSION_REGISTRY.md](REGRESSION_REGISTRY.md) — Canonical registry `REG-001` through `REG-025` mapping every historical defect to its permanent fix and automated test gate.
+3. [docs/engineering/STANDARDS_REGISTRY.md](STANDARDS_REGISTRY.md) — Enforced engineering standards (WCAG 2.2 AA, WAI-ARIA APG, DTCG, ISO 3950, HL7 FHIR semantics, OWASP ASVS/MASVS/API, Core Web Vitals).
+4. [docs/engineering/RELEASE_INCIDENTS.md](RELEASE_INCIDENTS.md) — Release history (`Build 306`..`Build 401`) and post-mortems (`INC-001`..`INC-003`).
+5. [docs/engineering/SESSION_CONTINUITY.md](SESSION_CONTINUITY.md) — Active session checkpoint, explicit truth table (`PASS` / `NOT RUN` / `BLOCKED`), and next-action handoff ledger.
+
