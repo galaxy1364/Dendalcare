@@ -953,6 +953,7 @@ export async function runAllV8ReleaseAssuranceTests(): Promise<V8TestResult[]> {
             apkMetadataUrl: `${multiSrv.baseUrl}apk-release.json`,
             githubRepo: 'galaxy1364/Dendalcare',
             githubApiBaseUrl: `${multiSrv.baseUrl}gh`,
+            inspectLocalRepo: true,
             deviceSequence: '313',
           }),
         /Non-monotonic release_sequence/
