@@ -121,6 +121,8 @@ export class UpdateCoordinator {
   private boundSwUpdateHandler: ((ev: Event) => void) | null = null;
   private boundStorageQueueHandler: (() => void) | null = null;
   private boundPageHideHandler: (() => void) | null = null;
+  private boundNativeResumeHandler: (() => void) | null = null;
+  private boundPageShowHandler: ((ev: PageTransitionEvent) => void) | null = null;
 
   constructor(config: UpdateCoordinatorConfig = {}) {
     this.config = config;
@@ -1380,6 +1382,18 @@ export class UpdateCoordinator {
         this.activeAbortController = null;
         this.broadcastBusyState('TAB_CLOSING');
       };
+      this.boundNativeResumeHandler = () => {
+        if (this.isOnline()) {
+          void this.tryResumeDeferredActivation();
+          void this.checkForUpdates('visibility');
+        }
+      };
+      this.boundPageShowHandler = (ev: PageTransitionEvent) => {
+        if (ev.persisted && this.isOnline()) {
+          void this.tryResumeDeferredActivation();
+          void this.checkForUpdates('visibility');
+        }
+      };
 
       document.addEventListener('visibilitychange', this.boundVisibilityHandler);
       window.addEventListener('focus', this.boundFocusHandler);
@@ -1388,6 +1402,8 @@ export class UpdateCoordinator {
       window.addEventListener('minadental:sw-update-available', this.boundSwUpdateHandler);
       window.addEventListener('minadental-offline-queue-changed', this.boundStorageQueueHandler);
       window.addEventListener('pagehide', this.boundPageHideHandler);
+      window.addEventListener('minadental:native-resume', this.boundNativeResumeHandler);
+      window.addEventListener('pageshow', this.boundPageShowHandler as EventListener);
     }
 
     // Post-boot verification first, then startup discovery check
@@ -1432,6 +1448,12 @@ export class UpdateCoordinator {
       }
       if (this.boundPageHideHandler) {
         window.removeEventListener('pagehide', this.boundPageHideHandler);
+      }
+      if (this.boundNativeResumeHandler) {
+        window.removeEventListener('minadental:native-resume', this.boundNativeResumeHandler);
+      }
+      if (this.boundPageShowHandler) {
+        window.removeEventListener('pageshow', this.boundPageShowHandler as EventListener);
       }
     }
     if (this.broadcastChannel) {

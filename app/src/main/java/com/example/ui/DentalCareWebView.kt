@@ -10,6 +10,7 @@ import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
+import android.webkit.DownloadListener
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -20,6 +21,9 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.LinearProgressIndicator
@@ -98,6 +102,28 @@ private class AndroidHapticBridge(private val webView: WebView) {
     }
 }
 
+private fun isExternalReleaseOrApkUri(uri: Uri?): Boolean {
+    if (uri == null || uri.scheme?.lowercase() != "https") return false
+    val path = uri.path?.lowercase() ?: ""
+    val host = uri.host?.lowercase() ?: ""
+    return path.endsWith(".apk") ||
+        (host == "github.com" && path.contains("/releases/")) ||
+        host.endsWith("githubusercontent.com")
+}
+
+private fun openExternalReleaseUrl(context: Context, rawUrl: String?): Boolean {
+    if (rawUrl.isNullOrBlank()) return false
+    val uri = runCatching { Uri.parse(rawUrl) }.getOrNull() ?: return false
+    if (!isExternalReleaseOrApkUri(uri)) return false
+    return runCatching {
+        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+        true
+    }.getOrDefault(false)
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun DentalCareWebView(
@@ -106,6 +132,7 @@ fun DentalCareWebView(
     onWebViewCreated: ((WebView) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var webViewInstance by remember { mutableStateOf<WebView?>(null) }
     var loadingProgress by remember { mutableIntStateOf(0) }
     var isLoading by remember { mutableStateOf(true) }
@@ -233,6 +260,14 @@ fun DentalCareWebView(
                         }
 
                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                            val reqUri = request?.url ?: return false
+                            val host = reqUri.host ?: ""
+                            if (host == "127.0.0.1" || host == "localhost" || host == "appassets.androidplatform.net") {
+                                return false
+                            }
+                            if (isExternalReleaseOrApkUri(reqUri)) {
+                                return openExternalReleaseUrl(ctx, reqUri.toString())
+                            }
                             return false
                         }
 
@@ -283,6 +318,13 @@ fun DentalCareWebView(
                         }
                     }
 
+                    setDownloadListener(DownloadListener { downloadUrl, _, _, mimetype, _ ->
+                        val isApkMime = mimetype?.equals("application/vnd.android.package-archive", ignoreCase = true) == true
+                        if (isApkMime || isExternalReleaseOrApkUri(runCatching { Uri.parse(downloadUrl) }.getOrNull())) {
+                            openExternalReleaseUrl(ctx, downloadUrl)
+                        }
+                    })
+
                     loadUrl(url)
                     webViewInstance = this
                     onWebViewCreated?.invoke(this)
@@ -292,6 +334,28 @@ fun DentalCareWebView(
                 // Keep view active
             }
         )
+    }
+
+    DisposableEffect(lifecycleOwner, webViewInstance) {
+        var skippedInitialResume = false
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (!skippedInitialResume) {
+                    skippedInitialResume = true
+                    return@LifecycleEventObserver
+                }
+                webViewInstance?.post {
+                    webViewInstance?.evaluateJavascript(
+                        "window.dispatchEvent(new Event('minadental:native-resume'));",
+                        null
+                    )
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     DisposableEffect(Unit) {

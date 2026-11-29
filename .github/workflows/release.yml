@@ -23,7 +23,7 @@ on:
         type: boolean
 
 concurrency:
-  group: "minadental-production-release"
+  group: "minadental-monotonic-release"
   cancel-in-progress: false
 
 permissions:
@@ -63,11 +63,20 @@ jobs:
       - name: Compute strict monotonic release sequence against deployed pointer (fail-closed)
         id: seq
         env:
-          MINA_BASE_SEQUENCE: '309'
+          MINA_BASE_SEQUENCE: '310'
           MINA_RELEASE_SEQUENCE_INPUT: ${{ inputs.release_sequence }}
           MINA_BOOTSTRAP_FIRST_RELEASE: ${{ inputs.bootstrap_first_release }}
+          MINA_INSTALLED_DEVICE_SEQUENCE: ${{ vars.MINA_INSTALLED_DEVICE_SEQUENCE || '' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          node scripts/ci-release-gate.mjs --compute-sequence --remote-pointer https://galaxy1364.github.io/Dendalcare/release-pointer.json --require-remote-pointer --allow-legacy-root-migration
+          node scripts/ci-release-gate.mjs --compute-sequence \
+            --remote-pointer https://galaxy1364.github.io/Dendalcare/release-pointer.json \
+            --android-pointer https://galaxy1364.github.io/Dendalcare/android-release-pointer.json \
+            --apk-metadata https://galaxy1364.github.io/Dendalcare/apk-release.json \
+            --inspect-local-repo \
+            --github-repo "${{ github.repository }}" \
+            --require-remote-pointer \
+            --allow-legacy-root-migration
 
       - name: Typecheck
         run: npm run typecheck

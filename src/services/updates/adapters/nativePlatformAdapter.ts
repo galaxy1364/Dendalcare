@@ -1,4 +1,5 @@
 import { CURRENT_APP_BUILD, CURRENT_APP_VERSION } from '@/lib/cloudSyncEngine';
+import { GITHUB_ANDROID_APK_DIRECT_URL } from '@/lib/downloadHelper';
 import type {
   AuthoritativeReleaseManifest,
   PlatformUpdateCapabilities,
@@ -255,7 +256,10 @@ export class NativePlatformUpdateAdapter implements PlatformUpdateAdapter {
   public openStoreAction(manifest: AuthoritativeReleaseManifest): void {
     if (typeof window === 'undefined') return;
     const caps = this.getCapabilities();
-    const target = manifest.downloadUrl || caps.storeUrl;
+    const target =
+      manifest.downloadUrl ||
+      caps.storeUrl ||
+      (this.platform === 'android' ? GITHUB_ANDROID_APK_DIRECT_URL : null);
     if (target && isAllowedReleaseUrl(target)) {
       window.open(target, '_blank', 'noopener,noreferrer');
     }

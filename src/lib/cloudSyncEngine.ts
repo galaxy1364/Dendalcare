@@ -148,7 +148,7 @@ export const CURRENT_APP_BUILD =
   Number.isSafeInteger(__MINA_EMBEDDED_SEQUENCE__) &&
   __MINA_EMBEDDED_SEQUENCE__ > 0
     ? __MINA_EMBEDDED_SEQUENCE__
-    : 309;
+    : 310;
 
 export type UserRole = ClinicUserRole;
 export const ROLE_LABELS: Record<UserRole, string> = {

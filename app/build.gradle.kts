@@ -17,9 +17,9 @@ android {
     applicationId = "com.aistudio.auditpro.kxmfzq"
     minSdk = 24
     targetSdk = 36
-    val baseVersionCode = 309
+    val baseVersionCode = 310
     val ciReleaseSequence = System.getenv("MINA_RELEASE_SEQUENCE")?.trim()?.toIntOrNull()?.takeIf { it >= baseVersionCode }
-    versionCode = 309
+    versionCode = 310
     if (ciReleaseSequence != null) {
       versionCode = ciReleaseSequence
     }

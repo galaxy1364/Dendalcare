@@ -46,3 +46,14 @@
 | GitHub Repo Settings (Branch Protection & Environment Reviewers UI/API) | **NOT RUN IN SANDBOX** | Workflow guards enforced in code (`P0-GE0034 #21`); GitHub repo settings documented for Owner in `docs/architecture/CI-CD-BRANCH-PROTECTION-AND-RELEASE-APPROVAL.md` |
 | Physical Device Install / Upgrade (`308 -> 309`) / Data Preservation / Rollback | **NOT RUN IN SANDBOX** | Requires Official Upload-Keystore Signed Release APK `#309` + physical device / ADB (unavailable in sandbox) |
 | Remote Git Push / Merge / Deploy / Release | **NOT RUN** | Strictly prohibited (`NO PUSH — NO MERGE — NO DEPLOY — NO RELEASE UNTIL APPROVED`) |
+
+---
+
+## 4. Mandatory Monotonic Build & Live Upgrade Policy (`v4.18.0` / Candidate `#310`)
+
+- **Authoritative Concurrency & 6-Source Floor:** `deploy.yml`, `android-apk.yml`, and `release.yml` share one concurrency lock (`group: "minadental-monotonic-release"`, `cancel-in-progress: false`). `scripts/ci-release-gate.mjs --compute-sequence` inspects Web `release-pointer.json`, Android `android-release-pointer.json`, `apk-release.json`, GitHub Releases & `android-v*` tags, non-expired Candidate artifacts (`minadental-candidate-android-apk-*`, `minadental-web-dist-*`), local repo (`public/version.json`, `app/build.gradle.kts`), and `MINA_INSTALLED_DEVICE_SEQUENCE`. Local candidate baseline synced `#309 -> #310` via `scripts/sync-version.mjs --sequence 310`.
+- **Android Native Host & Runtime Sync:** `DentalCareWebView.kt` dispatches `minadental:native-resume` on `Lifecycle.Event.ON_RESUME` and adds Play-compliant `DownloadListener` / external HTTPS release handoff (zero `REQUEST_INSTALL_PACKAGES`). `UpdateCoordinator` listens to `minadental:native-resume` & `pageshow`; `SettingsSection.tsx` and `ShellUpdateBanner.tsx` separate installed native binary from available downloadable signed APK (`fetchPublishedApkMetadata()` / `downloadApkSafely()`).
+- **Verified Local Evidence (`#310`, `v4.18.0-887ffd13df`):** `npm run sync:version:check` PASS (`#310`), `npm audit --omit=dev --audit-level=high` (`0 vulnerabilities`), `npm run typecheck` (`0 errors`), `npm run build` & `npm run verify:assets` (`51/51` HTTP 200 across `5` targets, `45` SHA-256 assets), `ci-release-gate.mjs --verify-local dist --verify-parity` PASS, `npm test` (`68/68` standalone + `182/182` production-import = `250/250` incl. `V8-12..V8-15`), Playwright Chromium E2E (`44/44` PASS), and `gradle :app:compileReleaseKotlin :app:processReleaseResources` (`BUILD SUCCESSFUL`).
+- **DoD Truth Table (`BLOCKED / NOT RUN`):** **Signed Release APK `#310` (`my-upload-key.jks`, pinned cert `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`), Full WebKit E2E on `ubuntu-24.04`, live GitHub Pages `--verify-remote`, and physical Android device in-place upgrade + data preservation remain `BLOCKED / NOT RUN IN SANDBOX`.**
+
+

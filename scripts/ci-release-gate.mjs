@@ -39,14 +39,25 @@ export async function computeMonotonicSequence(options = {}) {
   const bootstrapFirstRelease = Boolean(options.bootstrapFirstRelease);
   const allowLegacyRootMigration = Boolean(options.allowLegacyRootMigration);
   let remoteSequence = 0;
+  let androidPointerSequence = 0;
+  let apkMetadataSequence = 0;
+  let githubReleaseSequence = 0;
+  let githubCandidateSequence = 0;
+  let localRepoSequence = 0;
+  let deviceSequence = 0;
   let remoteError = null;
   let pointerStatus = null;
   let bootstrapped = false;
 
+  const takePositiveInt = (val) => {
+    const num = Number(val);
+    return Number.isSafeInteger(num) && num > 0 ? num : 0;
+  };
+
   // Bound both connection and body reads; never interpret a network/5xx error as first deployment.
-  const fetchFresh = (url) => fetch(url, {
+  const fetchFresh = (url, extraHeaders = {}) => fetch(url, {
     cache: 'no-store',
-    headers: { 'Cache-Control': 'no-cache' },
+    headers: { 'Cache-Control': 'no-cache', ...extraHeaders },
     signal: AbortSignal.timeout(15000),
     redirect: 'error',
   });
@@ -61,9 +72,9 @@ export async function computeMonotonicSequence(options = {}) {
           remoteError = 'Remote pointer did not return JSON';
         } else {
           const pointer = await res.json();
-          if (typeof pointer?.releaseSequence === 'number' &&
-              Number.isSafeInteger(pointer.releaseSequence) && pointer.releaseSequence > 0) {
-            remoteSequence = pointer.releaseSequence;
+          const parsedSeq = takePositiveInt(pointer?.releaseSequence);
+          if (parsedSeq > 0) {
+            remoteSequence = parsedSeq;
           } else {
             remoteError = 'Remote pointer missing valid positive releaseSequence';
           }
@@ -106,7 +117,154 @@ export async function computeMonotonicSequence(options = {}) {
     );
   }
 
-  const floor = Math.max(baseSeq, remoteSequence);
+  // Optional Android release pointer inspection (never blocks initial bootstrap when 404)
+  if (options.androidPointerUrl) {
+    try {
+      const res = await fetchFresh(options.androidPointerUrl);
+      if (res.ok && String(res.headers.get('content-type') || '').toLowerCase().includes('json')) {
+        const ptr = await res.json();
+        androidPointerSequence = Math.max(androidPointerSequence, takePositiveInt(ptr?.releaseSequence));
+      }
+    } catch {
+      // Optional remote source unreachable or 404 — never lowers floor
+    }
+  }
+
+  // Optional published APK metadata (apk-release.json) inspection
+  if (options.apkMetadataUrl) {
+    try {
+      const res = await fetchFresh(options.apkMetadataUrl);
+      if (res.ok && String(res.headers.get('content-type') || '').toLowerCase().includes('json')) {
+        const meta = await res.json();
+        apkMetadataSequence = Math.max(
+          apkMetadataSequence,
+          takePositiveInt(meta?.versionCode),
+          takePositiveInt(meta?.releaseSequence)
+        );
+      }
+    } catch {
+      // Optional metadata unreachable or 404
+    }
+  }
+
+  // Optional GitHub Releases, immutable android-v* tags, and reserved Candidate artifacts inspection
+  if (options.githubRepo) {
+    const apiBase = String(options.githubApiBaseUrl || 'https://api.github.com').replace(/\/+$/, '');
+    const ghHeaders = { Accept: 'application/vnd.github+json' };
+    if (options.githubToken) {
+      ghHeaders.Authorization = `Bearer ${options.githubToken}`;
+    }
+
+    const extractSeqMatches = (text) => {
+      let maxSeq = 0;
+      const str = String(text || '');
+      for (const m of str.matchAll(/android-v\d+\.\d+\.\d+-(\d+)/gi)) {
+        maxSeq = Math.max(maxSeq, takePositiveInt(m[1]));
+      }
+      for (const m of str.matchAll(/(?:Release Sequence\s*\/\s*versionCode\s*:\s*#?|Release\s*#)(\d+)/gi)) {
+        maxSeq = Math.max(maxSeq, takePositiveInt(m[1]));
+      }
+      return maxSeq;
+    };
+
+    try {
+      const relRes = await fetchFresh(`${apiBase}/repos/${options.githubRepo}/releases?per_page=30`, ghHeaders);
+      if (relRes.ok) {
+        const releases = await relRes.json();
+        if (Array.isArray(releases)) {
+          for (const rel of releases) {
+            githubReleaseSequence = Math.max(
+              githubReleaseSequence,
+              extractSeqMatches(rel?.tag_name),
+              extractSeqMatches(rel?.name),
+              extractSeqMatches(rel?.body)
+            );
+          }
+        }
+      }
+    } catch {
+      // Non-fatal if GitHub Releases API is unreachable in offline test environments
+    }
+
+    try {
+      const tagsRes = await fetchFresh(`${apiBase}/repos/${options.githubRepo}/tags?per_page=100`, ghHeaders);
+      if (tagsRes.ok) {
+        const tags = await tagsRes.json();
+        if (Array.isArray(tags)) {
+          for (const t of tags) {
+            githubReleaseSequence = Math.max(githubReleaseSequence, extractSeqMatches(t?.name));
+          }
+        }
+      }
+    } catch {
+      // Ignore unreachable tags API
+    }
+
+    try {
+      const artRes = await fetchFresh(`${apiBase}/repos/${options.githubRepo}/actions/artifacts?per_page=50`, ghHeaders);
+      if (artRes.ok) {
+        const payload = await artRes.json();
+        const artifacts = Array.isArray(payload?.artifacts) ? payload.artifacts : [];
+        for (const art of artifacts) {
+          if (art?.expired) continue;
+          const name = String(art?.name || '');
+          const m = name.match(/^minadental-(?:candidate-android-apk|web-dist)-(\d+)$/);
+          if (m) {
+            githubCandidateSequence = Math.max(githubCandidateSequence, takePositiveInt(m[1]));
+          }
+        }
+      }
+    } catch {
+      // Ignore missing actions:read or offline environments
+    }
+  }
+
+  // Optional local repository version floor (public/version.json + app/build.gradle.kts)
+  if (options.inspectLocalRepo) {
+    const repoRoot = path.resolve(options.repoRoot || process.cwd());
+    const pubVerPath = path.join(repoRoot, 'public', 'version.json');
+    if (fs.existsSync(pubVerPath)) {
+      try {
+        const pubVer = JSON.parse(fs.readFileSync(pubVerPath, 'utf8'));
+        localRepoSequence = Math.max(
+          localRepoSequence,
+          takePositiveInt(pubVer?.releaseSequence),
+          takePositiveInt(pubVer?.build),
+          takePositiveInt(pubVer?.androidVersionCode)
+        );
+      } catch {
+        // ignore malformed json
+      }
+    }
+    const gradlePath = path.join(repoRoot, 'app', 'build.gradle.kts');
+    if (fs.existsSync(gradlePath)) {
+      try {
+        const gradleRaw = fs.readFileSync(gradlePath, 'utf8');
+        const vc = gradleRaw.match(/versionCode\s*=\s*(\d+)/)?.[1];
+        const baseVc = gradleRaw.match(/val\s+baseVersionCode\s*=\s*(\d+)/)?.[1];
+        localRepoSequence = Math.max(localRepoSequence, takePositiveInt(vc), takePositiveInt(baseVc));
+      } catch {
+        // ignore unreadable gradle file
+      }
+    }
+  }
+
+  // Optional test-device installed version floor
+  const deviceRaw = String(options.deviceSequence ?? '').trim();
+  if (deviceRaw) {
+    deviceSequence = parseStrictPositiveInt(deviceRaw, 'MINA_INSTALLED_DEVICE_SEQUENCE');
+  }
+
+  const floor = Math.max(
+    baseSeq,
+    remoteSequence,
+    androidPointerSequence,
+    apkMetadataSequence,
+    githubReleaseSequence,
+    githubCandidateSequence,
+    localRepoSequence,
+    deviceSequence
+  );
   let candidate;
   if (overrideRaw) {
     candidate = parseStrictPositiveInt(overrideRaw, 'release_sequence');
@@ -118,7 +276,23 @@ export async function computeMonotonicSequence(options = {}) {
   }
   if (!Number.isSafeInteger(candidate)) throw new Error('Release sequence exceeds safe integer range');
 
-  return { sequence: candidate, remoteSequence, usedOverride: Boolean(overrideRaw), bootstrapped };
+  return {
+    sequence: candidate,
+    remoteSequence,
+    usedOverride: Boolean(overrideRaw),
+    bootstrapped,
+    sources: {
+      baseSequence: baseSeq,
+      remotePointerSequence: remoteSequence,
+      androidPointerSequence,
+      apkMetadataSequence,
+      githubReleaseSequence,
+      githubCandidateSequence,
+      localRepoSequence,
+      deviceSequence,
+      effectiveFloor: floor,
+    },
+  };
 }
 
 function assertValidMime(pathname, contentType) {
@@ -471,8 +645,15 @@ async function runCli() {
   const cmd = args[0];
 
   if (cmd === '--compute-sequence') {
-    const remoteIdx = args.indexOf('--remote-pointer');
-    const remotePointerUrl = remoteIdx >= 0 ? args[remoteIdx + 1] : undefined;
+    const readFlag = (flag) => {
+      const idx = args.indexOf(flag);
+      return idx >= 0 ? args[idx + 1] : undefined;
+    };
+    const remotePointerUrl = readFlag('--remote-pointer');
+    const androidPointerUrl = readFlag('--android-pointer');
+    const apkMetadataUrl = readFlag('--apk-metadata');
+    const githubRepo = readFlag('--github-repo');
+    const deviceSequence = readFlag('--device-sequence') || process.env.MINA_INSTALLED_DEVICE_SEQUENCE || '';
     const requireRemotePointer = args.includes('--require-remote-pointer');
     const bootstrapFirstRelease =
       args.includes('--bootstrap-first-release') ||
@@ -482,6 +663,12 @@ async function runCli() {
       runNumber: process.env.GITHUB_RUN_NUMBER || '1',
       overrideInput: process.env.MINA_RELEASE_SEQUENCE_INPUT || '',
       remotePointerUrl,
+      androidPointerUrl,
+      apkMetadataUrl,
+      githubRepo,
+      githubToken: process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '',
+      inspectLocalRepo: args.includes('--inspect-local-repo'),
+      deviceSequence,
       requireRemotePointer,
       bootstrapFirstRelease,
       allowLegacyRootMigration: args.includes('--allow-legacy-root-migration'),
@@ -489,6 +676,7 @@ async function runCli() {
     if (process.env.GITHUB_OUTPUT) {
       fs.appendFileSync(process.env.GITHUB_OUTPUT, `value=${res.sequence}\n`);
       fs.appendFileSync(process.env.GITHUB_OUTPUT, `remote_sequence=${res.remoteSequence}\n`);
+      fs.appendFileSync(process.env.GITHUB_OUTPUT, `effective_floor=${res.sources.effectiveFloor}\n`);
     }
     console.log(JSON.stringify(res));
     return;

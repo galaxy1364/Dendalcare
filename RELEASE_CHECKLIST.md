@@ -1,0 +1,60 @@
+# RELEASE CHECKLIST — MinaDental / Dendalcare (Mandatory Monotonic Build & Live Upgrade Policy)
+
+> **Application Name:** `MinaDental`  
+> **Android Application ID:** `com.aistudio.auditpro.kxmfzq`  
+> **Official Upload Keystore & Alias:** `my-upload-key.jks` / alias `upload`  
+> **Pinned Release Certificate SHA-256:** `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`  
+> **Canonical Protected Release Environments:** `candidate-signing` -> `production-release` -> `github-pages` (strictly `refs/heads/main`)
+
+---
+
+## 1. Monotonic Release Identity (Zero Duplicate / Zero Downgrade / Zero Hardcoded Builds)
+Before allocating a new Build Number (`versionCode` / `releaseSequence`), `scripts/ci-release-gate.mjs --compute-sequence` MUST run under the single shared concurrency lock (`group: "minadental-monotonic-release"`, `cancel-in-progress: false` across `deploy.yml`, `android-apk.yml`, and `release.yml`) and verify the strict ceiling across ALL six sources:
+- [ ] **1.1** Live Web release pointer (`https://galaxy1364.github.io/Dendalcare/release-pointer.json`)
+- [ ] **1.2** Live Android release pointer (`https://galaxy1364.github.io/Dendalcare/android-release-pointer.json`)
+- [ ] **1.3** Live signed APK metadata (`https://galaxy1364.github.io/Dendalcare/apk-release.json`)
+- [ ] **1.4** Official GitHub Releases & immutable tags (`android-latest`, `android-v<semver>-<seq>`)
+- [ ] **1.5** Active/non-expired reserved Candidate workflow artifacts (`minadental-candidate-android-apk-<seq>`, `minadental-web-dist-<seq>`)
+- [ ] **1.6** Local repository baseline (`public/version.json`, `app/build.gradle.kts`) and optional test-device floor (`MINA_INSTALLED_DEVICE_SEQUENCE`)
+
+Any real deliverable change (code, UI/UX, or runtime config) MUST allocate `nextSequence > effectiveFloor`. Never hardcode a build number across separate releases, publish duplicate build numbers, or downgrade `versionCode`.
+
+---
+
+## 2. Single Source of Truth
+Confirm identical Build Number (`releaseSequence` / `versionCode`) and coherent `semver` + `releaseId` across every layer:
+- [ ] **2.1** `npm run sync:version:check` passes (`package.json`, `public/version.json`, `app/build.gradle.kts`) with zero edits to `signingConfigs` / `buildTypes` / `debug.keystore`.
+- [ ] **2.2** Vite production build injects unified identity into `dist/index.html`, `dist/404.html`, `dist/version.json`, `dist/release-pointer.json`, `dist/android-release-pointer.json`, `dist/releases/<releaseId>/release-manifest.json`, `dist/sw.js`, `gh-pages-dist/`, and `app/src/main/assets/www/`.
+- [ ] **2.3** CI signed Release APK emits `apk-release.json` matching exact `gitCommit`, `releaseId`, `versionName`, and `versionCode = MINA_RELEASE_SEQUENCE`.
+- [ ] **2.4** Runtime `CURRENT_APP_BUILD`, `UpdateCoordinator`, `UpdateLedger`, Service Worker (`./sw.js?v=<releaseId>`), and Settings UI all consume the exact same runtime identity (`installedWeb` vs `availableRelease` vs `nativePackage` strictly separated).
+
+---
+
+## 3. Automatic Update Detection & Safe Live Upgrade
+- [ ] **3.1** **Triggers active:** Startup (`verifyPostBoot` + `startup`), foreground resume (`visibilitychange`, `focus`, `pageshow`, Android `Lifecycle.Event.ON_RESUME` -> `minadental:native-resume`), reconnect (`online`), SW update event (`minadental:sw-update-available`), and jittered background polling.
+- [ ] **3.2** **Honest version display:** Installed version and downloadable/available version are shown separately; a version is NEVER marked installed before real installation/activation and post-boot handshake proof.
+- [ ] **3.3** **Android APK flow (Play Policy Compliant):** No `REQUEST_INSTALL_PACKAGES` permission, no silent binary install, no DCL. User-confirmed download of official signed `MinaDental-android.apk` hands off cleanly via OS browser/DownloadManager (`DentalCareWebView.kt` `DownloadListener` / external HTTPS release intent).
+- [ ] **3.4** **Web/PWA flow:** Staging verifies exact byte sizes and SHA-256 hashes; activation respects `SafePoint` guards (unsaved clinical/draft forms & offline mutation queues are preserved and never lost).
+
+---
+
+## 4. Release Integrity & Artifact Promotion
+- [ ] **4.1** Fail-closed audits pass: `npm audit --omit=dev --audit-level=high`, `npm run typecheck`, `npm test`, `npm run build`, `npm run verify:assets`, `node scripts/ci-release-gate.mjs --verify-local dist --verify-parity`, and E2E Playwright gates.
+- [ ] **4.2** Candidate Release APK assembled strictly via `:app:assembleRelease` (NEVER `:app:assembleDebug` on Stable) using `my-upload-key.jks` (alias `upload`), verified with `apksigner` + `keytool` + `scripts/verify-apk-artifact.mjs --require-apksigner --require-keytool --forbid-debug-signing --expected-cert-sha256 bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`.
+- [ ] **4.3** Exact Candidate artifact promoted without rebuild from `candidate-signing` to `production-release` and `github-pages` ONLY after approval on `refs/heads/main`.
+- [ ] **4.4** `scripts/archive-android-release.mjs` archives historical tag `android-v<semver>-<seq>` immutably (no overwrite/regression), and post-deploy `scripts/ci-release-gate.mjs --verify-remote` passes against live GitHub Pages.
+
+---
+
+## 5. Definition of Done (DoD)
+A release or code change may be marked **`COMPLETED`** ONLY when ALL 8 gates pass:
+1. Code & architecture approved
+2. Typecheck, unit/integration tests, asset verification, and browser E2E green
+3. New monotonic Build Number allocated above all 6 sources
+4. Signed artifact built & verified with pinned official certificate (`bc16ca1f...`) + APK SHA-256
+5. Real in-place upgrade tested from prior installed version -> new build without uninstall
+6. Web/PWA and Android APK build identities synchronized (zero stale race)
+7. Installed version confirmed post-boot / post-install
+8. User clinical/financial records, drafts, and offline queues 100% preserved
+
+Any unverified gate (e.g., private keystore absent in sandbox, no physical device/ADB in sandbox, WebKit CI pending on `ubuntu-24.04`) MUST be reported explicitly as **`BLOCKED`** or **`NOT RUN`**.

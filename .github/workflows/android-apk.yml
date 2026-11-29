@@ -15,9 +15,10 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
-  group: "android-apk-release"
+  group: "minadental-monotonic-release"
   cancel-in-progress: false
 
 jobs:
@@ -92,9 +93,17 @@ jobs:
       - name: Compute strict monotonic Web & Android release sequence (aligned with deploy.yml)
         id: seq
         env:
-          MINA_BASE_SEQUENCE: '309'
+          MINA_BASE_SEQUENCE: '310'
+          MINA_INSTALLED_DEVICE_SEQUENCE: ${{ vars.MINA_INSTALLED_DEVICE_SEQUENCE || '' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          node scripts/ci-release-gate.mjs --compute-sequence --remote-pointer https://galaxy1364.github.io/Dendalcare/release-pointer.json --allow-legacy-root-migration
+          node scripts/ci-release-gate.mjs --compute-sequence \
+            --remote-pointer https://galaxy1364.github.io/Dendalcare/release-pointer.json \
+            --android-pointer https://galaxy1364.github.io/Dendalcare/android-release-pointer.json \
+            --apk-metadata https://galaxy1364.github.io/Dendalcare/apk-release.json \
+            --inspect-local-repo \
+            --github-repo "${{ github.repository }}" \
+            --allow-legacy-root-migration
 
       - name: Build bundled WebView assets & verify release parity
         env:
@@ -243,10 +252,10 @@ jobs:
           echo "size_bytes=${APK_SIZE}" >> "$GITHUB_OUTPUT"
           echo "cert_sha256=${CERT_SHA256}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload signed Candidate APK & verification report workflow artifact (for 308->309 test)
+      - name: Upload signed Candidate APK & verification report workflow artifact (before Stable promotion)
         uses: actions/upload-artifact@v4
         with:
-          name: minadental-candidate-android-apk
+          name: minadental-candidate-android-apk-${{ steps.seq.outputs.value }}
           path: |
             release-apk/MinaDental-android.apk
             release-apk/DentalCare.apk
@@ -305,7 +314,7 @@ jobs:
       - name: Download exact verified Candidate APK Artifact from Job 1
         uses: actions/download-artifact@v4
         with:
-          name: minadental-candidate-android-apk
+          name: minadental-candidate-android-apk-${{ needs.build_candidate_apk.outputs.release_sequence }}
           path: release-apk
 
       - name: Re-verify Candidate APK SHA-256 & Pinned Official Certificate before publish

@@ -857,5 +857,166 @@ export async function runAllV8ReleaseAssuranceTests(): Promise<V8TestResult[]> {
     }
   });
 
+  // V8-12: Multi-source monotonic allocator inspects Web pointer, Android pointer, apk-release.json, GitHub releases/tags/candidates, local repo, & device floor
+  await runCase('V8-12: computeMonotonicSequence inspects all 6 release sources and rejects duplicate/downgrade overrides', async () => {
+    const webPtr = buildBundle({ semver: '4.18.0', releaseSequence: 308, seed: 'web-308' });
+    const androidPtr = buildBundle({ semver: '4.18.0', releaseSequence: 309, seed: 'and-309' });
+
+    const multiSrv = await startCustomServer((req, res) => {
+      const url = new URL(req.url || '/', 'http://127.0.0.1');
+      if (url.pathname === '/release-pointer.json') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(webPtr.files['/release-pointer.json'].body);
+        return;
+      }
+      if (url.pathname === '/android-release-pointer.json') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            schemaVersion: 2,
+            channel: 'stable',
+            platform: 'android',
+            currentReleaseId: androidPtr.manifest.releaseId,
+            releaseSequence: 309,
+            manifestUrl: `./releases/${androidPtr.manifest.releaseId}/release-manifest.json`,
+          })
+        );
+        return;
+      }
+      if (url.pathname === '/apk-release.json') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ versionName: '4.18.0', versionCode: 310, releaseSequence: 310 }));
+        return;
+      }
+      if (url.pathname === '/gh/repos/galaxy1364/Dendalcare/releases') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify([
+            { tag_name: 'android-latest', name: 'MinaDental Android APK (android-latest)', body: 'Release Sequence / versionCode: #308' },
+            { tag_name: 'android-v4.18.0-311', name: 'Archive 311', body: '' },
+          ])
+        );
+        return;
+      }
+      if (url.pathname === '/gh/repos/galaxy1364/Dendalcare/tags') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify([{ name: 'android-v4.18.0-311' }]));
+        return;
+      }
+      if (url.pathname === '/gh/repos/galaxy1364/Dendalcare/actions/artifacts') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            artifacts: [
+              { name: 'minadental-candidate-android-apk-312', expired: false },
+              { name: 'minadental-web-dist-309', expired: false },
+              { name: 'minadental-candidate-android-apk-999', expired: true },
+            ],
+          })
+        );
+        return;
+      }
+      res.writeHead(404);
+      res.end();
+    });
+
+    try {
+      const next = await computeMonotonicSequence({
+        baseSequence: 309,
+        runNumber: 1,
+        remotePointerUrl: `${multiSrv.baseUrl}release-pointer.json`,
+        androidPointerUrl: `${multiSrv.baseUrl}android-release-pointer.json`,
+        apkMetadataUrl: `${multiSrv.baseUrl}apk-release.json`,
+        githubRepo: 'galaxy1364/Dendalcare',
+        githubApiBaseUrl: `${multiSrv.baseUrl}gh`,
+        inspectLocalRepo: true,
+        deviceSequence: '313',
+      });
+      assert.equal(next.sources.remotePointerSequence, 308);
+      assert.equal(next.sources.androidPointerSequence, 309);
+      assert.equal(next.sources.apkMetadataSequence, 310);
+      assert.equal(next.sources.githubReleaseSequence, 311);
+      assert.equal(next.sources.githubCandidateSequence, 312);
+      assert.ok(next.sources.localRepoSequence >= 310);
+      assert.equal(next.sources.deviceSequence, 313);
+      assert.equal(next.sources.effectiveFloor, Math.max(313, next.sources.localRepoSequence));
+      assert.equal(next.sequence, next.sources.effectiveFloor + 1);
+
+      await assert.rejects(
+        () =>
+          computeMonotonicSequence({
+            baseSequence: 309,
+            runNumber: 1,
+            overrideInput: String(next.sources.effectiveFloor),
+            remotePointerUrl: `${multiSrv.baseUrl}release-pointer.json`,
+            androidPointerUrl: `${multiSrv.baseUrl}android-release-pointer.json`,
+            apkMetadataUrl: `${multiSrv.baseUrl}apk-release.json`,
+            githubRepo: 'galaxy1364/Dendalcare',
+            githubApiBaseUrl: `${multiSrv.baseUrl}gh`,
+            deviceSequence: '313',
+          }),
+        /Non-monotonic release_sequence/
+      );
+    } finally {
+      await multiSrv.close();
+    }
+  });
+
+  // V8-13: All 3 release workflows share unified monotonic concurrency lock and multi-source floor flags
+  await runCase('V8-13: Release workflows share minadental-monotonic-release concurrency group and inspect all build sources', () => {
+    const wfDir = path.resolve(process.cwd(), '.github', 'workflows');
+    for (const wfName of ['deploy.yml', 'android-apk.yml', 'release.yml']) {
+      const yml = fs.readFileSync(path.join(wfDir, wfName), 'utf8');
+      assert.ok(yml.includes('group: "minadental-monotonic-release"'), `${wfName} must use unified concurrency group minadental-monotonic-release`);
+      assert.ok(yml.includes('cancel-in-progress: false'), `${wfName} must never cancel in-progress release runs`);
+      assert.ok(yml.includes('--android-pointer '), `${wfName} must pass --android-pointer`);
+      assert.ok(yml.includes('--apk-metadata '), `${wfName} must pass --apk-metadata`);
+      assert.ok(yml.includes('--inspect-local-repo'), `${wfName} must pass --inspect-local-repo`);
+      assert.ok(yml.includes('--github-repo '), `${wfName} must pass --github-repo`);
+    }
+  });
+
+  // V8-14: Android WebView download handoff, background-resume signal, and Play-compliant user-confirmed APK CTA
+  await runCase('V8-14: Android WebView exposes DownloadListener & ON_RESUME signal without REQUEST_INSTALL_PACKAGES; Settings & Banner expose Android APK action', () => {
+    const manifestXml = fs.readFileSync(path.resolve(process.cwd(), 'app/src/main/AndroidManifest.xml'), 'utf8');
+    assert.ok(!manifestXml.includes('REQUEST_INSTALL_PACKAGES'), 'Play Policy requires omitting REQUEST_INSTALL_PACKAGES');
+
+    const webViewKt = fs.readFileSync(path.resolve(process.cwd(), 'app/src/main/java/com/example/ui/DentalCareWebView.kt'), 'utf8');
+    assert.ok(webViewKt.includes('setDownloadListener'), 'DentalCareWebView must register setDownloadListener for APK handoff');
+    assert.ok(webViewKt.includes('minadental:native-resume'), 'DentalCareWebView must dispatch minadental:native-resume on ON_RESUME');
+    assert.ok(webViewKt.includes('Intent.ACTION_VIEW'), 'DentalCareWebView must launch OS handler for HTTPS APK/release URLs');
+
+    const coordSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/services/updates/coordinator.ts'), 'utf8');
+    assert.ok(coordSrc.includes("window.addEventListener('minadental:native-resume'"), 'UpdateCoordinator must listen for minadental:native-resume');
+    assert.ok(coordSrc.includes("window.addEventListener('pageshow'"), 'UpdateCoordinator must listen for pageshow bfcache resume');
+
+    const androidAdapter = new NativePlatformUpdateAdapter('android');
+    assert.equal(androidAdapter.getCapabilities().supportsStoreDeepLink, false);
+
+    const adapterSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/services/updates/adapters/nativePlatformAdapter.ts'), 'utf8');
+    assert.ok(adapterSrc.includes('GITHUB_ANDROID_APK_DIRECT_URL'), 'NativePlatformUpdateAdapter must fall back to signed GitHub APK URL when store URL is unset');
+  });
+
+  // V8-15: Governance & DoD documentation permanently records Mandatory Monotonic Build & Live Upgrade Policy
+  await runCase('V8-15: All 6 governance & checklist documents permanently record Monotonic Build Policy, official cert pin, and DoD', () => {
+    const requiredDocs = [
+      'AGENTS.md',
+      'GEMINI.md',
+      'docs/engineering/MASTER_PROTOCOL.md',
+      'RELEASE_CHECKLIST.md',
+      'QUALITY_GATES.md',
+      'PROJECT_STATE.md',
+    ];
+    for (const rel of requiredDocs) {
+      const abs = path.resolve(process.cwd(), rel);
+      assert.ok(fs.existsSync(abs), `Missing permanent governance document: ${rel}`);
+      const content = fs.readFileSync(abs, 'utf8');
+      assert.ok(content.includes('Monotonic') || content.includes('monotonic'), `${rel} must codify monotonic build policy`);
+    }
+    const checklist = fs.readFileSync(path.resolve(process.cwd(), 'RELEASE_CHECKLIST.md'), 'utf8');
+    assert.ok(checklist.includes('bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a'), 'RELEASE_CHECKLIST.md must pin official upload cert SHA-256');
+    assert.ok(checklist.includes('com.aistudio.auditpro.kxmfzq'), 'RELEASE_CHECKLIST.md must pin Android Application ID');
+  });
+
   return results;
 }

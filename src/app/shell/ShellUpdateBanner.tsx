@@ -80,7 +80,9 @@ export function ShellUpdateBanner({
               <div className="min-w-0">
                 <span className="block leading-snug">
                   {updateSnapshot.state === 'NATIVE_STORE_REQUIRED'
-                    ? `نسخه جدید v${otaUpdateInfo?.version} در فروشگاه رسمی آماده است`
+                    ? updateSnapshot.platform === 'android' && !updateSnapshot.capabilities.supportsStoreDeepLink
+                      ? `نسخه جدید اندروید v${otaUpdateInfo?.version} (#${otaUpdateInfo?.build}) آماده دانلود و نصب است`
+                      : `نسخه جدید v${otaUpdateInfo?.version} در فروشگاه رسمی آماده است`
                     : updateSnapshot.state === 'WAITING_FOR_SAFE_POINT'
                     ? `نسخه v${otaUpdateInfo?.version} تأیید شد — در انتظار نقطه امن`
                     : updateSnapshot.state === 'READY_TO_ACTIVATE'
@@ -112,7 +114,9 @@ export function ShellUpdateBanner({
                   data-testid="top_atomic_update_install_btn"
                   className="min-h-[var(--md-touch-min)] px-3.5 py-1.5 rounded-[var(--radius-btn)] bg-[#0369A1] text-white font-bold text-xs"
                 >
-                  فروشگاه رسمی
+                  {updateSnapshot.platform === 'android' && !updateSnapshot.capabilities.supportsStoreDeepLink
+                    ? 'دانلود APK جدید'
+                    : 'فروشگاه رسمی'}
                 </button>
               ) : (
                 <button

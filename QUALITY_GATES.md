@@ -25,3 +25,15 @@
 | **QG-12** | Signed Stable Release Android APK (`my-upload-key.jks`, alias `upload`) | Final signed Release APK `#309` (`> 308`) with original signing identity | **BLOCKED / NOT RUN IN SANDBOX** (private upload keystore & passwords absent in sandbox) |
 | **QG-13** | GitHub Repo Branch Protection & Environment Approval Settings | Repository Settings UI/API (`main` protection + `production-release` required reviewers) | **NOT RUN IN SANDBOX** (workflows hardened in code; repo settings documented for Owner) |
 | **QG-14** | Device Upgrade (`308 -> 309`), Data Preservation & Rollback | Physical Android device install/upgrade/rollback verification | **NOT RUN IN SANDBOX** (requires Official Signed Release APK `#309` + device/ADB) |
+
+---
+
+## 2. Mandatory Monotonic Build & Live Upgrade Policy Gates (Candidate `#310`)
+
+| Gate ID | Command / Target | Scope & Standards Covered | Status |
+|---|---|---|---|
+| **QG-15** | `scripts/ci-release-gate.mjs --compute-sequence` (6-Source Floor) & Workflows | Monotonic sequence (`#310` > `#309` > `#308`) checking live Web pointer, Android pointer, `apk-release.json`, GitHub Releases/tags (`android-latest`, `android-v*`), active Candidate artifacts, local repo baseline, and test-device floor (`MINA_INSTALLED_DEVICE_SEQUENCE`) under shared concurrency `"minadental-monotonic-release"` (`deploy.yml`, `android-apk.yml`, `release.yml`) | **PASS (Verified via `V8-12`, `V8-13`, `npm run sync:version:check`)** |
+| **QG-16** | Android WebView Download Handoff, Resume Trigger & Full Local Verification (`v4.18.0-887ffd13df`, `#310`) | `Lifecycle.Event.ON_RESUME` -> `minadental:native-resume` foreground re-check, `pageshow` listener, `DownloadListener` + external `.apk` HTTPS release handoff, separated Installed vs. Available APK UI (`SettingsSection.tsx`, `ShellUpdateBanner.tsx`), zero `REQUEST_INSTALL_PACKAGES`; `npm audit --omit=dev --audit-level=high` (`0`), `npm run typecheck` (`0`), `npm run build`, `npm run verify:assets` (`51/51` HTTP 200 x 5 targets, `45` SHA-256 assets), `ci-release-gate --verify-local dist --verify-parity`, `npm test` (`68/68` + `182/182` = `250/250`), Chromium E2E (`44/44`), `gradle :app:compileReleaseKotlin :app:processReleaseResources` | **PASS (Local Candidate `#310`)** |
+| **QG-17** | Definition of Done (`RELEASE_CHECKLIST.md` 8/8 Gates) | Remote CI signed Release APK (`my-upload-key.jks`, cert `bc16ca1f...`, Application ID `com.aistudio.auditpro.kxmfzq`), Full WebKit E2E on `ubuntu-24.04`, real device in-place upgrade + data preservation, and post-deploy `--verify-remote` | **BLOCKED / NOT RUN IN SANDBOX** (requires Owner push, CI signing secrets, `ubuntu-24.04` WebKit, and physical device verification) |
+
+

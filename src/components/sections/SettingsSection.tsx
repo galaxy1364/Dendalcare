@@ -24,7 +24,11 @@ import {
   CURRENT_APP_VERSION,
   CURRENT_APP_BUILD,
 } from '@/lib/cloudSyncEngine';
-import { downloadApkSafely } from '@/lib/downloadHelper';
+import {
+  downloadApkSafely,
+  fetchPublishedApkMetadata,
+  type PublishedApkMetadata,
+} from '@/lib/downloadHelper';
 import { IntegrationsTab } from './IntegrationsTab';
 import { FolderGit2 } from 'lucide-react';
 import {
@@ -235,14 +239,22 @@ function ClinicSettingsTab({
   const [defsModalOpen, setDefsModalOpen] = useState(false);
   const [technicalDisclosureOpen, setTechnicalDisclosureOpen] = useState(false);
   const [updateDiagnosticsOpen, setUpdateDiagnosticsOpen] = useState(false);
+  const [publishedApkMeta, setPublishedApkMeta] = useState<PublishedApkMetadata | null>(null);
 
   useEffect(() => {
+    let active = true;
+    void fetchPublishedApkMetadata().then((meta) => {
+      if (active) setPublishedApkMeta(meta);
+    });
     const unsub = updateCoordinator.subscribe((snap) => {
       setUpdateSnap(snap);
       setInstalledRelease(getInstalledReleaseInfo());
       setAutoUpdate(snap.autoUpdateEnabled);
     });
-    return unsub;
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   const handleToggleAutoUpdate = (enabled: boolean) => {
@@ -262,6 +274,7 @@ function ClinicSettingsTab({
     setAtomicProgress(null);
     try {
       const res = await checkForAppUpdates();
+      void fetchPublishedApkMetadata().then((meta) => setPublishedApkMeta(meta));
       if (res.source === 'offline' || res.source === 'check_failed') {
         setUpdateMessage({
           type: 'error',
@@ -272,7 +285,10 @@ function ClinicSettingsTab({
       if (res.source === 'native_store_required') {
         setUpdateMessage({
           type: 'info',
-          text: `نسخه جدید v${res.latestVersion} (#${res.latestBuild}) نیازمند ارتقا از طریق فروشگاه رسمی پلتفرم است.`,
+          text:
+            updateSnap.platform === 'android' && !updateSnap.capabilities.supportsStoreDeepLink
+              ? `نسخه جدید v${res.latestVersion} (#${res.latestBuild}) آماده دریافت فایل APK امضاشده و نصب با تأیید شما است.`
+              : `نسخه جدید v${res.latestVersion} (#${res.latestBuild}) نیازمند ارتقا از طریق فروشگاه رسمی پلتفرم است.`,
         });
         return;
       }
@@ -952,7 +968,9 @@ function ClinicSettingsTab({
                 : 'وب / PWA مستقل'}
             </strong>
             <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
-              {updateSnap.versionReport.nativePackage.channel === 'android_apk'
+              {publishedApkMeta?.available && publishedApkMeta.versionCode
+                ? `APK آماده دانلود: v${publishedApkMeta.versionName ?? CURRENT_APP_VERSION} • #${publishedApkMeta.versionCode}`
+                : updateSnap.versionReport.nativePackage.channel === 'android_apk'
                 ? 'پوسته بومی اندروید'
                 : updateSnap.versionReport.nativePackage.channel === 'ios_ipa'
                 ? 'پوسته بومی iOS'
@@ -1109,14 +1127,47 @@ function ClinicSettingsTab({
           {updateSnap.state === 'NATIVE_STORE_REQUIRED' ? (
             <button
               type="button"
-              disabled={!updateSnap.capabilities.supportsStoreDeepLink}
-              onClick={() => updateCoordinator.openNativeStoreAction()}
+              disabled={
+                (!updateSnap.capabilities.supportsStoreDeepLink && updateSnap.platform !== 'android') ||
+                downloadingApk
+              }
+              onClick={async () => {
+                if (updateSnap.capabilities.supportsStoreDeepLink) {
+                  updateCoordinator.openNativeStoreAction();
+                  return;
+                }
+                if (updateSnap.platform === 'android') {
+                  setDownloadingApk(true);
+                  setApkDownloadProgress(10);
+                  const res = await downloadApkSafely(
+                    'MinaDental-android.apk',
+                    (pct) => setApkDownloadProgress(pct),
+                    publishedApkMeta
+                  );
+                  setDownloadingApk(false);
+                  if (res.success) {
+                    setUpdateMessage({
+                      type: 'info',
+                      text: 'دانلود فایل APK رسمی امضاشده آغاز شد؛ پس از اتمام دانلود، نصب را روی دستگاه تأیید کنید (داده‌های فعلی حفظ می‌شوند).',
+                    });
+                  } else {
+                    setUpdateMessage({
+                      type: 'error',
+                      text: res.error || 'دانلود APK با خطا مواجه شد؛ از انتشار GitHub Releases دریافت کنید.',
+                    });
+                  }
+                }
+              }}
               data-testid="native_store_update_btn"
               className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all disabled:opacity-50"
             >
               <Download size={14} />
               {updateSnap.capabilities.supportsStoreDeepLink
                 ? 'به‌روزرسانی از فروشگاه رسمی'
+                : updateSnap.platform === 'android'
+                ? downloadingApk
+                  ? `در حال دریافت APK (${apkDownloadProgress}%)...`
+                  : 'دانلود و نصب APK جدید (با تأیید کاربر)'
                 : 'نشانی فروشگاه رسمی تنظیم نشده است'}
             </button>
           ) : effectiveRole === 'manager' ? (

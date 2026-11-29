@@ -120,15 +120,24 @@ export async function fetchPublishedApkMetadata(): Promise<PublishedApkMetadata>
         apkAsset.size >= MIN_VALID_APK_BYTES
       ) {
         const bodyText = String(release?.body || '');
+        const titleText = String(release?.name || '');
         const shaMatch = bodyText.match(/APK SHA-256:\s*`?([a-f0-9]{64})`?/i);
         const certMatch = bodyText.match(/Signing Certificate SHA-256:\s*`?([a-f0-9]{64})`?/i);
         const modeMatch = bodyText.match(/Signing mode:\s*([a-z0-9_-]+)/i);
+        const seqMatch =
+          bodyText.match(/(?:Release Sequence\s*\/\s*versionCode\s*:\s*#?|Release\s*#)(\d+)/i) ||
+          titleText.match(/#(\d+)/);
+        const semverMatch =
+          bodyText.match(/v(\d+\.\d+\.\d+)/i) || titleText.match(/v(\d+\.\d+\.\d+)/i);
+        const parsedCode = seqMatch ? Number(seqMatch[1]) : undefined;
         return {
           available: true,
           source: 'github_releases_api',
           fileName: apkAsset.name || 'MinaDental-android.apk',
           downloadUrl: apkAsset.browser_download_url,
           releasePageUrl: release?.html_url || GITHUB_ANDROID_RELEASE_PAGE,
+          versionName: semverMatch?.[1],
+          versionCode: Number.isSafeInteger(parsedCode) && (parsedCode ?? 0) > 0 ? parsedCode : undefined,
           sizeBytes: apkAsset.size,
           sha256: shaMatch?.[1],
           signingMode: modeMatch?.[1],
