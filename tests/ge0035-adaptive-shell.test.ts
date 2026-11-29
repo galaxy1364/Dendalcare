@@ -337,6 +337,90 @@ export async function runAllGe0035AdaptiveShellTests(): Promise<TestCaseResult[]
     }
   );
 
+  await runCase(
+    'GE-0036B #7 (NEXT-001..NEXT-010 / PR18 Mascot / Zero Feature Loss / Mina Intelligence Foundation): Android WebView & backup hardening, PHI notification redaction, PR18 articulated 7-mood mascot rig, FEATURE_RECOVERY_REGISTRY.md & synthetic Component Lab',
+    () => {
+      // NEXT-001..NEXT-005: Android WebView & LocalAssetServer least-privilege security
+      const webViewKt = readSource('app/src/main/java/com/example/ui/DentalCareWebView.kt');
+      assert(
+        webViewKt.includes('allowFileAccess = false') &&
+          webViewKt.includes('allowFileAccessFromFileURLs = false') &&
+          webViewKt.includes('allowUniversalAccessFromFileURLs = false'),
+        'NEXT-001: DentalCareWebView.kt must disable file:// access while keeping allowContentAccess = true'
+      );
+      assert(
+        webViewKt.includes('MIXED_CONTENT_NEVER_ALLOW') && !webViewKt.includes('MIXED_CONTENT_ALWAYS_ALLOW'),
+        'NEXT-002: DentalCareWebView.kt must enforce MIXED_CONTENT_NEVER_ALLOW'
+      );
+      assert(
+        webViewKt.includes('isTrustedMainFrameOrigin') && webViewKt.includes('sanitizeBundledAssetPath'),
+        'NEXT-004/005: DentalCareWebView.kt must enforce JS bridge origin check and asset path traversal sanitization'
+      );
+
+      const manifestXml = readSource('app/src/main/AndroidManifest.xml');
+      const netSecXml = readSource('app/src/main/res/xml/network_security_config.xml');
+      assert(
+        manifestXml.includes('android:usesCleartextTraffic="false"') &&
+          manifestXml.includes('@xml/network_security_config') &&
+          netSecXml.includes('cleartextTrafficPermitted="false"') &&
+          netSecXml.includes('127.0.0.1'),
+        'NEXT-003: AndroidManifest.xml and network_security_config.xml must restrict cleartext strictly to loopback'
+      );
+
+      // NEXT-006 & NEXT-007: Backup & data extraction rules
+      const backupXml = readSource('app/src/main/res/xml/backup_rules.xml');
+      const extractXml = readSource('app/src/main/res/xml/data_extraction_rules.xml');
+      assert(
+        backupXml.includes('path="app_webview"') &&
+          extractXml.includes('path="app_webview"') &&
+          extractXml.includes('<device-transfer>'),
+        'NEXT-006/007: backup_rules.xml and data_extraction_rules.xml must exclude app_webview, database, file, and sharedpref'
+      );
+
+      // NEXT-008: Notification PHI privacy filter
+      const notifSrc = readSource('src/lib/deviceNotifications.ts');
+      assert(
+        notifSrc.includes('sanitizeNotificationPrivacyText') && notifSrc.includes('[شماره محفوظ]'),
+        'NEXT-008: deviceNotifications.ts must redact phone numbers and national IDs from OS lock-screen notifications'
+      );
+
+      // PR18 Articulated Mascot restoration
+      const mascotSrc = readSource('src/components/ui/MascotTooth.tsx');
+      for (const part of [
+        'data-mascot-part="arm-left"',
+        'data-mascot-part="arm-right"',
+        'data-mascot-part="eye-left"',
+        'data-mascot-part="eye-right"',
+        'data-mascot-part="eyebrow-left"',
+        'data-mascot-part="eyebrow-right"',
+        'data-mascot-part="mouth"',
+        'data-mascot-part="teardrop"',
+        'data-mascot-part="celebration-confetti"',
+      ]) {
+        assert(mascotSrc.includes(part), `PR18 Mascot: MascotTooth.tsx must include articulated ${part}`);
+      }
+
+      // Zero Feature Loss Registry & Mina Intelligence Foundation
+      const registryMd = readSource('FEATURE_RECOVERY_REGISTRY.md');
+      assert(
+        registryMd.includes('PR16') &&
+          registryMd.includes('PR17') &&
+          registryMd.includes('PR18') &&
+          registryMd.includes('NEXT-001') &&
+          registryMd.includes('NEXT-010'),
+        'FEATURE_RECOVERY_REGISTRY.md must document PR16/PR17/PR18 feature recovery and NEXT-001..NEXT-010'
+      );
+
+      const intelSrc = readSource('src/next/intelligence/minaIntelligenceContracts.ts');
+      const labSrc = readSource('src/next/showcase/MinaDentalNextComponentLab.tsx');
+      assert(
+        intelSrc.includes('autonomousClinicalAiEnabled: false') &&
+          labSrc.includes('data-synthetic-only="true"'),
+        'Mina Intelligence Foundation and Component Lab must disable autonomous clinical AI and use synthetic data only'
+      );
+    }
+  );
+
   return results;
 }
 

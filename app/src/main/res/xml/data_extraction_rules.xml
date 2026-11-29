@@ -4,16 +4,17 @@
    for details.
 -->
 <data-extraction-rules>
+    <!-- GE-0036B N0 (NEXT-006 / NEXT-007): Prevent sensitive credentials, WebView IndexedDB Vault, and patient records from cloud extraction or unencrypted device transfer -->
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="root" path="app_webview" />
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="sharedpref" path="." />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="root" path="app_webview" />
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="sharedpref" path="." />
     </device-transfer>
-    -->
 </data-extraction-rules>

@@ -915,6 +915,42 @@ html[data-theme="dark"] .ios27-input::placeholder {
   animation: mascotTouchPop 0.42s var(--ease-out) both;
 }
 
+@keyframes mascotArmWave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-14deg); }
+  75% { transform: rotate(10deg); }
+}
+
+@keyframes mascotArmCelebrate {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-2.4px) rotate(-10deg); }
+}
+
+@keyframes mascotTearPulse {
+  0%, 100% { transform: translateY(0px) scale(1); opacity: 0.94; }
+  50% { transform: translateY(2.2px) scale(1.06); opacity: 1; }
+}
+
+.mascot-arm-wave {
+  animation: mascotArmWave 2.4s ease-in-out infinite;
+  transform-origin: 18px 56px;
+}
+
+.mascot-arm-celebrate-left {
+  animation: mascotArmCelebrate 1.6s ease-in-out infinite;
+  transform-origin: 18px 54px;
+}
+
+.mascot-arm-celebrate-right {
+  animation: mascotArmCelebrate 1.6s ease-in-out infinite reverse;
+  transform-origin: 94px 54px;
+}
+
+.mascot-teardrop {
+  animation: mascotTearPulse 2.2s ease-in-out infinite;
+  transform-origin: 81px 67px;
+}
+
 /* ===== GE-0003 Platform Design Language Tokens (Apple HIG / Material 3 / Fluent) ===== */
 html[data-platform-design="apple"] {
   --radius-card: 22px;

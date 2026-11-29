@@ -124,7 +124,7 @@ export function Reminders() {
     }
   };
 
-  const applyMutationFeedback = (res: unknown, onRefresh: () => void) => {
+  const applyMutationFeedback = (res: Parameters<typeof getMutationOutcome>[0], onRefresh: () => void) => {
     const outcome = getMutationOutcome(res);
     if (outcome === 'confirmed') HapticEngine.success();
     else if (outcome === 'queued_offline') HapticEngine.warning();

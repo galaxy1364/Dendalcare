@@ -59,16 +59,13 @@ class LocalAssetServer(private val context: Context, val port: Int = 8765) {
                     return
                 }
 
-                var path = try {
+                val rawPath = try {
                     URLDecoder.decode(parts[1].substringBefore("?"), "UTF-8")
                 } catch (e: Exception) {
                     parts[1].substringBefore("?")
                 }
-                if (path == "/" || path.isEmpty()) path = "/index.html"
-                while (path.startsWith("/") || path.startsWith("./")) {
-                    path = if (path.startsWith("./")) path.substring(2) else path.substring(1)
-                }
-                if (path.isEmpty()) path = "index.html"
+                val cleanSegments = rawPath.split("/").filter { it.isNotEmpty() && it != "." && it != ".." }
+                val path = if (cleanSegments.isEmpty()) "index.html" else cleanSegments.joinToString("/")
                 val assetPath = "www/$path"
 
                 val isStaticFileWithExtension = path.contains(".") && !path.endsWith(".html")
@@ -97,6 +94,7 @@ class LocalAssetServer(private val context: Context, val port: Int = 8765) {
                     path.endsWith(".svg") -> "image/svg+xml"
                     path.endsWith(".json") || path.endsWith(".webmanifest") -> "application/json; charset=utf-8"
                     path.endsWith(".png") -> "image/png"
+                    path.endsWith(".webp") -> "image/webp"
                     path.endsWith(".jpg") || path.endsWith(".jpeg") -> "image/jpeg"
                     path.endsWith(".ico") -> "image/x-icon"
                     path.endsWith(".woff2") -> "font/woff2"
@@ -112,8 +110,8 @@ class LocalAssetServer(private val context: Context, val port: Int = 8765) {
                 val header = "HTTP/1.1 200 OK\r\n" +
                         "Content-Type: $mime\r\n" +
                         "Content-Length: ${bytes.size}\r\n" +
-                        "Access-Control-Allow-Origin: *\r\n" +
-                        "Cache-Control: no-cache\r\n" +
+                        "X-Content-Type-Options: nosniff\r\n" +
+                        "Cache-Control: no-store, no-cache, must-revalidate\r\n" +
                         "Connection: close\r\n\r\n"
                 out.write(header.toByteArray(Charsets.UTF_8))
                 out.write(bytes)

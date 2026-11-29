@@ -304,65 +304,186 @@ export const MascotTooth: React.FC<MascotToothProps> = ({
           opacity={canonicalMood === 'offline' ? 0.28 : 0.72}
         />
 
-        {/* ===== EXPRESSIVE 3D EYES & EYEBROWS ===== */}
+        {/* ===== PR18 ARTICULATED 3D ARMS & HANDS (Independent Left/Right Arm Gestures & Waving) ===== */}
+        <g
+          data-mascot-part="arm-left"
+          className={`mascot-arm-left ${
+            canonicalMood === 'celebrating' ? 'mascot-arm-celebrate-left' : canonicalMood === 'happy' ? 'mascot-arm-wave' : ''
+          }`}
+        >
+          {canonicalMood === 'celebrating' ? (
+            <g>
+              <path
+                d="M 18,54 C 10,45 7,34 11,26"
+                stroke={`url(#${uid}_vol)`}
+                strokeWidth="5.4"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <circle cx="11" cy="25" r="4.2" fill="#FFFFFF" stroke={`url(#${uid}_rim)`} strokeWidth="1.4" />
+            </g>
+          ) : canonicalMood === 'thinking' ? (
+            <g>
+              <path
+                d="M 18,58 C 12,62 15,70 23,67"
+                stroke={`url(#${uid}_vol)`}
+                strokeWidth="5"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <circle cx="24" cy="67" r="3.8" fill="#FFFFFF" stroke={`url(#${uid}_rim)`} strokeWidth="1.2" />
+            </g>
+          ) : canonicalMood === 'sad' || canonicalMood === 'offline' ? (
+            <g>
+              <path
+                d="M 17,58 C 11,66 11,76 15,82"
+                stroke={`url(#${uid}_vol)`}
+                strokeWidth="4.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <circle cx="15" cy="83" r="3.6" fill={palette.top} stroke={`url(#${uid}_rim)`} strokeWidth="1.2" />
+            </g>
+          ) : (
+            <g>
+              <path
+                d="M 17,56 C 9,50 8,41 13,34"
+                stroke={`url(#${uid}_vol)`}
+                strokeWidth="5.2"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <circle cx="13" cy="33" r="4" fill="#FFFFFF" stroke={`url(#${uid}_rim)`} strokeWidth="1.3" />
+            </g>
+          )}
+        </g>
+
+        <g
+          data-mascot-part="arm-right"
+          className={`mascot-arm-right ${
+            canonicalMood === 'celebrating' ? 'mascot-arm-celebrate-right' : canonicalMood === 'thinking' ? 'mascot-arm-think' : ''
+          }`}
+        >
+          {canonicalMood === 'celebrating' ? (
+            <g>
+              <path
+                d="M 94,54 C 102,45 105,34 101,26"
+                stroke={`url(#${uid}_vol)`}
+                strokeWidth="5.4"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <circle cx="101" cy="25" r="4.2" fill="#FFFFFF" stroke={`url(#${uid}_rim)`} strokeWidth="1.4" />
+            </g>
+          ) : canonicalMood === 'thinking' ? (
+            <g>
+              <path
+                d="M 94,58 C 98,64 82,73 66,70"
+                stroke={`url(#${uid}_vol)`}
+                strokeWidth="4.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <circle cx="65" cy="70" r="3.8" fill="#FFFFFF" stroke={`url(#${uid}_rim)`} strokeWidth="1.3" />
+            </g>
+          ) : canonicalMood === 'sad' || canonicalMood === 'offline' ? (
+            <g>
+              <path
+                d="M 95,58 C 101,66 101,76 97,82"
+                stroke={`url(#${uid}_vol)`}
+                strokeWidth="4.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <circle cx="97" cy="83" r="3.6" fill={palette.top} stroke={`url(#${uid}_rim)`} strokeWidth="1.2" />
+            </g>
+          ) : (
+            <g>
+              <path
+                d="M 95,56 C 102,53 103,45 99,39"
+                stroke={`url(#${uid}_vol)`}
+                strokeWidth="5.2"
+                strokeLinecap="round"
+                fill="none"
+              />
+              <circle cx="99" cy="38" r="4" fill="#FFFFFF" stroke={`url(#${uid}_rim)`} strokeWidth="1.3" />
+            </g>
+          )}
+        </g>
+
+        {/* ===== EXPRESSIVE 3D EYES & INDEPENDENT EYEBROWS (PR18 Articulated Facial Rig) ===== */}
         {(canonicalMood === 'happy' || canonicalMood === 'celebrating') && (
-          <g className="mascot-eyes">
-            <path d="M 33,39 Q 40,34.5 47,38" stroke="#1E1B4B" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-            <path d="M 65,38 Q 72,34.5 79,39" stroke="#1E1B4B" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+          <g className="mascot-eyes" data-mascot-part="eyes">
+            <path data-mascot-part="eyebrow-left" className="mascot-eyebrow-left" d="M 33,39 Q 40,34.5 47,38" stroke="#1E1B4B" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+            <path data-mascot-part="eyebrow-right" className="mascot-eyebrow-right" d="M 65,38 Q 72,34.5 79,39" stroke="#1E1B4B" strokeWidth="2.6" strokeLinecap="round" fill="none" />
 
-            <circle cx="40.5" cy="52" r="8.8" fill="#FFFFFF" />
-            <circle cx="41" cy="52" r="6.6" fill="#1E1B4B" />
-            <circle cx="38.2" cy="49" r="2.6" fill="#FFFFFF" />
-            <circle cx="43.8" cy="54.8" r="1.3" fill="#7DD3FC" />
-            {canonicalMood === 'celebrating' && (
-              <path d="M 41,47.5 L 42.2,50.5 L 45.2,51.7 L 42.2,52.9 L 41,55.9 L 39.8,52.9 L 36.8,51.7 L 39.8,50.5 Z" fill="#FDE047" />
-            )}
+            <g data-mascot-part="eye-left" className="mascot-eye-left">
+              <circle cx="40.5" cy="52" r="8.8" fill="#FFFFFF" />
+              <circle cx="41" cy="52" r="6.6" fill="#1E1B4B" />
+              <circle cx="38.2" cy="49" r="2.6" fill="#FFFFFF" />
+              <circle cx="43.8" cy="54.8" r="1.3" fill="#7DD3FC" />
+              {canonicalMood === 'celebrating' && (
+                <path d="M 41,47.5 L 42.2,50.5 L 45.2,51.7 L 42.2,52.9 L 41,55.9 L 39.8,52.9 L 36.8,51.7 L 39.8,50.5 Z" fill="#FDE047" />
+              )}
+            </g>
 
-            <circle cx="71.5" cy="52" r="8.8" fill="#FFFFFF" />
-            <circle cx="71" cy="52" r="6.6" fill="#1E1B4B" />
-            <circle cx="68.2" cy="49" r="2.6" fill="#FFFFFF" />
-            <circle cx="73.8" cy="54.8" r="1.3" fill="#7DD3FC" />
-            {canonicalMood === 'celebrating' && (
-              <path d="M 71,47.5 L 72.2,50.5 L 75.2,51.7 L 72.2,52.9 L 71,55.9 L 69.8,52.9 L 66.8,51.7 L 69.8,50.5 Z" fill="#FDE047" />
-            )}
+            <g data-mascot-part="eye-right" className="mascot-eye-right">
+              <circle cx="71.5" cy="52" r="8.8" fill="#FFFFFF" />
+              <circle cx="71" cy="52" r="6.6" fill="#1E1B4B" />
+              <circle cx="68.2" cy="49" r="2.6" fill="#FFFFFF" />
+              <circle cx="73.8" cy="54.8" r="1.3" fill="#7DD3FC" />
+              {canonicalMood === 'celebrating' && (
+                <path d="M 71,47.5 L 72.2,50.5 L 75.2,51.7 L 72.2,52.9 L 71,55.9 L 69.8,52.9 L 66.8,51.7 L 69.8,50.5 Z" fill="#FDE047" />
+              )}
+            </g>
           </g>
         )}
 
         {canonicalMood === 'concerned' && (
-          <g className="mascot-eyes">
+          <g className="mascot-eyes" data-mascot-part="eyes">
             {/* Gently Tilted Attentive Eyebrows */}
-            <path d="M 33,40 Q 40,38.5 47,36.5" stroke="#1E1B4B" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-            <path d="M 79,40 Q 72,38.5 65,36.5" stroke="#1E1B4B" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+            <path data-mascot-part="eyebrow-left" className="mascot-eyebrow-left" d="M 33,40 Q 40,38.5 47,36.5" stroke="#1E1B4B" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+            <path data-mascot-part="eyebrow-right" className="mascot-eyebrow-right" d="M 79,40 Q 72,38.5 65,36.5" stroke="#1E1B4B" strokeWidth="2.6" strokeLinecap="round" fill="none" />
 
-            <circle cx="40.5" cy="52.5" r="8.5" fill="#FFFFFF" />
-            <circle cx="41.5" cy="52.5" r="6.2" fill="#1E1B4B" />
-            <circle cx="38.8" cy="49.8" r="2.5" fill="#FFFFFF" />
-            <circle cx="44" cy="55" r="1.2" fill="#FDE68A" />
+            <g data-mascot-part="eye-left" className="mascot-eye-left">
+              <circle cx="40.5" cy="52.5" r="8.5" fill="#FFFFFF" />
+              <circle cx="41.5" cy="52.5" r="6.2" fill="#1E1B4B" />
+              <circle cx="38.8" cy="49.8" r="2.5" fill="#FFFFFF" />
+              <circle cx="44" cy="55" r="1.2" fill="#FDE68A" />
+            </g>
 
-            <circle cx="71.5" cy="52.5" r="8.5" fill="#FFFFFF" />
-            <circle cx="70.5" cy="52.5" r="6.2" fill="#1E1B4B" />
-            <circle cx="68" cy="49.8" r="2.5" fill="#FFFFFF" />
-            <circle cx="73.2" cy="55" r="1.2" fill="#FDE68A" />
+            <g data-mascot-part="eye-right" className="mascot-eye-right">
+              <circle cx="71.5" cy="52.5" r="8.5" fill="#FFFFFF" />
+              <circle cx="70.5" cy="52.5" r="6.2" fill="#1E1B4B" />
+              <circle cx="68" cy="49.8" r="2.5" fill="#FFFFFF" />
+              <circle cx="73.2" cy="55" r="1.2" fill="#FDE68A" />
+            </g>
           </g>
         )}
 
         {canonicalMood === 'sad' && (
-          <g className="mascot-eyes">
-            <path d="M 33,42 Q 39.5,39.5 47,36" stroke="#1E1B4B" strokeWidth="2.7" strokeLinecap="round" fill="none" />
-            <path d="M 79,42 Q 72.5,39.5 65,36" stroke="#1E1B4B" strokeWidth="2.7" strokeLinecap="round" fill="none" />
+          <g className="mascot-eyes" data-mascot-part="eyes">
+            <path data-mascot-part="eyebrow-left" className="mascot-eyebrow-left" d="M 33,42 Q 39.5,39.5 47,36" stroke="#1E1B4B" strokeWidth="2.7" strokeLinecap="round" fill="none" />
+            <path data-mascot-part="eyebrow-right" className="mascot-eyebrow-right" d="M 79,42 Q 72.5,39.5 65,36" stroke="#1E1B4B" strokeWidth="2.7" strokeLinecap="round" fill="none" />
 
-            <circle cx="40.5" cy="53" r="8.4" fill="#FFFFFF" />
-            <circle cx="41" cy="53.6" r="6.1" fill="#1E1B4B" />
-            <circle cx="38.5" cy="50.8" r="2.6" fill="#FFFFFF" />
-            <circle cx="43.5" cy="56.2" r="1.2" fill="#BAE6FD" />
+            <g data-mascot-part="eye-left" className="mascot-eye-left">
+              <circle cx="40.5" cy="53" r="8.4" fill="#FFFFFF" />
+              <circle cx="41" cy="53.6" r="6.1" fill="#1E1B4B" />
+              <circle cx="38.5" cy="50.8" r="2.6" fill="#FFFFFF" />
+              <circle cx="43.5" cy="56.2" r="1.2" fill="#BAE6FD" />
+            </g>
 
-            <circle cx="71.5" cy="53" r="8.4" fill="#FFFFFF" />
-            <circle cx="71" cy="53.6" r="6.1" fill="#1E1B4B" />
-            <circle cx="68.5" cy="50.8" r="2.6" fill="#FFFFFF" />
-            <circle cx="73.5" cy="56.2" r="1.2" fill="#BAE6FD" />
+            <g data-mascot-part="eye-right" className="mascot-eye-right">
+              <circle cx="71.5" cy="53" r="8.4" fill="#FFFFFF" />
+              <circle cx="71" cy="53.6" r="6.1" fill="#1E1B4B" />
+              <circle cx="68.5" cy="50.8" r="2.6" fill="#FFFFFF" />
+              <circle cx="73.5" cy="56.2" r="1.2" fill="#BAE6FD" />
+            </g>
 
-            {/* Crystal Teardrop */}
+            {/* Animated Crystal Teardrop (PR18 Tear Motion) */}
             <path
+              data-mascot-part="teardrop"
+              className="mascot-teardrop"
               d="M 81,61 C 81,61 86.5,68.5 82.6,73 C 79.4,75.8 75.5,72.4 77.9,67 Z"
               fill="#38BDF8"
               stroke="#FFFFFF"
@@ -372,80 +493,90 @@ export const MascotTooth: React.FC<MascotToothProps> = ({
         )}
 
         {canonicalMood === 'thinking' && (
-          <g className="mascot-eyes">
-            <path d="M 33,38.5 Q 40,35.5 47,37.5" stroke="#1E1B4B" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-            <path d="M 65,36.5 Q 72,33.5 79,37" stroke="#1E1B4B" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+          <g className="mascot-eyes" data-mascot-part="eyes">
+            <path data-mascot-part="eyebrow-left" className="mascot-eyebrow-left" d="M 33,38.5 Q 40,35.5 47,37.5" stroke="#1E1B4B" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+            <path data-mascot-part="eyebrow-right" className="mascot-eyebrow-right" d="M 65,36.5 Q 72,33.5 79,37" stroke="#1E1B4B" strokeWidth="2.5" strokeLinecap="round" fill="none" />
 
             {/* Upward-Right Focused Thinking Gaze */}
-            <circle cx="40.5" cy="52" r="8.5" fill="#FFFFFF" />
-            <circle cx="42.5" cy="50" r="6.1" fill="#1E1B4B" />
-            <circle cx="40.2" cy="47.8" r="2.4" fill="#FFFFFF" />
+            <g data-mascot-part="eye-left" className="mascot-eye-left">
+              <circle cx="40.5" cy="52" r="8.5" fill="#FFFFFF" />
+              <circle cx="42.5" cy="50" r="6.1" fill="#1E1B4B" />
+              <circle cx="40.2" cy="47.8" r="2.4" fill="#FFFFFF" />
+            </g>
 
-            <circle cx="71.5" cy="52" r="8.5" fill="#FFFFFF" />
-            <circle cx="73.5" cy="50" r="6.1" fill="#1E1B4B" />
-            <circle cx="71.2" cy="47.8" r="2.4" fill="#FFFFFF" />
+            <g data-mascot-part="eye-right" className="mascot-eye-right">
+              <circle cx="71.5" cy="52" r="8.5" fill="#FFFFFF" />
+              <circle cx="73.5" cy="50" r="6.1" fill="#1E1B4B" />
+              <circle cx="71.2" cy="47.8" r="2.4" fill="#FFFFFF" />
+            </g>
           </g>
         )}
 
         {canonicalMood === 'neutral' && (
-          <g className="mascot-eyes">
-            <path d="M 34,39 Q 40.5,38 47,39" stroke="#1E1B4B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-            <path d="M 65,39 Q 71.5,38 78,39" stroke="#1E1B4B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+          <g className="mascot-eyes" data-mascot-part="eyes">
+            <path data-mascot-part="eyebrow-left" className="mascot-eyebrow-left" d="M 34,39 Q 40.5,38 47,39" stroke="#1E1B4B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+            <path data-mascot-part="eyebrow-right" className="mascot-eyebrow-right" d="M 65,39 Q 71.5,38 78,39" stroke="#1E1B4B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
 
-            <circle cx="40.5" cy="52" r="8.2" fill="#FFFFFF" />
-            <circle cx="40.8" cy="52" r="5.9" fill="#1E1B4B" />
-            <circle cx="38.4" cy="49.4" r="2.3" fill="#FFFFFF" />
+            <g data-mascot-part="eye-left" className="mascot-eye-left">
+              <circle cx="40.5" cy="52" r="8.2" fill="#FFFFFF" />
+              <circle cx="40.8" cy="52" r="5.9" fill="#1E1B4B" />
+              <circle cx="38.4" cy="49.4" r="2.3" fill="#FFFFFF" />
+            </g>
 
-            <circle cx="71.5" cy="52" r="8.2" fill="#FFFFFF" />
-            <circle cx="71.2" cy="52" r="5.9" fill="#1E1B4B" />
-            <circle cx="68.8" cy="49.4" r="2.3" fill="#FFFFFF" />
+            <g data-mascot-part="eye-right" className="mascot-eye-right">
+              <circle cx="71.5" cy="52" r="8.2" fill="#FFFFFF" />
+              <circle cx="71.2" cy="52" r="5.9" fill="#1E1B4B" />
+              <circle cx="68.8" cy="49.4" r="2.3" fill="#FFFFFF" />
+            </g>
           </g>
         )}
 
         {canonicalMood === 'offline' && (
-          <g>
-            <path d="M 33,52 Q 40.5,57.5 48,52" stroke="#1E293B" strokeWidth="3.1" strokeLinecap="round" fill="none" />
-            <path d="M 64,52 Q 71.5,57.5 79,52" stroke="#1E293B" strokeWidth="3.1" strokeLinecap="round" fill="none" />
+          <g data-mascot-part="eyes">
+            <path data-mascot-part="eye-left" d="M 33,52 Q 40.5,57.5 48,52" stroke="#1E293B" strokeWidth="3.1" strokeLinecap="round" fill="none" />
+            <path data-mascot-part="eye-right" d="M 64,52 Q 71.5,57.5 79,52" stroke="#1E293B" strokeWidth="3.1" strokeLinecap="round" fill="none" />
             <text x="84" y="30" fill="#475569" fontSize="12" fontWeight="900" fontFamily="sans-serif">z</text>
             <text x="93" y="21" fill="#64748B" fontSize="9.5" fontWeight="900" fontFamily="sans-serif">z</text>
           </g>
         )}
 
         {/* ===== EXPRESSIVE MOUTH ===== */}
-        {canonicalMood === 'happy' && (
-          <path d="M 47,63.5 Q 56,73 65,63.5" fill="none" stroke="#1E1B4B" strokeWidth="3.3" strokeLinecap="round" />
-        )}
+        <g data-mascot-part="mouth" className="mascot-mouth">
+          {canonicalMood === 'happy' && (
+            <path d="M 47,63.5 Q 56,73 65,63.5" fill="none" stroke="#1E1B4B" strokeWidth="3.3" strokeLinecap="round" />
+          )}
 
-        {canonicalMood === 'celebrating' && (
-          <g>
-            <path d="M 43,62 Q 56,77.5 69,62 Z" fill="#F43F5E" stroke="#1E1B4B" strokeWidth="2.4" strokeLinejoin="round" />
-            <path d="M 47,62.5 Q 56,67.2 65,62.5" fill="#FFFFFF" />
-          </g>
-        )}
+          {canonicalMood === 'celebrating' && (
+            <g>
+              <path d="M 43,62 Q 56,77.5 69,62 Z" fill="#F43F5E" stroke="#1E1B4B" strokeWidth="2.4" strokeLinejoin="round" />
+              <path d="M 47,62.5 Q 56,67.2 65,62.5" fill="#FFFFFF" />
+            </g>
+          )}
 
-        {canonicalMood === 'concerned' && (
-          <path d="M 48,66 Q 56,63.5 64,66" fill="none" stroke="#1E1B4B" strokeWidth="3.1" strokeLinecap="round" />
-        )}
+          {canonicalMood === 'concerned' && (
+            <path d="M 48,66 Q 56,63.5 64,66" fill="none" stroke="#1E1B4B" strokeWidth="3.1" strokeLinecap="round" />
+          )}
 
-        {canonicalMood === 'sad' && (
-          <path d="M 47,70 Q 56,62.5 65,70" fill="none" stroke="#1E1B4B" strokeWidth="3.2" strokeLinecap="round" />
-        )}
+          {canonicalMood === 'sad' && (
+            <path d="M 47,70 Q 56,62.5 65,70" fill="none" stroke="#1E1B4B" strokeWidth="3.2" strokeLinecap="round" />
+          )}
 
-        {canonicalMood === 'thinking' && (
-          <path d="M 50,65.5 Q 56,67 62,64.5" fill="none" stroke="#1E1B4B" strokeWidth="3" strokeLinecap="round" />
-        )}
+          {canonicalMood === 'thinking' && (
+            <path d="M 50,65.5 Q 56,67 62,64.5" fill="none" stroke="#1E1B4B" strokeWidth="3" strokeLinecap="round" />
+          )}
 
-        {canonicalMood === 'neutral' && (
-          <path d="M 49,65.5 L 63,65.5" fill="none" stroke="#1E1B4B" strokeWidth="3" strokeLinecap="round" />
-        )}
+          {canonicalMood === 'neutral' && (
+            <path d="M 49,65.5 L 63,65.5" fill="none" stroke="#1E1B4B" strokeWidth="3" strokeLinecap="round" />
+          )}
 
-        {canonicalMood === 'offline' && (
-          <circle cx="56" cy="65.5" r="2.8" fill="#1E293B" />
-        )}
+          {canonicalMood === 'offline' && (
+            <circle cx="56" cy="65.5" r="2.8" fill="#1E293B" />
+          )}
+        </g>
 
-        {/* Subtle Luminous Sparkles (Celebration & Happy Accent) */}
+        {/* Subtle Luminous Sparkles & PR18 Celebration Crown/Confetti */}
         {showSparkles && (canonicalMood === 'happy' || canonicalMood === 'celebrating') && (
-          <g className="mascot-sparkle">
+          <g className="mascot-sparkle" data-mascot-part="sparkles">
             <path
               d="M 10,30 L 12.2,23.5 L 18.5,21.5 L 12.2,19.5 L 10,13 L 7.8,19.5 L 1.5,21.5 L 7.8,23.5 Z"
               fill={canonicalMood === 'celebrating' ? '#FDE047' : '#C084FC'}
@@ -454,6 +585,13 @@ export const MascotTooth: React.FC<MascotToothProps> = ({
               d="M 100,28 L 102.2,22 L 108,20 L 102.2,18 L 100,12 L 97.8,18 L 92,20 L 97.8,22 Z"
               fill={canonicalMood === 'celebrating' ? '#F472B6' : '#38BDF8'}
             />
+            {canonicalMood === 'celebrating' && (
+              <g data-mascot-part="celebration-confetti">
+                <circle cx="24" cy="11" r="2.2" fill="#38BDF8" />
+                <circle cx="56" cy="7" r="2.6" fill="#FDE047" />
+                <circle cx="86" cy="10" r="2.2" fill="#A855F7" />
+              </g>
+            )}
           </g>
         )}
       </svg>

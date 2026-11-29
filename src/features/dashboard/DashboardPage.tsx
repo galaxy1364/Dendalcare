@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SectionStatusBanner } from '@/components/shared/SectionStatusBanner';
 import { MAX_SELECTED_HOME_SERVICES } from '@/lib/navigationStack';
+import { MinaDentalNextComponentLab } from '@/next/showcase/MinaDentalNextComponentLab';
 import { SmartBrief } from './SmartBrief';
 import { PriorityAction } from './PriorityAction';
 import { QuickActionsRow } from './QuickActionsRow';
@@ -8,12 +9,13 @@ import { FavoriteModules } from './FavoriteModules';
 import { useDashboard } from './useDashboard';
 
 /**
- * GE-0035 Enterprise Command Center Dashboard (`dashboard`):
+ * GE-0035 / GE-0036B Enterprise Command Center Dashboard (`dashboard`):
  * 1. Truthful Status Banner (loading/stale/error/unauthorized)
  * 2. Smart Clinic Overview (`SmartBrief`) — live verified KPIs + Emotional Mascot
  * 3. Permanent Priority Action (`PriorityAction`) — UX-005: NEVER hidden or unmounted due to short viewport height!
  * 4. Quick Actions Row (`QuickActionsRow`) — role-filtered high-frequency actions (>=48px)
  * 5. 8 Favorite Modules (`FavoriteModules`) — UX-001/UX-002/UX-009: 2-page RTL mobile pager (4+4) + desktop 4-col grid
+ * 6. Isolated MinaDental Next Component Lab (`MinaDentalNextComponentLab`) — on-demand / `?next_lab=1` visual verification showcase
  */
 export function DashboardPage() {
   const {
@@ -32,6 +34,13 @@ export function DashboardPage() {
 
   const shellRef = useRef<HTMLDivElement>(null);
   const [fitsViewport, setFitsViewport] = useState<boolean>(true);
+  const [nextLabOpen, setNextLabOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.location.search.includes('next_lab=1') ||
+      window.location.hash.includes('next_lab=1')
+    );
+  });
 
   // Measure viewport fit purely as a non-destructive diagnostic attribute (NEVER hides critical PriorityAction!)
   useEffect(() => {
@@ -66,13 +75,20 @@ export function DashboardPage() {
   return (
     <div
       ref={shellRef}
-      className="no-scroll-home-shell animate-fade-in-up pb-3"
+      className="no-scroll-home-shell animate-fade-in-up pb-3 space-y-2.5"
       data-testid="no_scroll_home_viewport"
       data-home-cap-indicators="4"
       data-home-cap-services={String(MAX_SELECTED_HOME_SERVICES)}
       data-home-fits-viewport={fitsViewport ? 'true' : 'false'}
       data-priority-always-visible="true"
     >
+      {nextLabOpen && (
+        <MinaDentalNextComponentLab
+          open={nextLabOpen}
+          onClose={() => setNextLabOpen(false)}
+        />
+      )}
+
       <div
         data-testid="dashboard_adaptive_bento_grid"
         className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start"

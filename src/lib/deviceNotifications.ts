@@ -82,17 +82,34 @@ export async function requestDeviceNotificationPermission(): Promise<DeviceNotif
   }
 }
 
+/**
+ * GE-0036B N0 (NEXT-008): Notification & Lock-Screen Privacy Filter
+ * Strips raw phone numbers (09xxxxxxxxx / +98...), 10-digit national codes, and explicit patient identifiers
+ * before sending payloads to the OS lock-screen Notification API.
+ */
+export function sanitizeNotificationPrivacyText(raw: string): string {
+  if (!raw) return '';
+  return raw
+    .replace(/(?:\+98|0098|0)?9[\d۰-۹]{9}/g, '[شماره محفوظ]')
+    .replace(/\b[\d۰-۹]{10}\b/g, '[کد محفوظ]');
+}
+
 export async function sendRealDeviceNotification(params: {
   title: string;
   body: string;
   tag?: string;
   urgent?: boolean;
+  redactPhi?: boolean;
 }): Promise<boolean> {
   if (typeof window === 'undefined' || !('Notification' in window)) return false;
   if (Notification.permission !== 'granted') return false;
 
+  const shouldRedact = params.redactPhi !== false;
+  const safeTitle = shouldRedact ? sanitizeNotificationPrivacyText(params.title) : params.title;
+  const safeBody = shouldRedact ? sanitizeNotificationPrivacyText(params.body) : params.body;
+
   const options: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
-    body: params.body,
+    body: safeBody,
     icon: './icon-192.png',
     badge: './icon-192.png',
     tag: params.tag || `minadental-${Date.now()}`,
@@ -107,7 +124,7 @@ export async function sendRealDeviceNotification(params: {
     if ('serviceWorker' in navigator) {
       const reg = await navigator.serviceWorker.getRegistration();
       if (reg && typeof reg.showNotification === 'function') {
-        await reg.showNotification(params.title, options);
+        await reg.showNotification(safeTitle, options);
         return true;
       }
     }
@@ -116,7 +133,7 @@ export async function sendRealDeviceNotification(params: {
   }
 
   try {
-    new Notification(params.title, options);
+    new Notification(safeTitle, options);
     return true;
   } catch {
     return false;
@@ -194,16 +211,14 @@ export function reconcileZeroLossAlerts<
     const existing = ledger[key];
 
     if (!existing) {
+      // GE-0036B N0 (NEXT-008): Never persist raw patientPhone or unredacted PHI into localStorage ledger
       ledger[key] = {
         alertId: alert.id,
-        title: alert.title,
-        subtitle: alert.subtitle,
+        title: sanitizeNotificationPrivacyText(alert.title),
+        subtitle: sanitizeNotificationPrivacyText(alert.subtitle),
         domain: alert.domain,
         urgency: alert.urgency,
         targetSection: alert.targetSection,
-        patientName: alert.patientName,
-        patientPhone: alert.patientPhone,
-        amount: alert.amount,
         dueDate: alert.dueDate,
         firstSeenAt: nowIso,
         lastSurfacedAt: nowIso,

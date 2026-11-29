@@ -40,9 +40,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 
+private val TRUSTED_LOCAL_HOSTS = setOf("127.0.0.1", "localhost", "appassets.androidplatform.net")
+
+private fun isTrustedLocalHost(host: String?): Boolean {
+    return host != null && TRUSTED_LOCAL_HOSTS.contains(host.lowercase())
+}
+
+private fun isTrustedMainFrameOrigin(rawUrl: String?): Boolean {
+    if (rawUrl.isNullOrBlank()) return false
+    val uri = runCatching { Uri.parse(rawUrl) }.getOrNull() ?: return false
+    val scheme = uri.scheme?.lowercase() ?: return false
+    if (scheme != "http" && scheme != "https") return false
+    return isTrustedLocalHost(uri.host)
+}
+
+private fun sanitizeBundledAssetPath(rawPath: String?): String {
+    var path = rawPath ?: "/index.html"
+    if (path == "/" || path.isEmpty()) path = "/index.html"
+    while (path.startsWith("/") || path.startsWith("./")) {
+        path = if (path.startsWith("./")) path.substring(2) else path.substring(1)
+    }
+    val cleanSegments = path.split("/").filter { it.isNotEmpty() && it != "." && it != ".." }
+    val normalized = cleanSegments.joinToString("/")
+    return if (normalized.isEmpty()) "index.html" else normalized
+}
+
 private class AndroidHapticBridge(private val webView: WebView) {
+    @Volatile
+    var currentMainFrameOriginAllowed: Boolean = true
+
     @JavascriptInterface
     fun performHaptic(kind: String) {
+        if (!currentMainFrameOriginAllowed) return
         val code = when (kind) {
             "selection" -> HapticFeedbackConstants.CLOCK_TICK
             "impact_light" -> HapticFeedbackConstants.KEYBOARD_TAP
@@ -62,12 +91,15 @@ private class AndroidHapticBridge(private val webView: WebView) {
             else -> HapticFeedbackConstants.KEYBOARD_TAP
         }
         webView.post {
-            webView.performHapticFeedback(code)
+            if (isTrustedMainFrameOrigin(webView.url)) {
+                webView.performHapticFeedback(code)
+            }
         }
     }
 
     @JavascriptInterface
     fun getNativeAppInfo(): String {
+        if (!currentMainFrameOriginAllowed) return "{}"
         val ctx = webView.context
         val pkgName = ctx.packageName
         var versionName = com.example.BuildConfig.VERSION_NAME
@@ -172,21 +204,28 @@ fun DentalCareWebView(
                     )
                     setBackgroundColor(android.graphics.Color.parseColor("#0a0e27"))
                     isHapticFeedbackEnabled = true
-                    addJavascriptInterface(AndroidHapticBridge(this), "AndroidBridge")
+                    val bridge = AndroidHapticBridge(this)
+                    addJavascriptInterface(bridge, "AndroidBridge")
 
+                    // GE-0036B N0 (NEXT-001 / NEXT-002): Least-privilege WebView hardening
+                    // - allowFileAccess = false, allowFileAccessFromFileURLs = false, allowUniversalAccessFromFileURLs = false
+                    // - allowContentAccess = true preserved strictly for content:// Android document/photo picker URIs
+                    // - mixedContentMode = MIXED_CONTENT_NEVER_ALLOW
                     settings.apply {
                         javaScriptEnabled = true
                         domStorageEnabled = true
                         databaseEnabled = true
-                        allowFileAccess = true
+                        allowFileAccess = false
                         allowContentAccess = true
-                        allowFileAccessFromFileURLs = true
-                        allowUniversalAccessFromFileURLs = true
+                        @Suppress("DEPRECATION")
+                        allowFileAccessFromFileURLs = false
+                        @Suppress("DEPRECATION")
+                        allowUniversalAccessFromFileURLs = false
                         loadWithOverviewMode = true
                         useWideViewPort = true
                         setSupportZoom(false)
                         cacheMode = WebSettings.LOAD_NO_CACHE
-                        mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                        mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                     }
                     clearCache(true)
 
@@ -197,13 +236,8 @@ fun DentalCareWebView(
                         ): android.webkit.WebResourceResponse? {
                             val reqUrl = request?.url ?: return super.shouldInterceptRequest(view, request)
                             val host = reqUrl.host ?: ""
-                            if (host == "127.0.0.1" || host == "localhost" || host == "appassets.androidplatform.net") {
-                                var path = reqUrl.path ?: "/index.html"
-                                if (path == "/" || path.isEmpty()) path = "/index.html"
-                                while (path.startsWith("/") || path.startsWith("./")) {
-                                    path = if (path.startsWith("./")) path.substring(2) else path.substring(1)
-                                }
-                                if (path.isEmpty()) path = "index.html"
+                            if (isTrustedLocalHost(host)) {
+                                val path = sanitizeBundledAssetPath(reqUrl.path)
                                 val assetPath = "www/$path"
                                 val isStatic = path.contains(".") && !path.endsWith(".html")
 
@@ -235,7 +269,8 @@ fun DentalCareWebView(
 
                                 if (stream != null) {
                                     val headers = mapOf(
-                                        "Access-Control-Allow-Origin" to "*",
+                                        "Access-Control-Allow-Origin" to "https://appassets.androidplatform.net",
+                                        "X-Content-Type-Options" to "nosniff",
                                         "Cache-Control" to "no-store, no-cache, must-revalidate"
                                     )
                                     return android.webkit.WebResourceResponse(
@@ -252,23 +287,38 @@ fun DentalCareWebView(
                         }
 
                         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                            bridge.currentMainFrameOriginAllowed = isTrustedMainFrameOrigin(url)
                             isLoading = true
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
+                            bridge.currentMainFrameOriginAllowed = isTrustedMainFrameOrigin(url)
                             isLoading = false
                         }
 
                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                             val reqUri = request?.url ?: return false
+                            val scheme = reqUri.scheme?.lowercase() ?: ""
                             val host = reqUri.host ?: ""
-                            if (host == "127.0.0.1" || host == "localhost" || host == "appassets.androidplatform.net") {
+                            // GE-0036B N0 (NEXT-005): Strict navigation allowlist
+                            if ((scheme == "http" || scheme == "https") && isTrustedLocalHost(host)) {
+                                bridge.currentMainFrameOriginAllowed = true
                                 return false
                             }
-                            if (isExternalReleaseOrApkUri(reqUri)) {
-                                return openExternalReleaseUrl(ctx, reqUri.toString())
+                            if (scheme == "tel" || scheme == "sms" || scheme == "mailto") {
+                                runCatching {
+                                    ctx.startActivity(Intent(Intent.ACTION_VIEW, reqUri).apply {
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    })
+                                }
+                                return true
                             }
-                            return false
+                            if (isExternalReleaseOrApkUri(reqUri)) {
+                                openExternalReleaseUrl(ctx, reqUri.toString())
+                                return true
+                            }
+                            // Block all other untrusted top-level navigations inside the WebView
+                            return true
                         }
 
                         override fun onReceivedError(
