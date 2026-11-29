@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "channel": "stable",
   "platform": "web",
-  "currentReleaseId": "v4.18.0-2729669b16",
+  "currentReleaseId": "v4.18.0-592d96af21",
   "releaseSequence": 310,
-  "manifestUrl": "./releases/v4.18.0-2729669b16/release-manifest.json",
-  "updatedAt": "2026-11-29T23:17:10.204Z",
+  "manifestUrl": "./releases/v4.18.0-592d96af21/release-manifest.json",
+  "updatedAt": "2026-11-29T23:41:42.857Z",
   "revokedReleaseIds": [],
   "minSupportedSequence": 1
 }

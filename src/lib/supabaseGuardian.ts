@@ -193,48 +193,58 @@ export function evaluateMutationGuard(params: {
 
 export type MutationOutcome = 'confirmed' | 'queued_offline' | 'error';
 
-export function hasZeroAffectedRows(res: {
+export type MutationResponseContract = {
   data?: unknown;
   count?: number | null;
   affectedRows?: number | null;
+  error?: unknown;
+  status?: number | null;
   queuedOffline?: boolean;
-} | null | undefined): boolean {
-  if (!res || res.queuedOffline === true) return false;
-  if (typeof res.affectedRows === 'number' && res.affectedRows === 0) return true;
-  if (typeof res.count === 'number' && res.count === 0) return true;
+  serverConfirmed?: boolean;
+  ok?: boolean;
+} | null | undefined;
+
+export function hasZeroAffectedRows(res: MutationResponseContract): boolean {
+  if (!res || typeof res !== 'object' || Array.isArray(res) || res.queuedOffline === true) return false;
+  if (typeof res.affectedRows === 'number' && res.affectedRows <= 0) return true;
+  if (typeof res.count === 'number' && res.count <= 0) return true;
   if (Array.isArray(res.data) && res.data.length === 0) return true;
   return false;
 }
 
-export function verifyServerMutation(res: {
-  data?: unknown;
-  count?: number | null;
-  affectedRows?: number | null;
-  error?: unknown;
-  status?: number | null;
-  queuedOffline?: boolean;
-  serverConfirmed?: boolean;
-} | null | undefined): boolean {
-  if (!res) return false;
+export function verifyServerMutation(res: MutationResponseContract): boolean {
+  if (!res || typeof res !== 'object' || Array.isArray(res)) return false;
+  if (res.ok === false || res.serverConfirmed === false) return false;
   if (res.error) return false;
   if (res.queuedOffline === true) return false;
-  if (res.status === 202 || res.status === 403 || res.status === 404) return false;
+  if (typeof res.status === 'number' && (res.status === 202 || res.status < 200 || res.status >= 300)) {
+    return false;
+  }
   if (hasZeroAffectedRows(res)) return false;
-  return true;
+
+  const hasNonEmptyData =
+    (Array.isArray(res.data) && res.data.length > 0) ||
+    (res.data !== null && res.data !== undefined && !Array.isArray(res.data));
+  const hasPositiveCount =
+    (typeof res.affectedRows === 'number' && res.affectedRows > 0) ||
+    (typeof res.count === 'number' && res.count > 0);
+  const hasExplicitServerConfirmation =
+    res.serverConfirmed === true ||
+    res.ok === true ||
+    res.status === 204;
+
+  return hasNonEmptyData || hasPositiveCount || hasExplicitServerConfirmation;
 }
 
-export function getMutationOutcome(res: {
-  data?: unknown;
-  count?: number | null;
-  affectedRows?: number | null;
-  error?: unknown;
-  status?: number | null;
-  queuedOffline?: boolean;
-  serverConfirmed?: boolean;
-} | null | undefined): MutationOutcome {
-  if (!res || res.error || res.status === 403 || res.status === 404) return 'error';
+export function getMutationOutcome(res: MutationResponseContract): MutationOutcome {
+  if (!res || typeof res !== 'object' || Array.isArray(res)) return 'error';
+  if (res.ok === false) return 'error';
+  if (res.error) return 'error';
+  if (typeof res.status === 'number' && (res.status < 200 || res.status >= 300)) return 'error';
   if (res.queuedOffline === true || res.status === 202) return 'queued_offline';
+  if (res.serverConfirmed === false) return 'error';
   if (hasZeroAffectedRows(res)) return 'error';
+  if (!verifyServerMutation(res)) return 'error';
   return 'confirmed';
 }
 

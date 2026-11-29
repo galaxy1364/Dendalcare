@@ -1,12 +1,12 @@
 # MINADENTAL — PERMANENT REGRESSION REGISTRY (`REGRESSION_REGISTRY.md`)
 
-> **Registry Scope:** `REG-001` through `REG-025`  
-> **Baseline Checkpoint:** `Version 054 — Build 401 Verified Live (2026-11-29)`  
+> **Registry Scope:** `REG-001` through `REG-027`  
+> **Baseline Checkpoint:** `Version 060 — Build 401 Verified Live & GE-0036 Triple Verification (2026-11-30)`  
 > **Policy:** Every resolved defect MUST retain automated regression test coverage (or an explicit fail-closed CI gate). No regression test may be deleted, weakened, or bypassed (`|| true`, `continue-on-error` on final gates).
 
 ---
 
-## Canonical Registry (`REG-001` .. `REG-025`)
+## Canonical Registry (`REG-001` .. `REG-027`)
 
 | ID | Category | Defect / Failure Mode | Permanent Engineering Fix | Automated Regression Coverage / Gate |
 |---|---|---|---|---|
@@ -31,15 +31,17 @@
 | **REG-019** | WAI-ARIA APG & Form Accessibility | Unlinked form error messages, missing roving tabindex/typeahead in `ContextMenu`, or Persian/Arabic digit rejection in inputs | SSR-verified `Field`/`Input`/`Select`/`CurrencyInput`/`IntelligentForm` (`aria-invalid`, `aria-describedby`, `aria-errormessage`, `role="alert"`), full WAI-ARIA `ContextMenu` keyboard navigation, Persian/Arabic digit normalization | `GE-0003 #5`, `P0-GE0027 #5/#8`, `P0-GE0028 #13` |
 | **REG-020** | WCAG 2.2 AA Semantic Contrast | `PriorityAction.tsx` CTA used `text-white` over `--md-primary` (`#2DD4BF` in Dark Mode -> `1.86:1` contrast, below `4.5:1`) | Introduced semantic foreground tokens `--md-on-primary` and `--md-on-critical` with unrounded WCAG 2.2 AA contrast verification (`>= 4.5:1`) across Light, Dark, High-Contrast Light, and High-Contrast Dark | `P0-GE0027 #6/#9`, `GE-0035 #2`, `GE-0035 #5 (FIX 1)` |
 | **REG-021** | Collapsed Sidebar Mascot Collision | Collapsed `NavigationRail` (`80px` width) placed `46px` mascot and `48px` toggle side-by-side (`94px`), causing horizontal collision/clipping | Vertical stacked header layout in collapsed mode (`flex-col`), keeping brand/home button and expand toggle independently accessible (`>= 48px` target) with zero overflow | `GE-0035 #5 (FIX 2)`, Playwright `release-gate.spec.ts` |
-| **REG-022** | 8-Module (`4+4`) Launcher & Migration | Legacy 4-favorite cap or destructive preference reset when upgrading to 8 favorite modules (`4+4` grid) | 8-favorite module cap (`MAX_FAVORITE_MODULES = 8`), non-destructive `v2 -> v3` preference migration preserving user order, keyboard-accessible step reordering without drag-only dependency | `Phase 14 FIX 04–07`, `GE-0035 #1 (UX-001/UX-002/UX-009)` |
-| **REG-023** | Hardcoded Identity Fallbacks | Fallback strings displaying fake doctor/staff names (e.g., `"دکتر مهدی امیری"`) when profile/session context is loading or unauthenticated | Removed all hardcoded doctor/manager/assistant identity fallbacks across shell, guardian, and clinical panels; displays neutral role/status placeholders strictly derived from verified session state | `GE-0035 #4 (UX-008)` |
+| **REG-022** | 8-Module (`4+4`) Launcher & Migration | Legacy 4-favorite cap or destructive preference reset when upgrading to 8 favorite modules (`4+4` grid) | 8-favorite module cap (`MAX_FAVORITE_MODULES = 8`), non-destructive `v2 -> v3` preference migration preserving user order, keyboard-accessible step reordering without drag-only dependency | `Phase 14 FIX 04–07`, `GE-0035 #1 (UX-001/UX-002/UX-009)`, `GE-0036 #6` |
+| **REG-023** | Hardcoded Identity Fallbacks | Fallback strings displaying fake doctor/staff names (e.g., `"دکتر مهدی امیری"`) when profile/session context is loading or unauthenticated | Removed all hardcoded doctor/manager/assistant identity fallbacks across shell, guardian, and clinical panels; displays neutral role/status placeholders strictly derived from verified session state | `GE-0035 #4 (UX-008)`, `GE-0036 #6` |
 | **REG-024** | RTL Safe-Area, Dock Clipping & 200% Scale | FloatingDock clipping focus rings, physical RTL safe-area padding inversion, or `AdaptiveTopBar` `overflow-hidden` truncating 200% scaled Persian text | Unclipped FloatingDock focus rings, physical/logical RTL safe-area tokens, removal of truncating `overflow-hidden` on top bar/permission banners, verified at `320px..1920px` and `200%` text scaling | `GE-0005 #4`, `GE-0008 #5`, `P0-GE0027 #7/#10`, `GE-0035 #3` |
 | **REG-025** | CI Pipeline Bypass & Environment Guards | `npm audit ... \|\| true` or `playwright install ... \|\| true` hiding CI failures, or workflows running production deploy outside `refs/heads/main` | Removed all `\|\| true` audit/install bypasses; enforced `ubuntu-24.04`, `refs/heads/main` branch checks, and protected environments (`candidate-signing`, `production-release`, `github-pages`, `production`) | `GE-0006 #1`, `P0-GE0034 #21`, `V8-18` |
+| **REG-026** | TypeScript Mutation Contract (`TS2345`) & Financial Command Unification | CI #171 / Deploy #93 failed with `TS2345` in `Reminders.tsx:128` (`res: unknown` passed to `getMutationOutcome`), empty `{}` responses falsely returning `'confirmed'`, or reminders bypassing `financialCommandService` | Typed `res: Parameters<typeof getMutationOutcome>[0]`; hardened `verifyServerMutation` & `getMutationOutcome` against empty/null-data/unconfirmed responses; routed reminder check/installment quick mutations through `financialCommandService` | `GE-0036B #7` (`tests/ge0035-adaptive-shell.test.ts`), `npm run typecheck` |
+| **REG-027** | Triple Verification & Real User Gate + Limbless `Mina Living Tooth` Brand Contract | Pushing source without all three verification tiers (`GATE A — Developer`, `GATE B — Clean Production`, `GATE C — Real User`) on the same snapshot, or rendering prohibited limbs (arms/hands/legs) on the tooth mascot | Permanent 3-gate verification protocol codified in `docs/engineering/QUALITY_GATES.md`; limbless `Mina Living Tooth` (`data-mascot-contract="mina-living-tooth"`, `data-mascot-limbless="true"`, default `neutral`) with 7 facial emotional states | `docs/engineering/QUALITY_GATES.md`, `GE-0036B #7` (`tests/ge0035-adaptive-shell.test.ts`), `44/44` Playwright E2E |
 
 ---
 
 ## Mandatory Regression Gate Rule
 
-1. Before modifying any file in `src/`, `app/`, `scripts/`, `supabase/`, or `.github/workflows/`, identify all applicable `REG-001` .. `REG-025` entries above.
-2. Run both `node --test tests/clinic-audit.test.mjs tests/v10-sw-navigation.test.mjs tests/ge0010-version-sync.test.mjs` (`68/68`) and `node tests/run-production-tests.mjs` (`185/185`) plus relevant Playwright E2E specs (`88/88` on CI `ubuntu-24.04`).
-3. Any new defect discovered in production, CI, or audit MUST be assigned the next sequential `REG-026+` ID in this file along with an automated regression test before closure.
+1. Before modifying any file in `src/`, `app/`, `scripts/`, `supabase/`, or `.github/workflows/`, identify all applicable `REG-001` .. `REG-027` entries above.
+2. Execute `GATE A — Developer`, `GATE B — Clean Production`, and `GATE C — Real User` per [`docs/engineering/QUALITY_GATES.md`](./QUALITY_GATES.md) on the identical final source snapshot.
+3. Any new defect discovered in production, CI, or audit MUST be assigned the next sequential `REG-028+` ID in this file along with an automated regression test before closure.

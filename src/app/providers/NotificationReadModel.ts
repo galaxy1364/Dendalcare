@@ -124,18 +124,20 @@ export interface MascotTaskSignals {
   isProcessing?: boolean;
   /** True when user session/membership is verified; false maps to deterministic 'neutral' (unknown state) */
   isAuthorized?: boolean;
+  /** True when core clinic tables have completed verified data readiness; false maps to 'neutral' */
+  isDataReady?: boolean;
   justCompleted?: boolean;
   overdueCount?: number;
   pendingCount?: number;
 }
 
 /**
- * GE-0008 Deterministic 7-State Emotional Engine:
+ * GE-0008 / GE-0036 Deterministic 7-State Emotional Engine:
  * Strictly derived from real authorized clinic task state — zero randomness, zero patient PHI.
  * Priority:
  *  1. Offline -> 'offline'
  *  2. Processing / syncing -> 'thinking'
- *  3. Unknown / unauthorized state -> 'neutral'
+ *  3. Unknown / unauthorized / unverified data readiness -> 'neutral'
  *  4. Overdue / critical tasks -> 'sad'
  *  5. Successful completion pulse -> 'celebrating'
  *  6. Pending tasks / reminders -> 'concerned'
@@ -148,7 +150,7 @@ export function computeMascotMood(
 ): MascotMood {
   if (signals?.isOnline === false) return 'offline';
   if (signals?.isProcessing) return 'thinking';
-  if (signals?.isAuthorized === false) return 'neutral';
+  if (signals?.isAuthorized === false || signals?.isDataReady === false) return 'neutral';
 
   const hasOverdueOrCritical =
     (signals?.overdueCount ?? 0) > 0 ||

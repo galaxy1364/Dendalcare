@@ -10,6 +10,7 @@ import { sendRealDeviceNotification, resetAllZeroLossAlertsForToday, acknowledge
 import { HapticEngine, playTactileFeedback } from '@/lib/hapticsAudio';
 import { subscribeGlobalFocus } from '@/lib/globalFocus';
 import { getMutationOutcome } from '@/lib/supabaseGuardian';
+import { clearOrBounceInstrumentCommand, postPatientPaymentCommand } from '@/features/finance/financialCommandService';
 import { ReminderForm, ReminderRulesConfigPanel, SmartSmsComposerSheet, type ReminderTabMode } from '@/features/reminders/ReminderSubComponents';
 import { ReminderLiveRadarList, ReminderStoredList } from '@/features/reminders/ReminderRadarAndStoredLists';
 
@@ -148,26 +149,32 @@ export function Reminders() {
   };
 
   const handleQuickClearCheck = async (checkId: string) => {
-    applyMutationFeedback(await supabase.from('checks').update({ status: 'cleared' }).eq('id', checkId), rChecks);
+    const ch = checks.find((c) => c.id === checkId);
+    if (!ch) return;
+    const res = await clearOrBounceInstrumentCommand({ kind: 'check', record: ch, nextStatus: 'cleared' });
+    if (res.ok || res.resolution === 'queued') HapticEngine.success();
+    else HapticEngine.error();
+    rChecks();
   };
 
   const handleQuickPayInstallment = async (instId: string) => {
     const inst = installments.find((i) => i.id === instId);
-    if (!inst) return;
+    if (!inst || !inst.patient_id) return;
+    const payRes = await postPatientPaymentCommand({
+      patientId: inst.patient_id,
+      amountInput: Number(inst.monthly_amount),
+      paymentMethod: 'installment',
+      businessDate: today,
+      description: `دریافت قسط شماره ${inst.paid_months + 1}`,
+      installmentId: inst.id,
+      idempotencyKey: `inst_${inst.id}_m_${inst.paid_months + 1}`,
+    });
+    if (!payRes.ok && payRes.resolution !== 'queued') { HapticEngine.error(); return; }
     const newPaid = Number(inst.paid_amount) + Number(inst.monthly_amount);
     const newMonths = inst.paid_months + 1;
-    const nextDue = new Date(inst.next_due_date || today);
-    nextDue.setMonth(nextDue.getMonth() + 1);
+    const nextDue = addDaysIso(inst.next_due_date || today, 30);
     const isComplete = newPaid >= Number(inst.total_amount);
-    applyMutationFeedback(
-      await supabase.from('installments').update({
-        paid_amount: newPaid,
-        paid_months: newMonths,
-        next_due_date: isComplete ? null : nextDue.toISOString().slice(0, 10),
-        status: isComplete ? 'completed' : 'active',
-      }).eq('id', inst.id),
-      rInst
-    );
+    applyMutationFeedback(await supabase.from('installments').update({ paid_amount: newPaid, paid_months: newMonths, next_due_date: isComplete ? null : nextDue, status: isComplete ? 'completed' : 'active' }).eq('id', inst.id), rInst);
   };
 
   const handleSave = async (data: Partial<Reminder>): Promise<boolean> => {

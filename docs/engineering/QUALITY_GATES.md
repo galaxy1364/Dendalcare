@@ -1,0 +1,63 @@
+# MINADENTAL — PERMANENT TRIPLE VERIFICATION & QUALITY GATES (`QUALITY_GATES.md`)
+
+> **Governance ID:** `REG-027 — TRIPLE VERIFICATION & REAL USER GATE`  
+> **Continuity Revision:** `060 (2026-11-30)`  
+> **Active Enterprise Scope:** `GE-0036` (`ENT-001` through `ENT-018`)  
+> **Baseline:** `Build 401` (`d26b0ee58efd24d7ae80b86770d9fd9494a51100`)
+
+---
+
+## 1. Mandatory Triple Verification Architecture (`REG-027`)
+
+Every deliverable code change MUST pass three sequential, evidence-backed verification gates on the **exact same final source snapshot** before independent review and owner manual push. Any failure blocks approval; if an environment limitation prevents execution of a sub-gate, it MUST be reported explicitly as `BLOCKED` or `NOT RUN` (never a fake `PASS`).
+
+### GATE A — Developer Verification Gate
+Executed locally / in the development workspace before proposing any handoff:
+1. `npm ci` (or verified lockfile dependency integrity)
+2. `npm run sync:version:check` (verifies `package.json`, `public/version.json`, and `app/build.gradle.kts` parity with zero `signingConfigs` tampering)
+3. `npm run typecheck` (`tsc --noEmit -p tsconfig.app.json` — zero `TS2345` or strict-mode errors; no `any`, `@ts-ignore`, or `@ts-nocheck` workarounds)
+4. `npm run build` (atomic production bundle across `dist/`, `gh-pages-dist/`, and `app/src/main/assets/www/`)
+5. `npm test` (`68/68` Standalone Node suite + `187/187` Production-Import suite)
+6. Dependency & secret scans (`npm audit --omit=dev --audit-level=high` and zero hardcoded credentials/PHI in source)
+
+### GATE B — Clean Production Verification Gate
+Executed against a clean production build output:
+1. Independent clean environment reproduction of production build (`dist/`, `gh-pages-dist/`, `app/src/main/assets/www/`) and Android native compilation (`compile_applet` / `:app:assembleRelease`)
+2. Asset graph & SHA-256 manifest verification (`npm run verify:assets` — 51 local URLs HTTP 200 + 45 SHA-256 manifest assets)
+3. Real-browser E2E execution across **Chromium** (`44/44`) and **WebKit** (`44/44` on Ubuntu-24.04 CI; explicitly reported if host OS lacks WebKit libraries)
+4. WCAG 2.2 AA accessibility, WAI-ARIA APG keyboard semantics, RTL geometry, and visual regression across `320px..1920px`, Light/Dark/High-Contrast, and `200%` text scaling
+5. Performance & security checks (N0 WebView hardening `NEXT-001..NEXT-010`, non-extractable AES-GCM-256 clinical draft vault, RBAC fail-closed guards)
+
+### GATE C — Real User Live Verification Gate
+Executed against the actual production preview server using isolated synthetic clinic data:
+1. Boot actual production preview (`vite preview` / live preview URL) with isolated synthetic clinic data (zero real patient PHI)
+2. Authenticate as authorized test clinic roles and verify unauthenticated fail-closed barriers
+3. Navigate like a real user across routes, click interactive controls, type into Persian/numeric inputs, create/edit records, and verify authoritative mutation outcomes (`getMutationOutcome` / `verifyServerMutation`)
+4. Refresh and reopen across multi-viewport breakpoints (`320`, `360`, `390`, `430`, `600`, `768`, `1024`, `1440`, `1920`)
+5. Verify offline queue recovery, denied permission banners (`42501`), interrupted operations, and 3-layer LIFO overlays
+6. Capture real browser screenshots of the Adaptive Shell and the 7-state limbless **Mina Living Tooth** mascot (`neutral`, `happy`, `concerned`, `sad`, `thinking`, `celebrating`, `offline`)
+
+---
+
+## 2. Active Enterprise Controls (`ENT-001` .. `ENT-018`)
+
+| ID | Enterprise Control Domain | Mandatory Acceptance Criteria |
+|---|---|---|
+| **ENT-001** | Build & Type Safety Recovery | Zero TypeScript errors (`TS2345` in `Reminders.tsx:128` resolved with `Parameters<typeof getMutationOutcome>[0]`; zero `any`/`@ts-ignore` suppression). |
+| **ENT-002** | Strict Mutation Confirmation | `getMutationOutcome` and `verifyServerMutation` reject `null`, empty `{}` objects, `{ data: null, error: null }` without confirmation, `ok: false`, `serverConfirmed: false`, zero-row responses, and non-2xx statuses. |
+| **ENT-003** | Triple Verification (`REG-027`) | `GATE A` (Developer), `GATE B` (Clean Production), and `GATE C` (Real User) executed and recorded on the identical source snapshot. |
+| **ENT-004** | Final Brand Contract (`Mina Living Tooth`) | Single premium pearl-enamel anatomical tooth silhouette (`data-mascot-contract="mina-living-tooth"`, `data-mascot-limbless="true"`). **STRICT: NO ARMS, NO HANDS, NO LEGS, NO HUMAN BODY, NO CLOTHING, NO EXTERNAL FRAME.** Independent eyes, blinking, eye direction, subtle brows, mouth, facial expression, gentle breathing, whole-tooth motion, touch reaction, 7 states defaulting to `neutral`. |
+| **ENT-005** | Global Design System 3.0 | Unified semantic tokens (`--md-on-primary`, `--md-on-critical`, spacing, radius, elevation, motion, focus, touch target `48px`, `>= 11px` typography), Vazirmatn Persian RTL, Jalali calendar, integer Toman, controlled Liquid Glass & Adaptive Aurora. |
+| **ENT-006** | Universal Adaptive Shell | Mobile (`4+4` compact favorites with `<360px`/`200%` `2x2` accessible fallback + Floating Dock), Tablet (Navigation Rail + list-detail), Desktop (`lg:w-72` non-truncating `'مینادنتال'` sidebar + `AdaptiveSplitView` multi-pane workspaces). |
+| **ENT-007** | Safe Gesture & Keyboard Engine | Meaningful gestures always paired with accessible keyboard/button alternatives; dirty clinical drafts protected across all 6 exit paths. |
+| **ENT-008** | Module Completeness Inventory | Full 19-route and 30-domain classification (`IMPLEMENTED`, `PARTIAL`, `MISSING`, `BROKEN`, `NOT VERIFIED`, `NOT APPLICABLE`) tracked in `FEATURE_RECOVERY_REGISTRY.md`. |
+| **ENT-009** | Dashboard & Patient 360 Truth | Unknown data never displayed as confirmed zero (`'وضعیت مالی نامشخص'`, `'داده تحلیلی در دسترس نیست'`); authoritative `recordId: patient.id` routing. |
+| **ENT-010** | Clinical Safety & Integrity | 4-state allergy verification, ISO 3950 FDI / Palmer odontogram, versioned consent, encounter-scoped clinical notes, actual event dates preserved, zero autonomous diagnosis. |
+| **ENT-011** | Unified Financial Command Service | All financial entry points (Finance tabs, Patients 360, Reminders quick actions) route through `financialCommandService.ts` (`postPatientPaymentCommand`, `clearOrBounceInstrumentCommand`, `reverseOrRefundPaymentCommand`, `submitDayCloseCommand`). |
+| **ENT-012** | Operations & Honest Notifications | Atomic inventory mutations, verified boolean notification dispatch outcomes, privacy redaction of phone numbers and national IDs on lock-screen/localStorage, and honest distinction between opening SMS/WhatsApp apps vs. actual delivery. |
+| **ENT-013** | Settings, Privacy & WebView Hardening | User-configured clinic/physician identity preserved; Android WebView hardened (`allowFileAccess=false`, `MIXED_CONTENT_NEVER_ALLOW`, loopback-only cleartext, origin-checked JS bridge, path-traversal sanitization, backup domain exclusions). |
+| **ENT-014** | Mina Intelligence Foundation | Shared deterministic contracts (`src/next/intelligence/minaIntelligenceContracts.ts`) separated from AI assistance, with `autonomousClinicalAiEnabled: false`. |
+| **ENT-015** | Zero Feature Loss Registry | Historical `PR16`, `PR17`, and `PR18` audited in `FEATURE_RECOVERY_REGISTRY.md` with new limbless `Mina Living Tooth` superseding old limb requirements. |
+| **ENT-016** | Global Standards Compliance | Measurable engineering criteria aligned with Apple HIG / iOS 27, Material 3 Adaptive, Fluent, WCAG 2.2 AA, WAI-ARIA APG, DTCG, OWASP ASVS/MASVS, ISO 3950, and HL7 FHIR concepts without unsupported certification claims. |
+| **ENT-017** | 9-Viewport & Web Vitals Matrix | Verified across `320, 360, 390, 430, 600, 768, 1024, 1440, 1920` widths, RTL, Light/Dark, High-Contrast, Reduced Motion/Transparency, and `200%` text scale. |
+| **ENT-018** | Release Governance & Monotonic Identity | Preserve Build `401` baseline, `com.aistudio.auditpro.kxmfzq`, and pinned upload certificate `bc16ca1f...3bc71a`; no automatic push or unverified release claims. |

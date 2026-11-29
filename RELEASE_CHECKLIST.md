@@ -46,10 +46,10 @@ Confirm identical Build Number (`releaseSequence` / `versionCode`) and coherent 
 
 ---
 
-## 5. Definition of Done (DoD)
-A release or code change may be marked **`COMPLETED`** ONLY when ALL 8 gates pass:
-1. Code & architecture approved
-2. Typecheck, unit/integration tests, asset verification, and browser E2E green
+## 5. Definition of Done (DoD) & Triple Verification (`REG-027`)
+A release or code change may be marked **`COMPLETED`** ONLY when `GATE A — Developer`, `GATE B — Clean Production`, and `GATE C — Real User` (see [`docs/engineering/QUALITY_GATES.md`](docs/engineering/QUALITY_GATES.md)) pass on the **identical final source snapshot** and ALL 8 release gates pass:
+1. Code & architecture approved (`GATE A` + `GATE B` + `GATE C` verified on identical snapshot)
+2. Typecheck (`npm run typecheck` with zero `TS2345`), unit/integration tests (`68/68` Standalone + `187/187` Production), asset verification (`npm run verify:assets`), and browser E2E (`44/44` Chromium) green
 3. New monotonic Build Number allocated above all 6 sources
 4. Signed artifact built & verified with pinned official certificate (`bc16ca1f...`) + APK SHA-256
 5. Real in-place upgrade tested from prior installed version -> new build without uninstall

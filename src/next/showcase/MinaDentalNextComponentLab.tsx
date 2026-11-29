@@ -38,54 +38,54 @@ const MASCOT_MOOD_SPEC: Record<
     badgeText: string;
   }
 > = {
+  neutral: {
+    titleFa: 'خنثی / پیش‌فرض (Neutral)',
+    triggerFa: 'پیش‌فرض تا زمان احراز هویت و آماده شدن تأییدشده داده‌ها',
+    rigDetailFa: 'ابرو و دهان متعادل، نگاه مستقیم، تنفس آرام دندان مرواریدی',
+    badgeBg: 'bg-teal-100 dark:bg-teal-950/60',
+    badgeText: 'text-teal-800 dark:text-teal-300',
+  },
   happy: {
     titleFa: 'شاد و آماده (Happy)',
     triggerFa: 'همه کارهای تأییدشده کلینیک منظم است',
-    rigDetailFa: 'دست چپ متحرک (Wave)، لبخند، چشمک طبیعی',
+    rigDetailFa: 'لبخند گرم، چشمک طبیعی، درخشش مینای مرواریدی (بدون دست/پا)',
     badgeBg: 'bg-emerald-100 dark:bg-emerald-950/60',
     badgeText: 'text-emerald-800 dark:text-emerald-300',
   },
   concerned: {
     titleFa: 'پیگیر و هوشیار (Concerned)',
     triggerFa: 'یادآوری یا پیگیری پیش‌رو در صف وجود دارد',
-    rigDetailFa: 'ابروهای متمرکز، نگاه دقیق، دست‌های آماده',
+    rigDetailFa: 'ابروهای متمرکز، نگاه دقیق و هوشیار، دهان متمرکز',
     badgeBg: 'bg-amber-100 dark:bg-amber-950/60',
     badgeText: 'text-amber-800 dark:text-amber-300',
   },
   sad: {
     titleFa: 'نیازمند رسیدگی فوری (Sad / Urgent)',
     triggerFa: 'مورد معوق یا چک/نوبت بحرانی ثبت شده است',
-    rigDetailFa: 'قطره اشک کریستالی متحرک (Teardrop)، ابروی خمیده',
+    rigDetailFa: 'قطره اشک کریستالی متحرک (Teardrop)، نگاه پایین، ابروی خمیده',
     badgeBg: 'bg-rose-100 dark:bg-rose-950/60',
     badgeText: 'text-rose-800 dark:text-rose-300',
-  },
-  celebrating: {
-    titleFa: 'جشن تکمیل کار (Celebrating)',
-    triggerFa: 'تکمیل موفق کار بدون موارد معوق',
-    rigDetailFa: 'هر دو دست بالا (Celebrate)، ستاره چشم و کاغذرنگی',
-    badgeBg: 'bg-purple-100 dark:bg-purple-950/60',
-    badgeText: 'text-purple-800 dark:text-purple-300',
   },
   thinking: {
     titleFa: 'در حال پردازش (Thinking)',
     triggerFa: 'جستجوی سراسری یا همگام‌سازی ابری فعال است',
-    rigDetailFa: 'دست روی چانه، نگاه بالا-راست، مدار پردازش',
+    rigDetailFa: 'جهت نگاه بالا-راست، ابروی متفکر، مدار پردازش نوری',
     badgeBg: 'bg-sky-100 dark:bg-sky-950/60',
     badgeText: 'text-sky-800 dark:text-sky-300',
+  },
+  celebrating: {
+    titleFa: 'جشن تکمیل کار (Celebrating)',
+    triggerFa: 'تکمیل موفق کار بدون موارد معوق',
+    rigDetailFa: 'ستاره درخشان چشم‌ها، لبخند جشن و ذرات نورانی (Confetti)',
+    badgeBg: 'bg-purple-100 dark:bg-purple-950/60',
+    badgeText: 'text-purple-800 dark:text-purple-300',
   },
   offline: {
     titleFa: 'حالت آفلاین امن (Offline)',
     triggerFa: 'قطع اینترنت؛ صف آفلاین و رمزنگاری فعال است',
-    rigDetailFa: 'چشمان بسته آرام، نماد خواب zZ، بدنه نقره‌ای',
+    rigDetailFa: 'چشمان بسته آرام، نماد خواب zZ، مینای نقره‌ای',
     badgeBg: 'bg-slate-200 dark:bg-slate-800',
     badgeText: 'text-slate-800 dark:text-slate-300',
-  },
-  neutral: {
-    titleFa: 'خنثی / بررسی نشست (Neutral)',
-    triggerFa: 'پیش از احراز هویت یا بررسی اولیه وضعیت',
-    rigDetailFa: 'ابرو و دهان متعادل، تنفس سه‌بعدی آرام',
-    badgeBg: 'bg-teal-100 dark:bg-teal-950/60',
-    badgeText: 'text-teal-800 dark:text-teal-300',
   },
 };
 
@@ -128,7 +128,7 @@ export function MinaDentalNextComponentLab({
   is200Scale,
   onToggle200Scale,
 }: MinaDentalNextLabProps) {
-  const [selectedMood, setSelectedMood] = useState<MascotMood>('celebrating');
+  const [selectedMood, setSelectedMood] = useState<MascotMood>('neutral');
   const [previewMobilePage, setPreviewMobilePage] = useState<0 | 1>(0);
   const [localDark, setLocalDark] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false

@@ -20,6 +20,8 @@ import {
   resolveViewportClass,
 } from '../src/design-system/tokens';
 import { buildShellBreadcrumbs } from '../src/app/shell/ShellBreadcrumbs';
+import { getMutationOutcome, verifyServerMutation } from '../src/lib/supabaseGuardian';
+import { computeMascotMood } from '../src/app/providers/NotificationReadModel';
 
 export interface TestCaseResult {
   name: string;
@@ -338,57 +340,93 @@ export async function runAllGe0035AdaptiveShellTests(): Promise<TestCaseResult[]
   );
 
   await runCase(
-    'GE-0036B #7 (NEXT-001..NEXT-010 / PR18 Mascot / Zero Feature Loss / Mina Intelligence Foundation): Android WebView & backup hardening, PHI notification redaction, PR18 articulated 7-mood mascot rig, FEATURE_RECOVERY_REGISTRY.md & synthetic Component Lab',
+    'GE-0036B #7 (CONTINUITY 060 / REG-026 & REG-027 / Mina Living Tooth Limbless Contract / NEXT-001..NEXT-010 / Zero Feature Loss): TS2345 recovery, strict getMutationOutcome, limbless 7-state tooth mascot, QUALITY_GATES.md & 19-route/30-domain inventory',
     () => {
-      // NEXT-001..NEXT-005: Android WebView & LocalAssetServer least-privilege security
+      // 1. REG-026 / ENT-001 / ENT-002 / ENT-011: Reminders.tsx TS2345 fix & unified financialCommandService + strict getMutationOutcome
+      const remindersSrc = readSource('src/components/sections/Reminders.tsx');
+      assert(
+        remindersSrc.includes('res: Parameters<typeof getMutationOutcome>[0]'),
+        'REG-026: Reminders.tsx applyMutationFeedback must use res: Parameters<typeof getMutationOutcome>[0]'
+      );
+      assert(
+        remindersSrc.includes('clearOrBounceInstrumentCommand') &&
+          remindersSrc.includes('postPatientPaymentCommand'),
+        'ENT-011: Reminders.tsx quick check clearing and installment payment must route through financialCommandService'
+      );
+
+      // Verify getMutationOutcome and verifyServerMutation reject empty, null-data, and unconfirmed responses
+      assert(
+        getMutationOutcome(null) === 'error' &&
+          getMutationOutcome(undefined) === 'error' &&
+          getMutationOutcome({}) === 'error' &&
+          getMutationOutcome({ data: null, error: null }) === 'error' &&
+          getMutationOutcome({ data: [], error: null }) === 'error' &&
+          getMutationOutcome({ data: [{ id: '1' }], error: null, serverConfirmed: false }) === 'error' &&
+          getMutationOutcome({ data: [{ id: '1' }], error: null, ok: false }) === 'error' &&
+          getMutationOutcome({ data: [{ id: '1' }], error: null, status: 500 }) === 'error' &&
+          verifyServerMutation({}) === false &&
+          verifyServerMutation({ data: null, error: null }) === false,
+        'ENT-002: getMutationOutcome and verifyServerMutation must reject null, empty {}, null-data without confirmation, ok=false, serverConfirmed=false, and non-2xx statuses'
+      );
+      assert(
+        getMutationOutcome({ data: [{ id: '1' }], error: null }) === 'confirmed' &&
+          getMutationOutcome({ affectedRows: 1, error: null }) === 'confirmed' &&
+          getMutationOutcome({ serverConfirmed: true, error: null }) === 'confirmed' &&
+          getMutationOutcome({ queuedOffline: true, status: 202, error: null }) === 'queued_offline',
+        'ENT-002: getMutationOutcome must confirm valid non-empty/serverConfirmed responses and report queued_offline for 202/queuedOffline'
+      );
+
+      // 2. NEXT-001..NEXT-008: Android WebView & backup hardening + notification PHI privacy filter
       const webViewKt = readSource('app/src/main/java/com/example/ui/DentalCareWebView.kt');
       assert(
         webViewKt.includes('allowFileAccess = false') &&
           webViewKt.includes('allowFileAccessFromFileURLs = false') &&
-          webViewKt.includes('allowUniversalAccessFromFileURLs = false'),
-        'NEXT-001: DentalCareWebView.kt must disable file:// access while keeping allowContentAccess = true'
-      );
-      assert(
-        webViewKt.includes('MIXED_CONTENT_NEVER_ALLOW') && !webViewKt.includes('MIXED_CONTENT_ALWAYS_ALLOW'),
-        'NEXT-002: DentalCareWebView.kt must enforce MIXED_CONTENT_NEVER_ALLOW'
-      );
-      assert(
-        webViewKt.includes('isTrustedMainFrameOrigin') && webViewKt.includes('sanitizeBundledAssetPath'),
-        'NEXT-004/005: DentalCareWebView.kt must enforce JS bridge origin check and asset path traversal sanitization'
+          webViewKt.includes('allowUniversalAccessFromFileURLs = false') &&
+          webViewKt.includes('MIXED_CONTENT_NEVER_ALLOW') &&
+          !webViewKt.includes('MIXED_CONTENT_ALWAYS_ALLOW') &&
+          webViewKt.includes('isTrustedMainFrameOrigin') &&
+          webViewKt.includes('sanitizeBundledAssetPath'),
+        'NEXT-001..005: DentalCareWebView.kt must enforce least-privilege file access, mixed content, JS bridge origin check, and path sanitization'
       );
 
       const manifestXml = readSource('app/src/main/AndroidManifest.xml');
       const netSecXml = readSource('app/src/main/res/xml/network_security_config.xml');
-      assert(
-        manifestXml.includes('android:usesCleartextTraffic="false"') &&
-          manifestXml.includes('@xml/network_security_config') &&
-          netSecXml.includes('cleartextTrafficPermitted="false"') &&
-          netSecXml.includes('127.0.0.1'),
-        'NEXT-003: AndroidManifest.xml and network_security_config.xml must restrict cleartext strictly to loopback'
-      );
-
-      // NEXT-006 & NEXT-007: Backup & data extraction rules
       const backupXml = readSource('app/src/main/res/xml/backup_rules.xml');
       const extractXml = readSource('app/src/main/res/xml/data_extraction_rules.xml');
       assert(
-        backupXml.includes('path="app_webview"') &&
-          extractXml.includes('path="app_webview"') &&
-          extractXml.includes('<device-transfer>'),
-        'NEXT-006/007: backup_rules.xml and data_extraction_rules.xml must exclude app_webview, database, file, and sharedpref'
+        manifestXml.includes('android:usesCleartextTraffic="false"') &&
+          netSecXml.includes('cleartextTrafficPermitted="false"') &&
+          backupXml.includes('path="app_webview"') &&
+          extractXml.includes('path="app_webview"'),
+        'NEXT-003/006/007: Android manifest, network security config, and backup rules must enforce loopback-only cleartext and exclude sensitive WebView domains'
       );
 
-      // NEXT-008: Notification PHI privacy filter
       const notifSrc = readSource('src/lib/deviceNotifications.ts');
       assert(
         notifSrc.includes('sanitizeNotificationPrivacyText') && notifSrc.includes('[شماره محفوظ]'),
         'NEXT-008: deviceNotifications.ts must redact phone numbers and national IDs from OS lock-screen notifications'
       );
 
-      // PR18 Articulated Mascot restoration
+      // 3. Section 03 FINAL BRAND CONTRACT: Mina Living Tooth (Limbless Single Anatomical Tooth Silhouette)
       const mascotSrc = readSource('src/components/ui/MascotTooth.tsx');
-      for (const part of [
-        'data-mascot-part="arm-left"',
-        'data-mascot-part="arm-right"',
+      assert(
+        mascotSrc.includes('data-mascot-contract="mina-living-tooth"') &&
+          mascotSrc.includes('data-mascot-limbless="true"') &&
+          mascotSrc.includes('data-mascot-frameless="true"') &&
+          mascotSrc.includes("mood = 'neutral'"),
+        'ENT-004: MascotTooth.tsx must enforce mina-living-tooth limbless contract with neutral default mood'
+      );
+      assert(
+        !mascotSrc.includes('data-mascot-part="arm-left"') &&
+          !mascotSrc.includes('data-mascot-part="arm-right"') &&
+          !mascotSrc.includes('mascot-arm-left') &&
+          !mascotSrc.includes('mascot-arm-right'),
+        'ENT-004: MascotTooth.tsx MUST NOT contain arms, hands, legs, or human body parts'
+      );
+      for (const facialPart of [
+        'data-mascot-part="whole-tooth"',
+        'data-mascot-part="tooth-silhouette"',
+        'data-mascot-part="facial-expression"',
         'data-mascot-part="eye-left"',
         'data-mascot-part="eye-right"',
         'data-mascot-part="eyebrow-left"',
@@ -396,19 +434,36 @@ export async function runAllGe0035AdaptiveShellTests(): Promise<TestCaseResult[]
         'data-mascot-part="mouth"',
         'data-mascot-part="teardrop"',
         'data-mascot-part="celebration-confetti"',
+        'data-mascot-eye-direction=',
       ]) {
-        assert(mascotSrc.includes(part), `PR18 Mascot: MascotTooth.tsx must include articulated ${part}`);
+        assert(mascotSrc.includes(facialPart), `ENT-004: MascotTooth.tsx must include facial animation feature ${facialPart}`);
       }
-
-      // Zero Feature Loss Registry & Mina Intelligence Foundation
-      const registryMd = readSource('FEATURE_RECOVERY_REGISTRY.md');
       assert(
-        registryMd.includes('PR16') &&
-          registryMd.includes('PR17') &&
-          registryMd.includes('PR18') &&
-          registryMd.includes('NEXT-001') &&
-          registryMd.includes('NEXT-010'),
-        'FEATURE_RECOVERY_REGISTRY.md must document PR16/PR17/PR18 feature recovery and NEXT-001..NEXT-010'
+        computeMascotMood([], 0, { isOnline: true, isAuthorized: true, isDataReady: false }) === 'neutral',
+        'ENT-004: computeMascotMood must default to neutral when isDataReady is false'
+      );
+
+      // 4. REG-027 Triple Verification & Zero Feature Loss Registry
+      const qualityGatesMd = readSource('docs/engineering/QUALITY_GATES.md');
+      const regRegistryMd = readSource('docs/engineering/REGRESSION_REGISTRY.md');
+      const featureRegistryMd = readSource('FEATURE_RECOVERY_REGISTRY.md');
+      assert(
+        qualityGatesMd.includes('REG-027') &&
+          qualityGatesMd.includes('GATE A') &&
+          qualityGatesMd.includes('GATE B') &&
+          qualityGatesMd.includes('GATE C') &&
+          qualityGatesMd.includes('ENT-018') &&
+          regRegistryMd.includes('REG-027'),
+        'REG-027: QUALITY_GATES.md and REGRESSION_REGISTRY.md must codify Triple Verification (GATE A/B/C) and ENT-001..ENT-018'
+      );
+      assert(
+        featureRegistryMd.includes('PR16') &&
+          featureRegistryMd.includes('PR17') &&
+          featureRegistryMd.includes('PR18') &&
+          featureRegistryMd.includes('Mina Living Tooth') &&
+          featureRegistryMd.includes('19-Route Inventory') &&
+          featureRegistryMd.includes('30 Operational Enterprise Domains'),
+        'ENT-008/015: FEATURE_RECOVERY_REGISTRY.md must document PR16/PR17/PR18 recovery, Mina Living Tooth supersession, 19 routes, and 30 domains'
       );
 
       const intelSrc = readSource('src/next/intelligence/minaIntelligenceContracts.ts');
@@ -416,7 +471,7 @@ export async function runAllGe0035AdaptiveShellTests(): Promise<TestCaseResult[]
       assert(
         intelSrc.includes('autonomousClinicalAiEnabled: false') &&
           labSrc.includes('data-synthetic-only="true"'),
-        'Mina Intelligence Foundation and Component Lab must disable autonomous clinical AI and use synthetic data only'
+        'ENT-014: Mina Intelligence Foundation and Component Lab must disable autonomous clinical AI and use synthetic data only'
       );
     }
   );

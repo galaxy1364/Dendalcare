@@ -1,11 +1,11 @@
 # MINADENTAL — PERMANENT ENGINEERING MEMORY (`ENGINEERING_MEMORY.md`)
 
-> **Document Version:** `055` (Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE** & Phase **`GE-0036`**)  
-> **Date:** `2026-11-29`  
+> **Document Version:** `060` (Supersedes `059` & `055` · Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE** & Phase **`GE-0036 — GLOBAL ENTERPRISE TRIPLE VERIFICATION`**)  
+> **Date:** `2026-11-30`  
 > **Canonical Repository:** `https://github.com/galaxy1364/Dendalcare`  
 > **Coordination Record:** `https://github.com/galaxy1364/Dendalcare/issues/4`  
-> **Active Phase:** `GE-0036 — ULTIMATE GLOBAL ADAPTIVE SHELL · Design System 3.0 & Intelligent Workspace Foundation`  
-> **Mandatory Policy:** **READ BEFORE EVERY TASK · ZERO REGRESSION · ZERO CONTEXT LOSS**
+> **Active Phase:** `GE-0036 — TRIPLE VERIFICATION, ZERO FEATURE LOSS & COMPLETE MODULE DEVELOPMENT (ENT-001..ENT-018)`  
+> **Mandatory Policy:** **READ BEFORE EVERY TASK · ZERO REGRESSION · ZERO CONTEXT LOSS · PATIENT SAFETY FIRST**
 
 ---
 
@@ -19,11 +19,12 @@ This document is the canonical repository-resident engineering memory for **Mina
   2. [`GEMINI.md`](../../GEMINI.md)
   3. [`docs/engineering/MASTER_PROTOCOL.md`](./MASTER_PROTOCOL.md)
   4. [`docs/engineering/ENGINEERING_MEMORY.md`](./ENGINEERING_MEMORY.md) (this file)
-  5. [`docs/engineering/REGRESSION_REGISTRY.md`](./REGRESSION_REGISTRY.md) (`REG-001` .. `REG-025`)
-  6. [`docs/engineering/STANDARDS_REGISTRY.md`](./STANDARDS_REGISTRY.md)
-  7. [`docs/engineering/RELEASE_INCIDENTS.md`](./RELEASE_INCIDENTS.md)
-  8. [`docs/engineering/SESSION_CONTINUITY.md`](./SESSION_CONTINUITY.md)
-  9. [`RELEASE_CHECKLIST.md`](../../RELEASE_CHECKLIST.md)
+  5. [`docs/engineering/REGRESSION_REGISTRY.md`](./REGRESSION_REGISTRY.md) (`REG-001` .. `REG-027`)
+  6. [`docs/engineering/QUALITY_GATES.md`](./QUALITY_GATES.md) (`REG-027` Triple Verification & `ENT-001`..`ENT-018`)
+  7. [`docs/engineering/STANDARDS_REGISTRY.md`](./STANDARDS_REGISTRY.md)
+  8. [`docs/engineering/RELEASE_INCIDENTS.md`](./RELEASE_INCIDENTS.md)
+  9. [`docs/engineering/SESSION_CONTINUITY.md`](./SESSION_CONTINUITY.md)
+  10. [`RELEASE_CHECKLIST.md`](../../RELEASE_CHECKLIST.md)
 
 ---
 

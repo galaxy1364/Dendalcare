@@ -37,8 +37,9 @@ Update this baseline or append a dated evidence record after each accepted relea
 ## Permanent Engineering Memory & Regression Registry (Mandatory Read-Before-Work)
 Before starting any task, every agent MUST read these canonical engineering memory documents alongside `AGENTS.md`, `GEMINI.md`, and `RELEASE_CHECKLIST.md`:
 1. [docs/engineering/ENGINEERING_MEMORY.md](ENGINEERING_MEMORY.md) — Institutional architectural invariants, Build 401 baseline, and division of authority.
-2. [docs/engineering/REGRESSION_REGISTRY.md](REGRESSION_REGISTRY.md) — Canonical registry `REG-001` through `REG-025` mapping every historical defect to its permanent fix and automated test gate.
-3. [docs/engineering/STANDARDS_REGISTRY.md](STANDARDS_REGISTRY.md) — Enforced engineering standards (WCAG 2.2 AA, WAI-ARIA APG, DTCG, ISO 3950, HL7 FHIR semantics, OWASP ASVS/MASVS/API, Core Web Vitals).
-4. [docs/engineering/RELEASE_INCIDENTS.md](RELEASE_INCIDENTS.md) — Release history (`Build 306`..`Build 401`) and post-mortems (`INC-001`..`INC-003`).
-5. [docs/engineering/SESSION_CONTINUITY.md](SESSION_CONTINUITY.md) — Active session checkpoint, explicit truth table (`PASS` / `NOT RUN` / `BLOCKED`), and next-action handoff ledger.
+2. [docs/engineering/REGRESSION_REGISTRY.md](REGRESSION_REGISTRY.md) — Canonical registry `REG-001` through `REG-027` mapping every historical defect to its permanent fix and automated test gate.
+3. [docs/engineering/QUALITY_GATES.md](QUALITY_GATES.md) — Mandatory Triple Verification (`REG-027`: `GATE A — Developer`, `GATE B — Clean Production`, `GATE C — Real User`) and active enterprise controls (`ENT-001`..`ENT-018`).
+4. [docs/engineering/STANDARDS_REGISTRY.md](STANDARDS_REGISTRY.md) — Enforced engineering standards (WCAG 2.2 AA, WAI-ARIA APG, DTCG, ISO 3950, HL7 FHIR semantics, OWASP ASVS/MASVS/API, Core Web Vitals).
+5. [docs/engineering/RELEASE_INCIDENTS.md](RELEASE_INCIDENTS.md) — Release history (`Build 306`..`Build 401`) and post-mortems (`INC-001`..`INC-003`).
+6. [docs/engineering/SESSION_CONTINUITY.md](SESSION_CONTINUITY.md) — Active session checkpoint, explicit truth table (`PASS` / `NOT RUN` / `BLOCKED`), and next-action handoff ledger.
 
