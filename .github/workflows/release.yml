@@ -30,6 +30,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 jobs:
   build-verify-and-package:
@@ -190,18 +191,17 @@ jobs:
         run: |
           node scripts/ci-release-gate.mjs --verify-local release-bundle/dist --require-ci-origin
 
-  production-promotion:
-    name: Production Promotion & Post-Deploy Live HTTP Verification
+  prepare-pages-artifact:
+    name: Prepare & Upload Unique GitHub Pages Artifact
     runs-on: ubuntu-24.04
     needs:
       - build-verify-and-package
       - staging-promotion-and-health-gate
     if: ${{ inputs.channel == 'stable' && github.ref == 'refs/heads/main' }}
-    environment:
-      name: production
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      pages_artifact_name: ${{ steps.pages_meta.outputs.artifact_name }}
     steps:
-      - name: Enforce protected main branch for production promotion
+      - name: Enforce protected main branch for production artifact preparation
         run: |
           if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
             echo "ERROR: Production promotion is strictly restricted to protected branch refs/heads/main (got ${GITHUB_REF})."
@@ -222,26 +222,152 @@ jobs:
           name: minadental-release-${{ needs.build-verify-and-package.outputs.release_id }}
           path: release-bundle
 
+      - name: Verify release bundle integrity before uploading Pages artifact
+        run: |
+          node scripts/ci-release-gate.mjs --verify-local release-bundle/dist --require-ci-origin
+
+      - name: Compute unique Pages artifact name (run_id + run_attempt)
+        id: pages_meta
+        env:
+          RELEASE_SEQ: ${{ needs.build-verify-and-package.outputs.release_sequence }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { buildUniquePagesArtifactName } from "./scripts/ci-release-gate.mjs";
+            const artifactName = buildUniquePagesArtifactName({
+              sequence: process.env.RELEASE_SEQ,
+              runId: process.env.RUN_ID,
+              runAttempt: process.env.RUN_ATTEMPT,
+            });
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `artifact_name=${artifactName}\n`);
+            console.log("Prepared unique GitHub Pages artifact name:", artifactName);
+          '
+
+      - name: Upload unique Pages artifact (NEVER default github-pages)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: ${{ steps.pages_meta.outputs.artifact_name }}
+          path: release-bundle/dist
+
+  production-promotion:
+    name: Production Promotion & Post-Deploy Live HTTP Verification
+    runs-on: ubuntu-24.04
+    needs:
+      - build-verify-and-package
+      - staging-promotion-and-health-gate
+      - prepare-pages-artifact
+    if: ${{ inputs.channel == 'stable' && github.ref == 'refs/heads/main' }}
+    environment:
+      name: production
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+      release_completed: ${{ steps.record_completion.outputs.completed }}
+    steps:
+      - name: Enforce protected main branch for production promotion
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: Production promotion is strictly restricted to protected branch refs/heads/main (got ${GITHUB_REF})."
+            exit 1
+          fi
+
+      - name: Checkout gate script
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Pre-Deploy Stale Release & Unique Pages Artifact Propagation Gate
+        env:
+          CANDIDATE_SEQ: ${{ needs.build-verify-and-package.outputs.release_sequence }}
+          PAGES_ARTIFACT_NAME: ${{ needs.prepare-pages-artifact.outputs.pages_artifact_name }}
+          RUN_ID: ${{ github.run_id }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MINA_INSTALLED_DEVICE_SEQUENCE: ${{ vars.MINA_INSTALLED_DEVICE_SEQUENCE || '' }}
+        run: |
+          node scripts/ci-release-gate.mjs --verify-pages-preflight \
+            --candidate-sequence "$CANDIDATE_SEQ" \
+            --artifact-name "$PAGES_ARTIFACT_NAME" \
+            --run-id "$RUN_ID" \
+            --github-repo "${{ github.repository }}" \
+            --remote-pointer https://galaxy1364.github.io/Dendalcare/release-pointer.json \
+            --android-pointer https://galaxy1364.github.io/Dendalcare/android-release-pointer.json \
+            --apk-metadata https://galaxy1364.github.io/Dendalcare/apk-release.json \
+            --max-attempts 6 \
+            --retry-delay-ms 4000
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload Pages artifact (complete immutable releases + pointers published atomically)
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: release-bundle/dist
-
-      - name: Deploy verified release to GitHub Pages
-        id: deployment
+      - name: Deploy verified Pages artifact (Attempt 1)
+        id: deploy_attempt_1
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.prepare-pages-artifact.outputs.pages_artifact_name }}
+
+      - name: Pre-Retry Stale Release & Artifact Propagation Guard (before bounded retry)
+        if: steps.deploy_attempt_1.outcome != 'success'
+        env:
+          CANDIDATE_SEQ: ${{ needs.build-verify-and-package.outputs.release_sequence }}
+          PAGES_ARTIFACT_NAME: ${{ needs.prepare-pages-artifact.outputs.pages_artifact_name }}
+          RUN_ID: ${{ github.run_id }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MINA_INSTALLED_DEVICE_SEQUENCE: ${{ vars.MINA_INSTALLED_DEVICE_SEQUENCE || '' }}
+        run: |
+          echo "Attempt 1 failed; waiting 10s before bounded retry without re-uploading Pages artifact..."
+          sleep 10
+          node scripts/ci-release-gate.mjs --verify-pages-preflight \
+            --candidate-sequence "$CANDIDATE_SEQ" \
+            --artifact-name "$PAGES_ARTIFACT_NAME" \
+            --run-id "$RUN_ID" \
+            --github-repo "${{ github.repository }}" \
+            --remote-pointer https://galaxy1364.github.io/Dendalcare/release-pointer.json \
+            --android-pointer https://galaxy1364.github.io/Dendalcare/android-release-pointer.json \
+            --apk-metadata https://galaxy1364.github.io/Dendalcare/apk-release.json \
+            --max-attempts 6 \
+            --retry-delay-ms 4000
+
+      - name: Deploy verified Pages artifact (Final bounded retry — fail closed on error)
+        id: deploy_attempt_2
+        if: steps.deploy_attempt_1.outcome != 'success'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.prepare-pages-artifact.outputs.pages_artifact_name }}
+
+      - name: Resolve verified deployment URL
+        id: deployment
+        env:
+          URL_1: ${{ steps.deploy_attempt_1.outputs.page_url }}
+          URL_2: ${{ steps.deploy_attempt_2.outputs.page_url }}
+        run: |
+          DEPLOYED_URL="${URL_2:-$URL_1}"
+          if [ -z "$DEPLOYED_URL" ]; then
+            echo "ERROR: Missing page_url after Pages deployment."
+            exit 1
+          fi
+          echo "page_url=${DEPLOYED_URL}" >> "$GITHUB_OUTPUT"
 
       - name: Post-Deploy Live HTTP/MIME/SHA-256 Verification Gate (with CDN propagation retry)
+        id: verify_live
         env:
           DEPLOYED_URL: ${{ steps.deployment.outputs.page_url }}
           EXPECTED_RELEASE_ID: ${{ needs.build-verify-and-package.outputs.release_id }}
+          EXPECTED_SEQ: ${{ needs.build-verify-and-package.outputs.release_sequence }}
+          PAGES_ARTIFACT_NAME: ${{ needs.prepare-pages-artifact.outputs.pages_artifact_name }}
         run: |
           for attempt in 1 2 3 4 5 6; do
             echo "Post-deploy verification attempt $attempt/6 for $DEPLOYED_URL ($EXPECTED_RELEASE_ID)..."
-            if node scripts/ci-release-gate.mjs --verify-remote "$DEPLOYED_URL" --expected-release-id "$EXPECTED_RELEASE_ID"; then
+            if node scripts/ci-release-gate.mjs --verify-remote "$DEPLOYED_URL" \
+              --expected-release-id "$EXPECTED_RELEASE_ID" \
+              --expected-sequence "$EXPECTED_SEQ" \
+              --artifact-name "$PAGES_ARTIFACT_NAME" \
+              --git-commit "${{ github.sha }}" \
+              --record-completion pages-release-completion.json; then
               exit 0
             fi
             if [ "$attempt" -lt 6 ]; then
@@ -251,3 +377,23 @@ jobs:
           done
           echo "ERROR: Post-deploy remote verification failed after 6 attempts."
           exit 1
+
+      - name: Record COMPLETED release state (strictly after live verification passes)
+        id: record_completion
+        if: steps.verify_live.outcome == 'success'
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const rec = JSON.parse(fs.readFileSync("pages-release-completion.json", "utf8"));
+            if (rec.status !== "COMPLETED") {
+              console.error("Invalid release completion record:", rec);
+              process.exit(1);
+            }
+            console.log("Release completion recorded after live verification:", rec);
+          '
+          echo "completed=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Production Web Release COMPLETED"
+            echo ""
+            cat pages-release-completion.json
+          } >> "$GITHUB_STEP_SUMMARY"

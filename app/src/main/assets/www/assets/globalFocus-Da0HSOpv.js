@@ -1,1 +1,0 @@
-import{Dt as e,Ot as t}from"./index-DOMxLFFK.js";function n(t){e(t)}function r(e,n){return t(e,e=>{n({...e,section:e.section})})}export{r as n,n as t};

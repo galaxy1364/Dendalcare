@@ -295,6 +295,295 @@ export async function computeMonotonicSequence(options = {}) {
   };
 }
 
+export function buildUniquePagesArtifactName({ sequence, runId, runAttempt }) {
+  const seq = parseStrictPositiveInt(sequence, 'release_sequence');
+  const id = parseStrictPositiveInt(runId, 'github.run_id');
+  const attempt = parseStrictPositiveInt(runAttempt, 'github.run_attempt');
+  return `minadental-pages-${seq}-${id}-${attempt}`;
+}
+
+export async function verifyCandidateNotSuperseded(options = {}) {
+  const candidateSeq = parseStrictPositiveInt(options.candidateSequence, 'candidateSequence');
+  const checkedSources = [];
+  const takePositiveInt = (val) => {
+    const num = Number(val);
+    return Number.isSafeInteger(num) && num > 0 ? num : 0;
+  };
+  const fetchFresh = (url, extraHeaders = {}) =>
+    fetch(url, {
+      cache: 'no-store',
+      headers: { 'Cache-Control': 'no-cache', ...extraHeaders },
+      signal: AbortSignal.timeout(15000),
+      redirect: 'error',
+    });
+
+  if (options.remotePointerUrl) {
+    const res = await fetchFresh(options.remotePointerUrl);
+    if (res.ok) {
+      const ct = String(res.headers.get('content-type') || '').toLowerCase();
+      if (!ct.includes('json')) {
+        throw new Error('Stale check failed: live Web release-pointer.json did not return JSON');
+      }
+      const ptr = await res.json();
+      const liveSeq = takePositiveInt(ptr?.releaseSequence);
+      checkedSources.push({ source: 'remote_web_pointer', sequence: liveSeq });
+      if (liveSeq > candidateSeq) {
+        throw new Error(
+          `Stale candidate sequence #${candidateSeq} superseded by newer live Web release #${liveSeq}`
+        );
+      }
+    } else if (res.status !== 404) {
+      throw new Error(`Stale check failed: live Web release-pointer.json returned HTTP ${res.status}`);
+    } else {
+      checkedSources.push({ source: 'remote_web_pointer', sequence: 0 });
+    }
+  }
+
+  if (options.androidPointerUrl) {
+    const res = await fetchFresh(options.androidPointerUrl);
+    if (res.ok && String(res.headers.get('content-type') || '').toLowerCase().includes('json')) {
+      const ptr = await res.json();
+      const liveSeq = takePositiveInt(ptr?.releaseSequence);
+      checkedSources.push({ source: 'android_pointer', sequence: liveSeq });
+      if (liveSeq > candidateSeq) {
+        throw new Error(
+          `Stale candidate sequence #${candidateSeq} superseded by newer Android pointer #${liveSeq}`
+        );
+      }
+    } else if (res.status !== 404 && res.status >= 500) {
+      throw new Error(`Stale check failed: android-release-pointer.json returned HTTP ${res.status}`);
+    }
+  }
+
+  if (options.apkMetadataUrl) {
+    const res = await fetchFresh(options.apkMetadataUrl);
+    if (res.ok && String(res.headers.get('content-type') || '').toLowerCase().includes('json')) {
+      const meta = await res.json();
+      const liveSeq = Math.max(takePositiveInt(meta?.versionCode), takePositiveInt(meta?.releaseSequence));
+      checkedSources.push({ source: 'apk_metadata', sequence: liveSeq });
+      if (liveSeq > candidateSeq) {
+        throw new Error(
+          `Stale candidate sequence #${candidateSeq} superseded by newer APK metadata #${liveSeq}`
+        );
+      }
+    } else if (res.status !== 404 && res.status >= 500) {
+      throw new Error(`Stale check failed: apk-release.json returned HTTP ${res.status}`);
+    }
+  }
+
+  if (options.githubRepo) {
+    const apiBase = String(options.githubApiBaseUrl || 'https://api.github.com').replace(/\/+$/, '');
+    const ghHeaders = { Accept: 'application/vnd.github+json' };
+    if (options.githubToken) {
+      ghHeaders.Authorization = `Bearer ${options.githubToken}`;
+    }
+    const extractSeqMatches = (text) => {
+      let maxSeq = 0;
+      const str = String(text || '');
+      for (const m of str.matchAll(/android-v\d+\.\d+\.\d+-(\d+)/gi)) {
+        maxSeq = Math.max(maxSeq, takePositiveInt(m[1]));
+      }
+      for (const m of str.matchAll(/(?:Release Sequence\s*\/\s*versionCode\s*:\s*#?|Release\s*#)(\d+)/gi)) {
+        maxSeq = Math.max(maxSeq, takePositiveInt(m[1]));
+      }
+      return maxSeq;
+    };
+
+    const relRes = await fetchFresh(`${apiBase}/repos/${options.githubRepo}/releases?per_page=30`, ghHeaders);
+    if (relRes.ok) {
+      const releases = await relRes.json();
+      let maxGhSeq = 0;
+      if (Array.isArray(releases)) {
+        for (const rel of releases) {
+          maxGhSeq = Math.max(
+            maxGhSeq,
+            extractSeqMatches(rel?.tag_name),
+            extractSeqMatches(rel?.name),
+            extractSeqMatches(rel?.body)
+          );
+        }
+      }
+      checkedSources.push({ source: 'github_releases', sequence: maxGhSeq });
+      if (maxGhSeq > candidateSeq) {
+        throw new Error(
+          `Stale candidate sequence #${candidateSeq} superseded by newer GitHub release #${maxGhSeq}`
+        );
+      }
+    }
+
+    const tagsRes = await fetchFresh(`${apiBase}/repos/${options.githubRepo}/tags?per_page=100`, ghHeaders);
+    if (tagsRes.ok) {
+      const tags = await tagsRes.json();
+      let maxTagSeq = 0;
+      if (Array.isArray(tags)) {
+        for (const t of tags) {
+          maxTagSeq = Math.max(maxTagSeq, extractSeqMatches(t?.name));
+        }
+      }
+      checkedSources.push({ source: 'github_tags', sequence: maxTagSeq });
+      if (maxTagSeq > candidateSeq) {
+        throw new Error(
+          `Stale candidate sequence #${candidateSeq} superseded by newer GitHub tag #${maxTagSeq}`
+        );
+      }
+    }
+  }
+
+  const deviceRaw = String(options.deviceSequence ?? '').trim();
+  if (deviceRaw) {
+    const deviceSeq = parseStrictPositiveInt(deviceRaw, 'MINA_INSTALLED_DEVICE_SEQUENCE');
+    checkedSources.push({ source: 'device_sequence', sequence: deviceSeq });
+    if (deviceSeq > candidateSeq) {
+      throw new Error(
+        `Stale candidate sequence #${candidateSeq} superseded by installed device sequence #${deviceSeq}`
+      );
+    }
+  }
+
+  return {
+    ok: true,
+    candidateSequence: candidateSeq,
+    checkedSources,
+  };
+}
+
+export async function waitForUniquePagesArtifact(options = {}) {
+  const artifactName = String(options.artifactName || '').trim();
+  if (!artifactName || artifactName === 'github-pages') {
+    throw new Error(
+      `Unsafe non-unique Pages artifact name rejected: ${JSON.stringify(artifactName)}. Must include run_id and run_attempt.`
+    );
+  }
+  const runId = parseStrictPositiveInt(options.runId, 'github.run_id');
+  const githubRepo = String(options.githubRepo || '').trim();
+  assert.ok(githubRepo && githubRepo.includes('/'), `Invalid githubRepo: ${JSON.stringify(githubRepo)}`);
+
+  const apiBase = String(options.githubApiBaseUrl || 'https://api.github.com').replace(/\/+$/, '');
+  const maxAttempts = parseStrictPositiveInt(options.maxAttempts ?? 6, 'maxAttempts');
+  const retryDelayMsRaw = Number(options.retryDelayMs ?? 4000);
+  const retryDelayMs = Number.isFinite(retryDelayMsRaw) && retryDelayMsRaw >= 0 ? retryDelayMsRaw : 4000;
+  const sleepFn =
+    typeof options.sleepFn === 'function'
+      ? options.sleepFn
+      : (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  const ghHeaders = {
+    Accept: 'application/vnd.github+json',
+    'Cache-Control': 'no-cache',
+  };
+  if (options.githubToken) {
+    ghHeaders.Authorization = `Bearer ${options.githubToken}`;
+  }
+
+  let lastReason = '';
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const res = await fetch(
+        `${apiBase}/repos/${githubRepo}/actions/runs/${runId}/artifacts?per_page=100`,
+        {
+          cache: 'no-store',
+          headers: ghHeaders,
+          signal: AbortSignal.timeout(15000),
+          redirect: 'error',
+        }
+      );
+      if (!res.ok) {
+        lastReason = `GitHub Artifacts API returned HTTP ${res.status}`;
+        if (res.status >= 400 && res.status < 500 && res.status !== 404 && res.status !== 429) {
+          throw new Error(lastReason);
+        }
+      } else {
+        const payload = await res.json();
+        const allArtifacts = Array.isArray(payload?.artifacts) ? payload.artifacts : [];
+        const matching = allArtifacts.filter(
+          (art) => art && !art.expired && String(art.name || '') === artifactName
+        );
+        if (matching.length > 1) {
+          throw new Error(
+            `Duplicate Pages artifacts detected for "${artifactName}" (count=${matching.length}); aborting deploy-pages.`
+          );
+        }
+        if (matching.length === 1) {
+          return {
+            ok: true,
+            artifactName,
+            artifactId: matching[0].id ?? null,
+            count: 1,
+            attempts: attempt,
+          };
+        }
+        lastReason = `Artifact "${artifactName}" count=0 (awaiting metadata propagation)`;
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('Duplicate Pages artifacts detected') || msg.includes('GitHub Artifacts API returned HTTP 40')) {
+        throw err;
+      }
+      lastReason = msg;
+    }
+
+    if (attempt < maxAttempts && retryDelayMs > 0) {
+      await sleepFn(retryDelayMs);
+    }
+  }
+
+  throw new Error(
+    `Pages artifact "${artifactName}" not visible for run #${runId} after ${maxAttempts} propagation attempts: ${lastReason || 'unknown'}`
+  );
+}
+
+export async function verifyPagesDeploymentPreflight(options = {}) {
+  const staleCheck = await verifyCandidateNotSuperseded(options);
+  const artifact = await waitForUniquePagesArtifact(options);
+  return {
+    ok: true,
+    staleCheck,
+    artifact,
+  };
+}
+
+export function buildPagesCompletionRecord({
+  liveVerification,
+  expectedReleaseId,
+  expectedSequence,
+  artifactName,
+  gitCommit,
+}) {
+  assert.ok(
+    liveVerification && typeof liveVerification === 'object',
+    'Cannot record release completion without verified live deployment output'
+  );
+  if (expectedReleaseId) {
+    assert.equal(
+      liveVerification.releaseId,
+      expectedReleaseId,
+      `Completion releaseId mismatch: ${liveVerification.releaseId} !== ${expectedReleaseId}`
+    );
+  }
+  if (expectedSequence !== undefined && expectedSequence !== null) {
+    assert.equal(
+      Number(liveVerification.releaseSequence),
+      Number(expectedSequence),
+      `Completion releaseSequence mismatch: ${liveVerification.releaseSequence} !== ${expectedSequence}`
+    );
+  }
+  assert.ok(
+    Number(liveVerification.verifiedAssets) > 0,
+    'Cannot record release completion with zero verified live assets'
+  );
+  return {
+    status: 'COMPLETED',
+    releaseId: liveVerification.releaseId,
+    releaseSequence: liveVerification.releaseSequence,
+    baseUrl: liveVerification.baseUrl,
+    contentDigest: liveVerification.contentDigest,
+    verifiedAssets: liveVerification.verifiedAssets,
+    artifactName: artifactName || null,
+    gitCommit: gitCommit || null,
+    verifiedAt: new Date().toISOString(),
+  };
+}
+
 function assertValidMime(pathname, contentType) {
   const lowerPath = String(pathname || '').toLowerCase();
   const ct = String(contentType || '').toLowerCase();
@@ -707,19 +996,68 @@ async function runCli() {
   }
 
   if (cmd === '--verify-remote') {
+    const readFlag = (flag) => {
+      const idx = args.indexOf(flag);
+      return idx >= 0 ? args[idx + 1] : undefined;
+    };
     const remoteUrl = args[1];
-    assert.ok(remoteUrl, 'Usage: --verify-remote <baseUrl> [--expected-release-id <id>]');
-    const expIdx = args.indexOf('--expected-release-id');
-    const expectedReleaseId = expIdx >= 0 ? args[expIdx + 1] : undefined;
+    assert.ok(remoteUrl, 'Usage: --verify-remote <baseUrl> [--expected-release-id <id>] [--record-completion <file>]');
+    const expectedReleaseId = readFlag('--expected-release-id');
+    const expectedSequenceRaw = readFlag('--expected-sequence');
+    const completionPath = readFlag('--record-completion');
+    const artifactName = readFlag('--artifact-name');
+    const gitCommit = readFlag('--git-commit') || process.env.GITHUB_SHA || '';
     const res = await verifyRemoteDeployment(remoteUrl, { expectedReleaseId });
+    if (completionPath) {
+      const record = buildPagesCompletionRecord({
+        liveVerification: res,
+        expectedReleaseId,
+        expectedSequence: expectedSequenceRaw ? parseStrictPositiveInt(expectedSequenceRaw, 'expected_sequence') : undefined,
+        artifactName,
+        gitCommit,
+      });
+      fs.writeFileSync(completionPath, JSON.stringify(record, null, 2) + '\n', 'utf8');
+      if (process.env.GITHUB_OUTPUT) {
+        fs.appendFileSync(process.env.GITHUB_OUTPUT, `completed=true\n`);
+        fs.appendFileSync(process.env.GITHUB_OUTPUT, `verified_at=${record.verifiedAt}\n`);
+      }
+    }
     console.log(
       `✔ [ci-release-gate] Remote HTTP health gate passed: ${res.baseUrl} -> ${res.releaseId} (#${res.releaseSequence}, ${res.verifiedAssets} SHA-256 verified assets)`
     );
     return;
   }
 
+  if (cmd === '--verify-pages-preflight') {
+    const readFlag = (flag) => {
+      const idx = args.indexOf(flag);
+      return idx >= 0 ? args[idx + 1] : undefined;
+    };
+    const res = await verifyPagesDeploymentPreflight({
+      candidateSequence: readFlag('--candidate-sequence'),
+      artifactName: readFlag('--artifact-name'),
+      runId: readFlag('--run-id') || process.env.GITHUB_RUN_ID,
+      githubRepo: readFlag('--github-repo') || process.env.GITHUB_REPOSITORY,
+      githubToken: process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '',
+      remotePointerUrl: readFlag('--remote-pointer'),
+      androidPointerUrl: readFlag('--android-pointer'),
+      apkMetadataUrl: readFlag('--apk-metadata'),
+      deviceSequence: readFlag('--device-sequence') || process.env.MINA_INSTALLED_DEVICE_SEQUENCE || '',
+      maxAttempts: readFlag('--max-attempts') || '6',
+      retryDelayMs: readFlag('--retry-delay-ms') || '4000',
+    });
+    if (process.env.GITHUB_OUTPUT) {
+      fs.appendFileSync(process.env.GITHUB_OUTPUT, `artifact_id=${res.artifact.artifactId ?? ''}\n`);
+      fs.appendFileSync(process.env.GITHUB_OUTPUT, `artifact_count=${res.artifact.count}\n`);
+    }
+    console.log(
+      `✔ [ci-release-gate] Pages preflight passed: candidate=#${res.staleCheck.candidateSequence}, artifact=${res.artifact.artifactName} (count=${res.artifact.count}, attempts=${res.artifact.attempts})`
+    );
+    return;
+  }
+
   console.error(
-    'Usage: node scripts/ci-release-gate.mjs [--compute-sequence | --verify-local <dir> | --compare <dirA> <dirB> | --verify-remote <url>]'
+    'Usage: node scripts/ci-release-gate.mjs [--compute-sequence | --verify-local <dir> | --compare <dirA> <dirB> | --verify-remote <url> | --verify-pages-preflight]'
   );
   process.exit(1);
 }

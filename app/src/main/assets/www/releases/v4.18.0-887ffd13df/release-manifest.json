@@ -8,8 +8,8 @@
   "platform": "web",
   "minNativeVersion": "4.9.0",
   "minSchemaVersion": 4,
-  "publishedAt": "2026-11-29T20:05:52.554Z",
-  "expiresAt": "2027-11-29T20:05:52.554Z",
+  "publishedAt": "2026-11-29T20:57:59.616Z",
+  "expiresAt": "2027-11-29T20:57:59.616Z",
   "contentDigest": "887ffd13dfe6c1e4de9a9ce3cdbaedef2d4cd64f0d4db18090e2b5802b186071",
   "releaseNotes": "نسخه v4.18.0 (انتشار #224) — رفع دائمی خطای کش CDN و Service Worker در آپدیت خودکار، طراحی لبه به لبه (Edge-to-Edge)، لوگوی سه‌بعدی بدون کادر ۷-حالته، و یکپارچه‌سازی کامل انتشار وب و APK امضاشده (GE-0008)",
   "entryScripts": [
