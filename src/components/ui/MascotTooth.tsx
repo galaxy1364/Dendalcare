@@ -174,7 +174,7 @@ export const MascotTooth: React.FC<MascotToothProps> = ({
         viewBox="0 0 112 118"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full overflow-visible mascot-breathe"
+        className="w-full h-full overflow-visible pointer-events-none mascot-breathe"
         aria-hidden="true"
       >
         <defs>

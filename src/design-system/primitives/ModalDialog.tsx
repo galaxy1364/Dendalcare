@@ -178,7 +178,7 @@ export function ModalDialog({
                 type="button"
                 data-testid="unsaved_draft_confirm_discard_btn"
                 onClick={() => requestClose('explicit_action', { force: true })}
-                className="flex-1 sm:flex-none min-h-[var(--md-touch-min)] px-3 rounded-[var(--radius-btn)] bg-[var(--md-critical)] text-white text-xs font-extrabold"
+                className="flex-1 sm:flex-none min-h-[var(--md-touch-min)] px-3 rounded-[var(--radius-btn)] bg-[var(--md-critical)] text-[var(--md-on-critical,#FFFFFF)] text-xs font-extrabold"
               >
                 بستن بدون ذخیره
               </button>

@@ -1,0 +1,169 @@
+{
+  "capturedAt": "2026-11-29T19:24:14.883Z",
+  "viewports": {
+    "narrow-320x844-light": {
+      "loadMs": 155,
+      "domContentLoadedMs": 151,
+      "fcpMs": 136,
+      "lcpMs": null,
+      "cls": 0,
+      "overflowX": false,
+      "overflowPx": 0,
+      "favoriteTilesCount": 16,
+      "homeCapAttr": "8",
+      "priorityActionMounted": true,
+      "allServicesBtnHeight": 48,
+      "customizerBtnHeight": 48,
+      "railUserText": "کاربر احرازنشده"
+    },
+    "short-390x600-light": {
+      "loadMs": 140,
+      "domContentLoadedMs": 138,
+      "fcpMs": 120,
+      "lcpMs": null,
+      "cls": 0,
+      "overflowX": false,
+      "overflowPx": 0,
+      "favoriteTilesCount": 16,
+      "homeCapAttr": "8",
+      "priorityActionMounted": true,
+      "allServicesBtnHeight": 48,
+      "customizerBtnHeight": 48,
+      "railUserText": "کاربر احرازنشده"
+    },
+    "mobile-390x844-light": {
+      "loadMs": 112,
+      "domContentLoadedMs": 109,
+      "fcpMs": 92,
+      "lcpMs": null,
+      "cls": 0,
+      "overflowX": false,
+      "overflowPx": 0,
+      "favoriteTilesCount": 16,
+      "homeCapAttr": "8",
+      "priorityActionMounted": true,
+      "allServicesBtnHeight": 48,
+      "customizerBtnHeight": 48,
+      "railUserText": "کاربر احرازنشده"
+    },
+    "large-430x932-light": {
+      "loadMs": 133,
+      "domContentLoadedMs": 130,
+      "fcpMs": 120,
+      "lcpMs": null,
+      "cls": 0,
+      "overflowX": false,
+      "overflowPx": 0,
+      "favoriteTilesCount": 16,
+      "homeCapAttr": "8",
+      "priorityActionMounted": true,
+      "allServicesBtnHeight": 48,
+      "customizerBtnHeight": 48,
+      "railUserText": "کاربر احرازنشده"
+    },
+    "tablet-768x1024-light": {
+      "loadMs": 127,
+      "domContentLoadedMs": 123,
+      "fcpMs": 112,
+      "lcpMs": null,
+      "cls": 0,
+      "overflowX": false,
+      "overflowPx": 0,
+      "favoriteTilesCount": 16,
+      "homeCapAttr": "8",
+      "priorityActionMounted": true,
+      "allServicesBtnHeight": 48,
+      "customizerBtnHeight": 48,
+      "railUserText": "کاربر احرازنشده"
+    },
+    "small-desktop-1024x768-light": {
+      "loadMs": 137,
+      "domContentLoadedMs": 134,
+      "fcpMs": 120,
+      "lcpMs": null,
+      "cls": 0,
+      "overflowX": false,
+      "overflowPx": 0,
+      "favoriteTilesCount": 16,
+      "homeCapAttr": "8",
+      "priorityActionMounted": true,
+      "allServicesBtnHeight": 48,
+      "customizerBtnHeight": 48,
+      "railUserText": "کاربر احرازنشده"
+    },
+    "desktop-1440x900-light": {
+      "loadMs": 150,
+      "domContentLoadedMs": 147,
+      "fcpMs": 140,
+      "lcpMs": null,
+      "cls": 0,
+      "overflowX": false,
+      "overflowPx": 0,
+      "favoriteTilesCount": 16,
+      "homeCapAttr": "8",
+      "priorityActionMounted": true,
+      "allServicesBtnHeight": 48,
+      "customizerBtnHeight": 48,
+      "railUserText": "کاربر احرازنشده"
+    },
+    "mobile-390x844-dark": {
+      "loadMs": 129,
+      "domContentLoadedMs": 126,
+      "fcpMs": 116,
+      "lcpMs": null,
+      "cls": 0,
+      "overflowX": false,
+      "overflowPx": 0,
+      "favoriteTilesCount": 16,
+      "homeCapAttr": "8",
+      "priorityActionMounted": true,
+      "allServicesBtnHeight": 48,
+      "customizerBtnHeight": 48,
+      "railUserText": "کاربر احرازنشده"
+    },
+    "mobile-390x844-200scale": {
+      "loadMs": 115,
+      "domContentLoadedMs": 112,
+      "fcpMs": 100,
+      "lcpMs": null,
+      "cls": 0,
+      "overflowX": false,
+      "overflowPx": 0,
+      "favoriteTilesCount": 16,
+      "homeCapAttr": "8",
+      "priorityActionMounted": true,
+      "allServicesBtnHeight": 66,
+      "customizerBtnHeight": 66,
+      "railUserText": "کاربر احرازنشده"
+    }
+  },
+  "darkContrastAudit": {
+    "fg": "rgb(6, 36, 34)",
+    "bg": "rgb(45, 212, 191)",
+    "ratio": 8.79
+  },
+  "sidebarGeometry": {
+    "collapsedWidth": 80,
+    "brandRect": {
+      "top": 12,
+      "bottom": 60,
+      "width": 48,
+      "height": 48
+    },
+    "toggleRect": {
+      "top": 68,
+      "bottom": 116,
+      "width": 48,
+      "height": 48
+    },
+    "verticalGapPx": 8,
+    "expandedWidth": 256
+  },
+  "bundleStats": {
+    "jsChunkCount": 34,
+    "totalJsKb": 1769.6,
+    "largestJsChunk": "index-BfEOH5Qw.js",
+    "largestJsChunkKb": 429.4,
+    "totalCssKb": 144.3
+  }
+}

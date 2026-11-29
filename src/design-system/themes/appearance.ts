@@ -329,6 +329,7 @@ export function applyAppearanceToDocument(
     ? DARK_PALETTE
     : CORE_PALETTE;
   root.style.setProperty('--md-primary', palette.primary);
+  root.style.setProperty('--md-on-primary', palette.onPrimary);
   root.style.setProperty('--md-navy', palette.navy);
   root.style.setProperty('--md-bg', palette.background);
   root.style.setProperty('--md-surface', palette.surface);
@@ -338,6 +339,7 @@ export function applyAppearanceToDocument(
   root.style.setProperty('--md-secondary', palette.secondary);
   root.style.setProperty('--md-ink-secondary', palette.secondary);
   root.style.setProperty('--md-critical', palette.critical);
+  root.style.setProperty('--md-on-critical', palette.onCritical);
   root.style.setProperty('--md-warning', palette.warning);
   root.style.setProperty('--md-success', palette.success);
   root.style.setProperty('--md-border', palette.border);

@@ -127,7 +127,7 @@ export function CustomizeServicesPage() {
               PlatformHapticAdapter.success();
               goBack();
             }}
-            className="min-h-[var(--md-touch-min,48px)] min-w-[var(--md-touch-min,48px)] px-4 py-2 rounded-[var(--radius-btn,12px)] bg-[var(--md-primary)] text-white text-xs font-black shadow-sm active:scale-95 transition-transform"
+            className="min-h-[var(--md-touch-min,48px)] min-w-[var(--md-touch-min,48px)] px-4 py-2 rounded-[var(--radius-btn,12px)] bg-[var(--md-primary)] text-[var(--md-on-primary,#FFFFFF)] text-xs font-black shadow-sm active:scale-95 transition-transform"
           >
             ذخیره و بازگشت
           </button>
@@ -277,7 +277,7 @@ export function CustomizeServicesPage() {
                   aria-hidden="true"
                   className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
                     isSelected
-                      ? 'bg-[var(--md-primary)] text-white'
+                      ? 'bg-[var(--md-primary)] text-[var(--md-on-primary,#FFFFFF)]'
                       : 'border border-[var(--md-border)]'
                   }`}
                 >

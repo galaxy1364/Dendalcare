@@ -35,6 +35,7 @@
 :root {
   /* GE-0026 Single-Source Semantic Design Tokens (Colors, Surfaces, Motion, Z-Index, Touch) */
   --md-primary: #087C76;
+  --md-on-primary: #FFFFFF;
   --md-primary-hover: #065A56;
   --md-navy: #142E43;
   --md-bg: #F4F7F9;
@@ -46,6 +47,7 @@
   --md-secondary: #526779;
   --md-ink-secondary: #526779;
   --md-critical: #AD293C;
+  --md-on-critical: #FFFFFF;
   --md-critical-bg: #FFF1F2;
   --md-critical-border: #FECDD3;
   --md-warning: #92510C;
@@ -591,7 +593,7 @@ html[data-reduce-motion="true"] .aurora-mesh-blob {
   justify-content: center;
   font-size: 0.625rem;
   font-weight: 800;
-  color: #FFFFFF;
+  color: var(--md-on-critical, #FFFFFF);
   padding: 0 3px;
 }
 
@@ -712,6 +714,7 @@ select:focus:not(:focus-visible) {
 /* ===== System Dark Mode Support (DARK_PALETTE) ===== */
 html[data-theme="dark"] {
   --md-primary: #2DD4BF;
+  --md-on-primary: #062422;
   --md-primary-hover: #14B8A6;
   --md-navy: #0D1B2A;
   --md-bg: #0A141E;
@@ -723,6 +726,7 @@ html[data-theme="dark"] {
   --md-secondary: #9FB1C1;
   --md-ink-secondary: #9FB1C1;
   --md-critical: #FB7185;
+  --md-on-critical: #24060C;
   --md-critical-bg: #2A1218;
   --md-critical-border: #7F1D1D;
   --md-warning: #FBBF24;

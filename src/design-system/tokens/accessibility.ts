@@ -63,6 +63,8 @@ export const VERIFIED_CONTRAST_MATRIX: readonly ContrastAuditPair[] = Object.fre
   { id: 'light_critical_on_white', theme: 'light', foreground: CORE_PALETTE.critical, background: CORE_PALETTE.surface, minRatio: 4.5, category: 'normal_text' },
   { id: 'light_warning_on_white', theme: 'light', foreground: CORE_PALETTE.warning, background: CORE_PALETTE.surface, minRatio: 4.5, category: 'normal_text' },
   { id: 'light_success_on_white', theme: 'light', foreground: CORE_PALETTE.success, background: CORE_PALETTE.surface, minRatio: 4.5, category: 'normal_text' },
+  { id: 'light_on_primary', theme: 'light', foreground: CORE_PALETTE.onPrimary, background: CORE_PALETTE.primary, minRatio: 4.5, category: 'normal_text' },
+  { id: 'light_on_critical', theme: 'light', foreground: CORE_PALETTE.onCritical, background: CORE_PALETTE.critical, minRatio: 4.5, category: 'normal_text' },
   { id: 'light_focus_ring_on_bg', theme: 'light', foreground: FOCUS_RING_TOKENS.light.color, background: FOCUS_RING_TOKENS.light.offsetColor, minRatio: 3.0, category: 'ui_component' },
 
   // Dark theme pairs (derived directly from DARK_PALETTE / FOCUS_RING_TOKENS)
@@ -71,7 +73,9 @@ export const VERIFIED_CONTRAST_MATRIX: readonly ContrastAuditPair[] = Object.fre
   { id: 'dark_secondary_ink_on_surface', theme: 'dark', foreground: DARK_PALETTE.secondary, background: DARK_PALETTE.surface, minRatio: 4.5, category: 'normal_text' },
   { id: 'dark_secondary_ink_on_bg', theme: 'dark', foreground: DARK_PALETTE.secondary, background: DARK_PALETTE.background, minRatio: 4.5, category: 'normal_text' },
   { id: 'dark_brand_teal_on_surface', theme: 'dark', foreground: DARK_PALETTE.primary, background: DARK_PALETTE.surface, minRatio: 4.5, category: 'normal_text' },
+  { id: 'dark_on_primary', theme: 'dark', foreground: DARK_PALETTE.onPrimary, background: DARK_PALETTE.primary, minRatio: 4.5, category: 'normal_text' },
   { id: 'dark_critical_on_surface', theme: 'dark', foreground: DARK_PALETTE.critical, background: DARK_PALETTE.surface, minRatio: 4.5, category: 'normal_text' },
+  { id: 'dark_on_critical', theme: 'dark', foreground: DARK_PALETTE.onCritical, background: DARK_PALETTE.critical, minRatio: 4.5, category: 'normal_text' },
   { id: 'dark_warning_on_surface', theme: 'dark', foreground: DARK_PALETTE.warning, background: DARK_PALETTE.surface, minRatio: 4.5, category: 'normal_text' },
   { id: 'dark_success_on_surface', theme: 'dark', foreground: DARK_PALETTE.success, background: DARK_PALETTE.surface, minRatio: 4.5, category: 'normal_text' },
   { id: 'dark_focus_ring_on_bg', theme: 'dark', foreground: FOCUS_RING_TOKENS.dark.color, background: FOCUS_RING_TOKENS.dark.offsetColor, minRatio: 3.0, category: 'ui_component' },

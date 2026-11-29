@@ -10,6 +10,8 @@ import {
   moveSelectedHomeServiceByStep,
 } from '../src/lib/navigationStack';
 import {
+  CORE_PALETTE,
+  DARK_PALETTE,
   HIGH_CONTRAST_LIGHT_PALETTE,
   HIGH_CONTRAST_DARK_PALETTE,
   meetsWcagAA,
@@ -217,6 +219,37 @@ export async function runAllGe0035AdaptiveShellTests(): Promise<TestCaseResult[]
       const railSrc = readSource('src/navigation/NavigationRail.tsx');
       assert(!railSrc.includes("|| 'assistant'"), "NavigationRail must NOT fall back to 'assistant'");
       assert(railSrc.includes('کاربر احرازنشده'), 'NavigationRail must display honest unauthenticated label');
+    }
+  );
+
+  await runCase(
+    'GE-0035 #5 (FIX 1/FIX 2): Semantic foreground tokens (--md-on-primary/--md-on-critical) >=4.5:1 across themes & collapsed sidebar vertical header',
+    () => {
+      for (const [name, p] of [
+        ['CORE_PALETTE', CORE_PALETTE],
+        ['DARK_PALETTE', DARK_PALETTE],
+        ['HIGH_CONTRAST_LIGHT_PALETTE', HIGH_CONTRAST_LIGHT_PALETTE],
+        ['HIGH_CONTRAST_DARK_PALETTE', HIGH_CONTRAST_DARK_PALETTE],
+      ] as const) {
+        assert(meetsWcagAA(p.onPrimary, p.primary), `${name}.onPrimary must meet WCAG AA >=4.5:1 on ${name}.primary`);
+        assert(meetsWcagAA(p.onCritical, p.critical), `${name}.onCritical must meet WCAG AA >=4.5:1 on ${name}.critical`);
+      }
+
+      const cssSrc = readSource('src/index.css');
+      assert(cssSrc.includes('--md-on-primary'), 'src/index.css must define --md-on-primary');
+      assert(cssSrc.includes('--md-on-critical'), 'src/index.css must define --md-on-critical');
+
+      const prioritySrc = readSource('src/features/dashboard/PriorityAction.tsx');
+      assert(prioritySrc.includes('--md-on-primary'), 'PriorityAction must use --md-on-primary');
+      assert(prioritySrc.includes('--md-on-critical'), 'PriorityAction must use --md-on-critical');
+      assert(!prioritySrc.includes('text-white'), 'PriorityAction CTA must NOT hardcode text-white');
+
+      const railSrc = readSource('src/navigation/NavigationRail.tsx');
+      assert(railSrc.includes('flex-col items-center justify-center gap-2'), 'NavigationRail collapsed header must stack vertically');
+      assert(railSrc.includes('data-testid="sidebar_brand_home_btn"'), 'NavigationRail must expose sidebar_brand_home_btn');
+
+      const mascotSrc = readSource('src/components/ui/MascotTooth.tsx');
+      assert(mascotSrc.includes('pointer-events-none'), 'MascotTooth decorative SVG must use pointer-events-none');
     }
   );
 

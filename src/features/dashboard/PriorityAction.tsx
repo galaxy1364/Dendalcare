@@ -13,6 +13,7 @@ interface PriorityActionProps {
  */
 export function PriorityAction({ item, onActivate }: PriorityActionProps) {
   const accent = item.urgent ? 'var(--md-critical)' : 'var(--md-primary)';
+  const accentText = item.urgent ? 'var(--md-on-critical, #FFFFFF)' : 'var(--md-on-primary, #FFFFFF)';
   const cardTone = item.urgent
     ? {
         bg: 'var(--md-critical-bg, #FFF1F2)',
@@ -63,8 +64,9 @@ export function PriorityAction({ item, onActivate }: PriorityActionProps) {
       </div>
 
       <span
-        className="shrink-0 min-h-[40px] px-3 py-1.5 rounded-[var(--radius-btn,12px)] text-white text-xs font-extrabold flex items-center gap-1 shadow-sm"
-        style={{ background: accent }}
+        data-testid="dashboard_priority_cta"
+        className="shrink-0 min-h-[40px] px-3 py-1.5 rounded-[var(--radius-btn,12px)] text-xs font-extrabold flex items-center gap-1 shadow-sm"
+        style={{ background: accent, color: accentText }}
       >
         <span>{item.cta}</span>
         <ChevronLeft size={14} strokeWidth={2.5} aria-hidden="true" />

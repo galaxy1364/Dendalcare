@@ -120,15 +120,21 @@ export function NavigationRail({
       aria-label="منوی اصلی دسکتاپ و تبلت"
       className={`hidden md:flex shrink-0 w-20 ${
         collapsed ? 'lg:w-20' : 'lg:w-64'
-      } h-full flex-col bg-[#142E43] border-l border-white/10 text-white z-30 shadow-xl transition-[width] duration-200 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]`}
+      } h-full flex-col bg-[#142E43] border-l border-white/10 text-white z-30 shadow-xl transition-[width] duration-200 motion-reduce:transition-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] overflow-visible`}
     >
-      {/* Brand Header & Expand/Collapse Toggle */}
+      {/* Brand Header & Expand/Collapse Toggle (vertically stacked when collapsed to avoid 80px rail collision) */}
       <div
         className={`px-2 ${
-          collapsed ? '' : 'lg:px-4'
-        } pt-3 pb-3 border-b border-white/10 flex items-center ${rowSpaceBetween} gap-1.5`}
+          collapsed
+            ? 'flex-col items-center justify-center gap-2'
+            : 'flex-col lg:flex-row lg:px-3.5 items-center lg:justify-between gap-2 lg:gap-1.5'
+        } pt-3 pb-3 border-b border-white/10 flex`}
       >
-        <div className="flex items-center gap-2 min-w-0">
+        <div
+          className={`flex items-center ${
+            collapsed ? 'justify-center' : 'justify-center lg:justify-start'
+          } gap-1.5 min-w-0 ${collapsed ? '' : 'lg:flex-1'}`}
+        >
           {canGoBack && onBack && !collapsed && (
             <button
               type="button"
@@ -146,12 +152,17 @@ export function NavigationRail({
           )}
           <button
             type="button"
+            data-testid="sidebar_brand_home_btn"
             onClick={() => handleSelect('dashboard')}
             aria-label="مینادنتال - صفحه اصلی"
-            className="flex items-center gap-2.5 min-w-0 text-right group min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 rounded-xl"
+            className={`flex items-center ${
+              collapsed ? 'justify-center w-12' : 'justify-center lg:justify-start'
+            } gap-2 min-w-[48px] min-h-[48px] text-right group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 rounded-xl shrink-0 ${
+              collapsed ? '' : 'lg:shrink lg:min-w-0'
+            }`}
           >
-            <div className="shrink-0 flex items-center justify-center">
-              <MascotTooth mood={mascotMood} size={46} interactive={false} />
+            <div className="w-12 h-12 shrink-0 flex items-center justify-center pointer-events-none">
+              <MascotTooth mood={mascotMood} size={44} interactive={false} />
             </div>
             <div className={`${labelVisibility} min-w-0`}>
               <p className="text-sm font-bold text-white leading-tight truncate">مینادنتال</p>
@@ -167,7 +178,11 @@ export function NavigationRail({
           </button>
         </div>
 
-        <div className="hidden lg:flex items-center gap-1 shrink-0">
+        <div
+          className={`hidden lg:flex items-center justify-center gap-1 shrink-0 ${
+            collapsed ? 'w-full' : ''
+          }`}
+        >
           {!collapsed && (
             <button
               type="button"
@@ -191,7 +206,7 @@ export function NavigationRail({
             aria-label={collapsed ? 'باز کردن منوی کناری' : 'جمع کردن منوی کناری'}
             title={collapsed ? 'باز کردن منوی کناری' : 'جمع کردن منوی کناری'}
             data-testid="sidebar_expand_toggle"
-            className="flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-slate-100 min-w-[48px] min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+            className="flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-slate-100 min-w-[48px] min-h-[48px] w-12 h-12 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
           >
             {collapsed ? (
               <PanelRightOpen size={17} aria-hidden="true" />

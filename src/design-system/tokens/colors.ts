@@ -5,12 +5,14 @@ import { contrastRatioRaw, relativeLuminance } from './wcagMath';
 
 export const CORE_PALETTE = Object.freeze({
   primary: '#087C76',
+  onPrimary: '#FFFFFF',
   navy: '#142E43',
   background: '#F4F7F9',
   surface: '#FFFFFF',
   text: '#14283B',
   secondary: '#526779',
   critical: '#AD293C',
+  onCritical: '#FFFFFF',
   warning: '#92510C',
   success: '#176B52',
   border: '#D8E2EA',
@@ -20,12 +22,14 @@ export const CORE_PALETTE = Object.freeze({
 
 export const DARK_PALETTE = Object.freeze({
   primary: '#2DD4BF',
+  onPrimary: '#062422',
   navy: '#0D1B2A',
   background: '#0A141E',
   surface: '#11202E',
   text: '#F1F5F9',
   secondary: '#9FB1C1',
   critical: '#FB7185',
+  onCritical: '#24060C',
   warning: '#FBBF24',
   success: '#34D399',
   border: '#25394D',
@@ -35,12 +39,14 @@ export const DARK_PALETTE = Object.freeze({
 
 export const HIGH_CONTRAST_LIGHT_PALETTE = Object.freeze({
   primary: '#045753',
+  onPrimary: '#FFFFFF',
   navy: '#0A1B2A',
   background: '#FFFFFF',
   surface: '#FFFFFF',
   text: '#091420',
   secondary: '#263B4D',
   critical: '#8F1627',
+  onCritical: '#FFFFFF',
   warning: '#6E3B04',
   success: '#0D4D3A',
   border: '#465D71',
@@ -50,12 +56,14 @@ export const HIGH_CONTRAST_LIGHT_PALETTE = Object.freeze({
 
 export const HIGH_CONTRAST_DARK_PALETTE = Object.freeze({
   primary: '#5EEAD4',
+  onPrimary: '#050B11',
   navy: '#060E17',
   background: '#050B11',
   surface: '#0B1622',
   text: '#FFFFFF',
   secondary: '#D6E2EC',
   critical: '#FDA4AF',
+  onCritical: '#050B11',
   warning: '#FDE047',
   success: '#6EE7B7',
   border: '#7A96B0',

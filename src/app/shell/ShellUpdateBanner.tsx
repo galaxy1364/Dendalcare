@@ -164,7 +164,7 @@ export function ShellUpdateBanner({
                 <button
                   type="button"
                   onClick={() => void applyUpdate(false)}
-                  className="flex-1 min-h-[var(--md-touch-min)] rounded-[var(--radius-btn)] bg-[var(--md-primary)] hover:bg-[var(--md-primary-hover)] text-white text-xs font-extrabold"
+                  className="flex-1 min-h-[var(--md-touch-min)] rounded-[var(--radius-btn)] bg-[var(--md-primary)] hover:bg-[var(--md-primary-hover)] text-[var(--md-on-primary,#FFFFFF)] text-xs font-extrabold"
                 >
                   ذخیره و فعال‌سازی اکنون
                 </button>

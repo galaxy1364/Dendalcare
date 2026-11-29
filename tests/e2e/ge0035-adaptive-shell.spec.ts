@@ -156,17 +156,61 @@ test.describe('GE-0035 Global Premium Adaptive Shell — Deterministic Real-Brow
     // 3. Expandable Desktop Sidebar toggle collapses & restores cleanly (UX-012)
     const sidebar = page.getByTestId('adaptive_desktop_sidebar');
     const expandBtn = page.getByTestId('sidebar_expand_toggle');
-    await expect(sidebar).toHaveAttribute('data-sidebar-collapsed', 'false');
-    const expandedWidth = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
-    expect(expandedWidth).toBeGreaterThanOrEqual(240);
+    const brandHomeBtn = page.getByTestId('sidebar_brand_home_btn');
 
+    await expect(sidebar).toHaveAttribute('data-sidebar-collapsed', 'false');
+    await expect
+      .poll(async () => sidebar.evaluate((el) => el.getBoundingClientRect().width))
+      .toBeGreaterThanOrEqual(240);
+
+    // Cycle 1: Collapse and verify settled width + vertical non-overlapping header controls
     await expandBtn.click();
     await expect(sidebar).toHaveAttribute('data-sidebar-collapsed', 'true');
-    const collapsedWidth = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
-    expect(collapsedWidth).toBeLessThanOrEqual(96);
+    await expect
+      .poll(async () => sidebar.evaluate((el) => el.getBoundingClientRect().width))
+      .toBeLessThanOrEqual(96);
 
+    const collapsedHeaderRects = await page.evaluate(() => {
+      const brand = document
+        .querySelector('[data-testid="sidebar_brand_home_btn"]')!
+        .getBoundingClientRect();
+      const toggle = document
+        .querySelector('[data-testid="sidebar_expand_toggle"]')!
+        .getBoundingClientRect();
+      return {
+        brand: { top: brand.top, bottom: brand.bottom, left: brand.left, right: brand.right, w: brand.width, h: brand.height },
+        toggle: { top: toggle.top, bottom: toggle.bottom, left: toggle.left, right: toggle.right, w: toggle.width, h: toggle.height },
+      };
+    });
+    expect(collapsedHeaderRects.brand.w).toBeGreaterThanOrEqual(48);
+    expect(collapsedHeaderRects.brand.h).toBeGreaterThanOrEqual(48);
+    expect(collapsedHeaderRects.toggle.w).toBeGreaterThanOrEqual(48);
+    expect(collapsedHeaderRects.toggle.h).toBeGreaterThanOrEqual(48);
+    expect(
+      collapsedHeaderRects.brand.bottom <= collapsedHeaderRects.toggle.top + 0.5 ||
+        collapsedHeaderRects.toggle.bottom <= collapsedHeaderRects.brand.top + 0.5,
+      `Collapsed sidebar brand/mascot and expand toggle must stack without vertical collision: ${JSON.stringify(collapsedHeaderRects)}`
+    ).toBe(true);
+
+    // Cycle 1: Expand back and verify settled width
     await expandBtn.click();
     await expect(sidebar).toHaveAttribute('data-sidebar-collapsed', 'false');
+    await expect
+      .poll(async () => sidebar.evaluate((el) => el.getBoundingClientRect().width))
+      .toBeGreaterThanOrEqual(240);
+
+    // Cycle 2: Repeated toggle stability check
+    await expandBtn.click();
+    await expect(sidebar).toHaveAttribute('data-sidebar-collapsed', 'true');
+    await expect
+      .poll(async () => sidebar.evaluate((el) => el.getBoundingClientRect().width))
+      .toBeLessThanOrEqual(96);
+    await expandBtn.click();
+    await expect(sidebar).toHaveAttribute('data-sidebar-collapsed', 'false');
+    await expect
+      .poll(async () => sidebar.evaluate((el) => el.getBoundingClientRect().width))
+      .toBeGreaterThanOrEqual(240);
+    await expect(brandHomeBtn).toBeVisible();
 
     // 4. Desktop Breadcrumbs appear on deep routes and navigate back (UX-012)
     await page.getByTestId('favorites_customize_btn').click();
@@ -180,7 +224,7 @@ test.describe('GE-0035 Global Premium Adaptive Shell — Deterministic Real-Brow
     await page.getByTestId('breadcrumb_link_services').click();
     await expect(page.getByTestId('all_services_screen')).toBeVisible({ timeout: 10000 });
 
-    // 5. Reduced Transparency & High Contrast controls via real Settings UI (UX-004/UX-007)
+    // 5. Reduced Transparency, High Contrast, Reduced Motion & Dark Mode CTA contrast >= 4.5:1 via real Settings UI (UX-004/UX-007)
     await page.getByTestId('topbar_global_search_button').click();
     await expect(page.getByTestId('qbank_all_folders_menu')).toBeVisible();
     await page.getByRole('button', { name: 'تنظیمات کلینیک' }).click();
@@ -188,13 +232,62 @@ test.describe('GE-0035 Global Premium Adaptive Shell — Deterministic Real-Brow
 
     await page.getByTestId('appearance_transparency_reduce').click();
     await page.getByTestId('appearance_contrast_more').click();
+    await page.getByTestId('appearance_motion_reduce').click();
 
     const attrs = await page.evaluate(() => ({
       reduceTransparency: document.documentElement.getAttribute('data-reduce-transparency'),
       highContrast: document.documentElement.getAttribute('data-high-contrast'),
+      reduceMotion: document.documentElement.getAttribute('data-reduce-motion'),
     }));
     expect(attrs.reduceTransparency).toBe('true');
     expect(attrs.highContrast).toBe('true');
+    expect(attrs.reduceMotion).toBe('true');
+
+    // Sidebar toggle remains crisp & functional under Reduced Motion
+    await expandBtn.click();
+    await expect(sidebar).toHaveAttribute('data-sidebar-collapsed', 'true');
+    await expect
+      .poll(async () => sidebar.evaluate((el) => el.getBoundingClientRect().width))
+      .toBeLessThanOrEqual(96);
+    await expandBtn.click();
+    await expect(sidebar).toHaveAttribute('data-sidebar-collapsed', 'false');
+    await expect
+      .poll(async () => sidebar.evaluate((el) => el.getBoundingClientRect().width))
+      .toBeGreaterThanOrEqual(240);
+
+    // Verify Dark Mode semantic CTA contrast (--md-on-primary / --md-on-critical) >= 4.5:1
+    await page.getByTestId('appearance_contrast_standard').click();
+    await page.getByTestId('appearance_theme_dark').click();
+    await brandHomeBtn.click();
+    await waitForAppReady(page);
+
+    const ctaContrast = await page.evaluate(() => {
+      const parseRgb = (cssColor: string): [number, number, number] => {
+        const m = cssColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (!m) return [0, 0, 0];
+        return [Number(m[1]), Number(m[2]), Number(m[3])];
+      };
+      const luminance = ([r, g, b]: [number, number, number]) => {
+        const ch = [r, g, b].map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+      };
+      const cta = document.querySelector('[data-testid="dashboard_priority_cta"]') as HTMLElement;
+      const cs = getComputedStyle(cta);
+      const l1 = luminance(parseRgb(cs.color));
+      const l2 = luminance(parseRgb(cs.backgroundColor));
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      return {
+        theme: document.documentElement.getAttribute('data-theme'),
+        fg: cs.color,
+        bg: cs.backgroundColor,
+        ratio,
+      };
+    });
+    expect(ctaContrast.theme).toBe('dark');
+    expect(ctaContrast.ratio).toBeGreaterThanOrEqual(4.5);
   });
 
   test('9-Viewport Matrix (320px..1920px): Zero horizontal overflow & permanent PriorityAction across all breakpoints', async ({

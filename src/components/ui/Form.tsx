@@ -200,9 +200,11 @@ type ButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children
 export function Button({ children, onClick, type = 'button', variant = 'primary', color, className = '', disabled, icon, ...rest }: ButtonProps) {
   const base = 'ios27-button min-h-[var(--md-touch-min)] min-w-[var(--md-touch-min)] flex items-center justify-center gap-2 py-3 px-4 rounded-[var(--radius-btn)] font-extrabold text-sm transition-all haptic active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100';
   const styles: Record<string, string> = {
-    primary: color ? 'text-white' : 'bg-[var(--md-primary)] text-white hover:bg-[var(--md-primary-hover)]',
+    primary: color
+      ? 'text-white'
+      : 'bg-[var(--md-primary)] text-[var(--md-on-primary,#FFFFFF)] hover:bg-[var(--md-primary-hover)]',
     secondary: 'bg-[var(--md-surface-subtle)] text-[var(--md-ink)] border border-[var(--md-border)] hover:bg-[var(--md-surface-hover)]',
-    danger: 'bg-[var(--md-critical)] text-white hover:opacity-90',
+    danger: 'bg-[var(--md-critical)] text-[var(--md-on-critical,#FFFFFF)] hover:opacity-90',
     ghost: 'bg-transparent text-[var(--md-ink)] hover:bg-[var(--md-surface-subtle)]',
   };
   return (
