@@ -178,6 +178,20 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Ensure Android SDK Platform 36.1 & Build Tools 36.0.0
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          test -n "$SDK_ROOT"
+          if [ ! -d "${SDK_ROOT}/platforms/android-36.1" ] || [ ! -x "${SDK_ROOT}/build-tools/36.0.0/apksigner" ]; then
+            sdkmanager --licenses >/dev/null <<< "$(printf 'y\n%.0s' {1..50})"
+            sdkmanager --install "platforms;android-36.1" "build-tools;36.0.0"
+          fi
+          test -d "${SDK_ROOT}/platforms/android-36.1"
+          test -x "${SDK_ROOT}/build-tools/36.0.0/apksigner"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -226,12 +240,8 @@ jobs:
           set -euo pipefail
           test -f "$APK_PATH"
 
-          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -z "$APKSIGNER" ]; then
-            yes | sdkmanager "build-tools;35.0.0" >/dev/null || true
-            APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f | sort -V | tail -n 1)
-          fi
-          test -n "$APKSIGNER"
+          APKSIGNER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner"
+          test -x "$APKSIGNER"
 
           VERIFY_OUT=$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH")
           CERT_SHA256=$(echo "$VERIFY_OUT" | grep -i "SHA-256 digest:" | head -n 1 | awk '{print $NF}' | tr 'A-F' 'a-f')
@@ -344,6 +354,19 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Ensure Android Build Tools 36.0.0 (apksigner)
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          test -n "$SDK_ROOT"
+          if [ ! -x "${SDK_ROOT}/build-tools/36.0.0/apksigner" ]; then
+            sdkmanager --licenses >/dev/null <<< "$(printf 'y\n%.0s' {1..50})"
+            sdkmanager --install "build-tools;36.0.0"
+          fi
+          test -x "${SDK_ROOT}/build-tools/36.0.0/apksigner"
 
       - name: Download exact verified Candidate APK Artifact from Job 2A
         uses: actions/download-artifact@v4
@@ -362,10 +385,7 @@ jobs:
             echo "ERROR: Candidate APK SHA-256 drift detected between Job 2A and Job 2B!"
             exit 1
           fi
-          APKSIGNER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -z "$APKSIGNER" ]; then
-            yes | sdkmanager "build-tools;35.0.0" >/dev/null || true
-          fi
+          test -x "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner"
           node scripts/verify-apk-artifact.mjs \
             --apk release-apk/MinaDental-android.apk \
             --metadata release-apk/apk-release.json \
