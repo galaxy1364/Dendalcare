@@ -154,7 +154,7 @@ function UnsavedDraftConfirmBar({
 
 export function PatientFormPage() {
   const { goBack, navigate } = useNavigation();
-  const { showSyncToast, currentUser } = useClinicShell();
+  const { showSyncToast, currentUser, verifiedSession } = useClinicShell();
   const draft = getRouteDraft<Record<string, string>>('patient_form');
   const [firstName, setFirstName] = useState(draft?.firstName ?? '');
   const [lastName, setLastName] = useState(draft?.lastName ?? '');
@@ -181,9 +181,9 @@ export function PatientFormPage() {
     'فرم ثبت پرونده بیمار جدید دارای تغییرات ذخیره‌نشده است'
   );
 
-  // Hydrate encrypted draft on mount if volatile route draft was lost (e.g. reload / crash)
+  // Hydrate encrypted draft on mount and once verified server session resolves after reload
   useEffect(() => {
-    if (isDirty) return;
+    if (isDirty || hasUserEditedRef.current) return;
     let cancelled = false;
     void loadProtectedClinicalDraft<Record<string, string>>('patient_form').then((loaded) => {
       if (cancelled || !loaded || hasUserEditedRef.current) return;
@@ -204,7 +204,7 @@ export function PatientFormPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [verifiedSession.status, verifiedSession.supabaseUserId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -481,7 +481,7 @@ export function PatientFormPage() {
 
 export function AppointmentFormPage() {
   const { goBack, navigate } = useNavigation();
-  const { showSyncToast, currentUser, effectiveRole } = useClinicShell();
+  const { showSyncToast, currentUser, effectiveRole, verifiedSession } = useClinicShell();
   const { data: patients } = useRealtimeTable<Patient>('patients', 'id,first_name,last_name,phone');
   const { data: appointments } = useRealtimeTable<Appointment>(
     'appointments',
@@ -514,9 +514,9 @@ export function AppointmentFormPage() {
     'فرم ثبت نوبت جدید دارای تغییرات ذخیره‌نشده است'
   );
 
-  // Hydrate encrypted draft on mount if volatile route draft was lost (e.g. reload / crash)
+  // Hydrate encrypted draft on mount and once verified server session resolves after reload
   useEffect(() => {
-    if (isDirty) return;
+    if (isDirty || hasUserEditedRef.current) return;
     let cancelled = false;
     void loadProtectedClinicalDraft<Record<string, string>>('appointment_form').then((loaded) => {
       if (cancelled || !loaded || hasUserEditedRef.current) return;
@@ -539,7 +539,7 @@ export function AppointmentFormPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [verifiedSession.status, verifiedSession.supabaseUserId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -862,7 +862,7 @@ export function AppointmentFormPage() {
 
 export function TreatmentFormPage() {
   const { goBack, navigate } = useNavigation();
-  const { showSyncToast, currentUser } = useClinicShell();
+  const { showSyncToast, currentUser, verifiedSession } = useClinicShell();
   const { data: patients } = useRealtimeTable<Patient>('patients', 'id,first_name,last_name,phone');
 
   const draft = getRouteDraft<Record<string, string>>('treatment_form');
@@ -892,9 +892,9 @@ export function TreatmentFormPage() {
     'فرم ثبت طرح درمان جدید دارای تغییرات ذخیره‌نشده است'
   );
 
-  // Hydrate encrypted draft on mount if volatile route draft was lost (e.g. reload / crash)
+  // Hydrate encrypted draft on mount and once verified server session resolves after reload
   useEffect(() => {
-    if (isDirty) return;
+    if (isDirty || hasUserEditedRef.current) return;
     let cancelled = false;
     void loadProtectedClinicalDraft<Record<string, string>>('treatment_form').then((loaded) => {
       if (cancelled || !loaded || hasUserEditedRef.current) return;
@@ -916,7 +916,7 @@ export function TreatmentFormPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [verifiedSession.status, verifiedSession.supabaseUserId]);
 
   useEffect(() => {
     let cancelled = false;

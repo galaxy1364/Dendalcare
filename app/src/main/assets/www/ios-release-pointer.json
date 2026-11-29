@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "channel": "stable",
   "platform": "ios",
-  "currentReleaseId": "v4.18.0-2cf227d18d",
+  "currentReleaseId": "v4.18.0-2cafa13423",
   "releaseSequence": 309,
-  "manifestUrl": "./releases/v4.18.0-2cf227d18d/release-manifest.json",
-  "updatedAt": "2026-11-28T18:22:46.827Z",
+  "manifestUrl": "./releases/v4.18.0-2cafa13423/release-manifest.json",
+  "updatedAt": "2026-11-29T10:56:11.869Z",
   "revokedReleaseIds": [],
   "minSupportedSequence": 1,
   "storeUrl": null

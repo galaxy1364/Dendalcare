@@ -1,7 +1,7 @@
 import { createServer } from 'vite';
 
 const server = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, watch: null, hmr: false },
   appType: 'custom',
   logLevel: 'silent',
 });

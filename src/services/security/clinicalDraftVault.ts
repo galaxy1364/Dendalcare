@@ -203,14 +203,48 @@ function clearPendingPurgeCookie(): void {
   }
 }
 
+const CACHE_STORAGE_SENTINEL_TIMEOUT_MS = 500;
+
+function withCacheStorageTimeout<T>(work: Promise<T>, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(fallback);
+      }
+    }, CACHE_STORAGE_SENTINEL_TIMEOUT_MS);
+    work
+      .then((val) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(val);
+        }
+      })
+      .catch(() => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(fallback);
+        }
+      });
+  });
+}
+
 async function readPendingPurgeCacheStorage(): Promise<PendingPurgeSentinel | null> {
   try {
     if (typeof caches === 'undefined' || typeof caches.open !== 'function') return null;
-    const cache = await caches.open(CLINICAL_DRAFT_PENDING_PURGE_CACHE_NAME);
-    const matched = await cache.match(PENDING_PURGE_CACHE_URL);
-    if (!matched) return null;
-    const text = await matched.text();
-    return parsePendingPurgeRaw(text) ?? { pendingPurge: true, failedAt: Date.now() };
+    return await withCacheStorageTimeout(
+      (async () => {
+        const cache = await caches.open(CLINICAL_DRAFT_PENDING_PURGE_CACHE_NAME);
+        const matched = await cache.match(PENDING_PURGE_CACHE_URL);
+        if (!matched) return null;
+        const text = await matched.text();
+        return parsePendingPurgeRaw(text) ?? { pendingPurge: true, failedAt: Date.now() };
+      })(),
+      null
+    );
   } catch {
     return null;
   }
@@ -225,14 +259,19 @@ async function writePendingPurgeCacheStorage(payload: PendingPurgeSentinel): Pro
     ) {
       return false;
     }
-    const cache = await caches.open(CLINICAL_DRAFT_PENDING_PURGE_CACHE_NAME);
-    await cache.put(
-      PENDING_PURGE_CACHE_URL,
-      new Response(JSON.stringify(payload), {
-        headers: { 'content-type': 'application/json' },
-      })
+    return await withCacheStorageTimeout(
+      (async () => {
+        const cache = await caches.open(CLINICAL_DRAFT_PENDING_PURGE_CACHE_NAME);
+        await cache.put(
+          PENDING_PURGE_CACHE_URL,
+          new Response(JSON.stringify(payload), {
+            headers: { 'content-type': 'application/json' },
+          })
+        );
+        return true;
+      })(),
+      false
     );
-    return true;
   } catch {
     return false;
   }
@@ -241,7 +280,10 @@ async function writePendingPurgeCacheStorage(payload: PendingPurgeSentinel): Pro
 async function clearPendingPurgeCacheStorage(): Promise<void> {
   try {
     if (typeof caches === 'undefined' || typeof caches.delete !== 'function') return;
-    await caches.delete(CLINICAL_DRAFT_PENDING_PURGE_CACHE_NAME);
+    await withCacheStorageTimeout(
+      caches.delete(CLINICAL_DRAFT_PENDING_PURGE_CACHE_NAME).then(() => undefined),
+      undefined
+    );
   } catch {
     // ignore CacheStorage cleanup errors
   }

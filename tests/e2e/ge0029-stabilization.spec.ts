@@ -35,18 +35,90 @@ const CORS_HEADERS = {
   'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
 };
 
-async function installAuthenticatedClinicSessionMocks(page: Page, sessionId = 'sid_ge0034_e2e_session_1') {
-  const jwtPayload = Buffer.from(
-    JSON.stringify({
-      sub: '00000000-0000-0000-0000-000000000101',
-      email: 'mehdi.amiri19851364@gmail.com',
-      session_id: sessionId,
-      app_metadata: { clinic_role: 'manager', tenant_id: 'minadental_clinic' },
-    })
-  ).toString('base64url');
-  const mockJwt = `header.${jwtPayload}.signature`;
+const SYNTHETIC_CLINICIAN_ID = '00000000-0000-0000-0000-000000000101';
+const SYNTHETIC_CLINICIAN_EMAIL = 'qa.clinician@minadental-test.invalid';
+const SYNTHETIC_CLINICIAN_PASSWORD = 'TestClinic!Pass2026';
 
-  await page.route(/\/auth\/v1\/(token|user|session)/, async (route) => {
+const SYNTHETIC_SARA_REZAEI_PATIENT = {
+  id: '00000000-0000-0000-0000-000000000701',
+  tenant_id: 'minadental_clinic',
+  branch_id: 'main',
+  first_name: 'سارا',
+  last_name: 'رضایی',
+  phone: '09121112233',
+  national_id: '0012345678',
+  birth_date: null,
+  gender: 'female',
+  blood_type: 'A+',
+  allergies: null,
+  medical_history: null,
+  medications: null,
+  insurance_provider: 'آزاد',
+  insurance_number: '1501',
+  address: null,
+  email: null,
+  notes: null,
+  status: 'active',
+  created_at: '2026-11-28T08:00:00Z',
+  updated_at: '2026-11-28T08:00:00Z',
+};
+
+interface ClinicSessionMockController {
+  setSessionId: (nextSessionId: string) => void;
+  getSessionId: () => string;
+}
+
+async function installAuthenticatedClinicSessionMocks(
+  page: Page,
+  initialSessionId = 'sid_ge0034_e2e_session_1'
+): Promise<ClinicSessionMockController> {
+  let currentSessionId = initialSessionId;
+
+  const buildMockUser = () => ({
+    id: SYNTHETIC_CLINICIAN_ID,
+    aud: 'authenticated',
+    role: 'authenticated',
+    email: SYNTHETIC_CLINICIAN_EMAIL,
+    app_metadata: {
+      provider: 'email',
+      providers: ['email'],
+      clinic_role: 'manager',
+      tenant_id: 'minadental_clinic',
+    },
+    user_metadata: {},
+    created_at: '2026-11-28T08:00:00Z',
+  });
+
+  const buildMockSessionResponse = () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const jwtHeader = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+    const jwtPayload = Buffer.from(
+      JSON.stringify({
+        aud: 'authenticated',
+        exp: nowSec + 3600,
+        iat: nowSec,
+        sub: SYNTHETIC_CLINICIAN_ID,
+        email: SYNTHETIC_CLINICIAN_EMAIL,
+        role: 'authenticated',
+        session_id: currentSessionId,
+        app_metadata: { clinic_role: 'manager', tenant_id: 'minadental_clinic' },
+      })
+    ).toString('base64url');
+    const mockJwt = `${jwtHeader}.${jwtPayload}.ge0034_mock_sig`;
+    return {
+      access_token: mockJwt,
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: nowSec + 3600,
+      refresh_token: `refresh_${currentSessionId}`,
+      user: buildMockUser(),
+    };
+  };
+
+  // Playwright evaluates routes in LIFO order (last registered wins).
+  // Register generic catch-all routes FIRST so zero traffic ever reaches live Supabase,
+  // then register specific endpoints AFTER so they always override generic fallbacks.
+  await page.route('**/*.supabase.co/**', async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({ status: 204, headers: CORS_HEADERS });
       return;
@@ -55,20 +127,81 @@ async function installAuthenticatedClinicSessionMocks(page: Page, sessionId = 's
       status: 200,
       headers: CORS_HEADERS,
       contentType: 'application/json',
-      body: JSON.stringify({
-        access_token: mockJwt,
-        token_type: 'bearer',
-        expires_in: 3600,
-        refresh_token: 'ge0029-refresh',
-        user: {
-          id: '00000000-0000-0000-0000-000000000101',
-          email: 'mehdi.amiri19851364@gmail.com',
-          app_metadata: { clinic_role: 'manager', tenant_id: 'minadental_clinic' },
-        },
-      }),
+      body: '{}',
     });
   });
 
+  await page.route('**/auth/v1/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS_HEADERS });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: CORS_HEADERS,
+      contentType: 'application/json',
+      body: '{}',
+    });
+  });
+
+  await page.route('**/rest/v1/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS_HEADERS });
+      return;
+    }
+    if (route.request().method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        headers: CORS_HEADERS,
+        contentType: 'application/json',
+        body: '[]',
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: CORS_HEADERS,
+      contentType: 'application/json',
+      body: '{}',
+    });
+  });
+
+  // Specific Supabase Auth endpoints
+  await page.route(/\/auth\/v1\/logout/, async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS_HEADERS });
+      return;
+    }
+    await route.fulfill({ status: 204, headers: CORS_HEADERS });
+  });
+
+  await page.route(/\/auth\/v1\/user/, async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS_HEADERS });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: CORS_HEADERS,
+      contentType: 'application/json',
+      body: JSON.stringify(buildMockUser()),
+    });
+  });
+
+  await page.route(/\/auth\/v1\/(token|session)/, async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS_HEADERS });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: CORS_HEADERS,
+      contentType: 'application/json',
+      body: JSON.stringify(buildMockSessionResponse()),
+    });
+  });
+
+  // Specific Supabase PostgREST / RPC endpoints
   await page.route(/\/rest\/v1\/clinic_memberships/, async (route) => {
     if (route.request().method() === 'OPTIONS') {
       await route.fulfill({ status: 204, headers: CORS_HEADERS });
@@ -134,39 +267,60 @@ async function installAuthenticatedClinicSessionMocks(page: Page, sessionId = 's
         status: 200,
         headers: CORS_HEADERS,
         contentType: 'application/json',
-        body: JSON.stringify([
-          {
-            id: '00000000-0000-0000-0000-000000000701',
-            tenant_id: 'minadental_clinic',
-            branch_id: 'main',
-            first_name: 'سارا',
-            last_name: 'احمدی',
-            phone: '09120000000',
-          },
-        ]),
+        body: JSON.stringify([SYNTHETIC_SARA_REZAEI_PATIENT]),
       });
       return;
     }
-    await route.continue();
+    await route.fallback();
   });
 
-  // Generic fallback route AFTER specific routes
-  await page.route('**/rest/v1/**', async (route) => {
-    if (route.request().method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: CORS_HEADERS });
-      return;
-    }
-    if (route.request().method() === 'GET') {
-      await route.fulfill({
-        status: 200,
-        headers: CORS_HEADERS,
-        contentType: 'application/json',
-        body: '[]',
-      });
-      return;
-    }
-    await route.continue();
-  });
+  return {
+    setSessionId(nextSessionId: string) {
+      currentSessionId = nextSessionId;
+    },
+    getSessionId() {
+      return currentSessionId;
+    },
+  };
+}
+
+async function openUserAccountModal(page: Page) {
+  await page.getByTestId('topbar_user_avatar_button').click();
+  const modal = page.getByTestId('user_account_modal');
+  await expect(modal).toBeVisible();
+  return modal;
+}
+
+async function closeUserAccountModal(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('user_account_modal')).toBeHidden();
+}
+
+async function signInViaClinicUi(page: Page) {
+  const modal = await openUserAccountModal(page);
+  await modal.getByPlaceholder('doctor@clinic.ir').fill(SYNTHETIC_CLINICIAN_EMAIL);
+  await modal.getByPlaceholder('••••••••').fill(SYNTHETIC_CLINICIAN_PASSWORD);
+  await modal.getByRole('button', { name: 'ورود تاییدشده به نشست سرور' }).click();
+
+  // Prove valid server-verified session & role before starting clinical draft / form assertions
+  await expect(modal.getByText('تایید سرور', { exact: true })).toBeVisible();
+  await expect(modal.getByText(SYNTHETIC_CLINICIAN_EMAIL, { exact: true })).toBeVisible();
+  await expect(modal.getByRole('button', { name: 'خروج از نشست سرور و پاکسازی کش' })).toBeVisible();
+
+  await closeUserAccountModal(page);
+}
+
+async function signOutViaClinicUi(page: Page) {
+  const modal = await openUserAccountModal(page);
+  await expect(modal.getByText('تایید سرور', { exact: true })).toBeVisible();
+  await modal.getByRole('button', { name: 'خروج از نشست سرور و پاکسازی کش' }).click();
+  // Session reset automatically dismisses all open overlays on sign-out
+  await expect(modal).toBeHidden();
+  // Re-open account modal to verify server session is genuinely cleared
+  const signedOutModal = await openUserAccountModal(page);
+  await expect(signedOutModal.getByText('بدون نشست سرور')).toBeVisible();
+  await expect(signedOutModal.getByRole('button', { name: 'ورود تاییدشده به نشست سرور' })).toBeVisible();
+  await closeUserAccountModal(page);
 }
 
 test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () => {
@@ -509,8 +663,14 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
   test('4. Protected AES-GCM 256 Clinical Draft Recovery across abrupt reload & fail-closed cryptographic purge on sign-out', async ({
     page,
   }) => {
-    await installAuthenticatedClinicSessionMocks(page);
+    const authMocks = await installAuthenticatedClinicSessionMocks(page, 'sid_ge0034_e2e_session_1');
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+
+    // Real application UI sign-in with synthetic account & verified server role proof
+    await signInViaClinicUi(page);
+
     await page.goto('/#/patient_form', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
 
@@ -590,10 +750,8 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
       .getAttribute('data-client-request-id');
     expect(recoveredReqId).toBe(initialReqId);
 
-    // Trigger user switch / sign-out lifecycle event and verify fail-closed cryptographic erasure
-    await page.evaluate(() => {
-      window.dispatchEvent(new CustomEvent('minadental-user-changed', { detail: { signedOut: true } }));
-    });
+    // Trigger real UI sign-out and verify fail-closed cryptographic erasure
+    await signOutViaClinicUi(page);
 
     await expect
       .poll(
@@ -604,6 +762,14 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
               const req = indexedDB.open(dbName);
               req.onsuccess = () => {
                 const db = req.result;
+                if (
+                  !db.objectStoreNames.contains('draft_ciphertexts') ||
+                  !db.objectStoreNames.contains('draft_keys')
+                ) {
+                  db.close();
+                  resolve({ cipherCount: 0, keyCount: 0 });
+                  return;
+                }
                 const tx = db.transaction(['draft_ciphertexts', 'draft_keys'], 'readonly');
                 const cReq = tx.objectStore('draft_ciphertexts').count();
                 const kReq = tx.objectStore('draft_keys').count();
@@ -619,10 +785,11 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
       )
       .toEqual({ cipherCount: 0, keyCount: 0 });
 
-    // After Logout, install new valid session for independent IndexedDB failure test
-    await installAuthenticatedClinicSessionMocks(page, 'sid_ge0034_e2e_session_2');
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+    // After Logout, sign in via real UI with a NEW valid session for independent IndexedDB failure test
+    authMocks.setSessionId('sid_ge0034_e2e_session_2');
+    await signInViaClinicUi(page);
+
+    await expect(page.getByTestId('patient_form_fullscreen_page')).toBeVisible();
 
     // Simulate real IndexedDB open failure and verify form surfaces protected_draft_idb_error_banner instead of false durability
     await page.evaluate(() => {
@@ -721,7 +888,9 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
 
     // Attempt 1: server commits, network drops mid-response -> form displays ambiguous commit alert and preserves draft + clientRequestId
     await saveBtn.click();
-    await expect(formLoc.locator('[role="alert"]').filter({ hasText: /قطع|تراکنش|نامشخص/i })).toBeVisible();
+    await expect(
+      formLoc.locator('[role="alert"]').filter({ hasText: /وضعیت تراکنش نامشخص است|قطع ارتباط/i })
+    ).toBeVisible();
     expect(rpcCallCount).toBe(1);
     expect(serverSideCommits.size).toBe(1);
 
@@ -822,11 +991,16 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
     context,
     page,
   }) => {
-    // Tab 1: Authenticated clinician authors sensitive clinical draft
-    await installAuthenticatedClinicSessionMocks(page);
+    // Tab 1: Clinician performs real UI sign-in with verified server session & authors sensitive clinical draft
+    await installAuthenticatedClinicSessionMocks(page, 'sid_ge0034_mt_session_1');
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+    await signInViaClinicUi(page);
+
     await page.goto('/#/patient_form', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+    await expect(page.getByTestId('patient_form_fullscreen_page')).toBeVisible();
 
     await page.evaluate(() => {
       (window as any).__ge0034CrossTabEvents = [];
@@ -869,15 +1043,22 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
       )
       .toBe(1);
 
-    // Tab 2: Open a second real browser tab on the SAME origin
+    // Tab 2: Open a second real browser tab on the SAME origin sharing the persisted session
     const tab2 = await context.newPage();
-    await installAuthenticatedClinicSessionMocks(tab2);
+    await installAuthenticatedClinicSessionMocks(tab2, 'sid_ge0034_mt_session_1');
     await tab2.setViewportSize({ width: 390, height: 844 });
     await tab2.goto('/#/', { waitUntil: 'domcontentloaded' });
     await tab2.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
 
-    // Inject SIMULTANEOUS IndexedDB purge failure AND LocalStorage failure in Tab 2, then trigger sign-out!
-    await tab2.evaluate(() => {
+    // Prove Tab 2 resolved the same authenticated server session before injecting failure & signing out
+    const tab2Modal = await openUserAccountModal(tab2);
+    await expect(tab2Modal.getByText('تایید سرور')).toBeVisible();
+    const tab2SignOutBtn = tab2Modal.getByRole('button', { name: 'خروج از نشست سرور و پاکسازی کش' });
+    await expect(tab2SignOutBtn).toBeVisible();
+
+    // Inject SIMULTANEOUS origin-wide IndexedDB purge failure AND LocalStorage failure across Tab 1 & Tab 2,
+    // then click real sign-out in Tab 2 so neither tab can falsely clear the pending-purge cookie fence!
+    const injectStorageOutage = () => {
       const failIdbReq = () => {
         const req: any = {};
         setTimeout(() => {
@@ -885,13 +1066,27 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
         }, 0);
         return req;
       };
+      if (typeof IDBFactory !== 'undefined' && IDBFactory.prototype) {
+        Object.defineProperty(IDBFactory.prototype, 'open', {
+          configurable: true,
+          writable: true,
+          value: failIdbReq,
+        });
+        Object.defineProperty(IDBFactory.prototype, 'deleteDatabase', {
+          configurable: true,
+          writable: true,
+          value: failIdbReq,
+        });
+      }
       indexedDB.open = failIdbReq as any;
       indexedDB.deleteDatabase = failIdbReq as any;
       Storage.prototype.setItem = function () {
         throw new DOMException('QuotaExceededError simulated in GE-0034', 'QuotaExceededError');
       };
-      window.dispatchEvent(new CustomEvent('minadental-user-changed', { detail: { signedOut: true } }));
-    });
+    };
+    await page.evaluate(injectStorageOutage);
+    await tab2.evaluate(injectStorageOutage);
+    await tab2SignOutBtn.click();
 
     // Tab 1 MUST immediately receive cross-tab BroadcastChannel purge & failure signals (zero reload needed!)
     await expect
@@ -915,13 +1110,17 @@ test.describe('GE-0029 — Enterprise Foundation Final Stabilization Gate', () =
         cookieHasPhi: false,
       });
 
-    // Close Tab 2 and Tab 1, then open brand-new Tab 3 (simulating reopen with IndexedDB healthy again)
+    // Close Tab 2 and Tab 1, then open brand-new Tab 3 with a NEW authenticated session (IndexedDB healthy again)
     await tab2.close();
     await page.close();
 
     const tab3 = await context.newPage();
-    await installAuthenticatedClinicSessionMocks(tab3);
+    await installAuthenticatedClinicSessionMocks(tab3, 'sid_ge0034_mt_session_2');
     await tab3.setViewportSize({ width: 390, height: 844 });
+    await tab3.goto('/#/', { waitUntil: 'domcontentloaded' });
+    await tab3.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
+    await signInViaClinicUi(tab3);
+
     await tab3.goto('/#/patient_form', { waitUntil: 'domcontentloaded' });
     await tab3.waitForFunction(() => window.__minaAppMounted === true, null, { timeout: 12_000 });
 

@@ -3232,8 +3232,6 @@ export async function runAllP0ArchitectureAccessibilityTests(): Promise<P0TestRe
   await runCase(
     'P0-GE0034 #21: CI/CD workflows remove npm audit bypass, prohibit Debug APK as Stable, and enforce main branch guard + release approval environments',
     async () => {
-      const fs = await import('node:fs');
-      const path = await import('node:path');
       const wfDir = path.resolve(process.cwd(), '.github', 'workflows');
       const deployYml = fs.readFileSync(path.join(wfDir, 'deploy.yml'), 'utf8');
       const androidYml = fs.readFileSync(path.join(wfDir, 'android-apk.yml'), 'utf8');

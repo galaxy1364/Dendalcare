@@ -7,6 +7,7 @@ import {
   isValidApkMagicBytes,
 } from '../src/lib/downloadHelper';
 import { UpdateLedger } from '../src/services/updates/ledger';
+import * as verifierModule from '../scripts/verify-apk-artifact.mjs';
 
 export interface Ge0007TestResult {
   name: string;
@@ -112,7 +113,6 @@ export async function runAllGe0007UniversalInstallTests(): Promise<Ge0007TestRes
     {
       name: 'GE-0007 P0-APK Verifier: scripts/verify-apk-artifact.mjs rejects HTML spoof, parses apksigner certs & enforces repo version parity',
       fn: async () => {
-        const verifierModule = await import('../scripts/verify-apk-artifact.mjs');
         assert.equal(verifierModule.hasApkZipMagicBytes(Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00])), true);
         assert.equal(verifierModule.hasApkZipMagicBytes(Buffer.from('<!DOCTYPE html>')), false);
         assert.equal(verifierModule.looksLikeHtmlOrJsonPayload(Buffer.from('<!DOCTYPE html><html>404</html>')), true);
