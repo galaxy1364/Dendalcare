@@ -34,10 +34,58 @@ export function isValidAppRoute(candidate: string | null | undefined): candidate
   return Boolean(candidate && APP_ROUTE_SET.has(candidate));
 }
 
+export const URL_SAFE_FILTER_KEYS: ReadonlySet<string> = new Set([
+  'status',
+  'tab',
+  'range',
+  'view',
+  'category',
+  'priority',
+  'type',
+  'unit',
+  'uiVersion',
+]);
+
+const SAFE_OPAQUE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const SAFE_SUBTAB_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const SAFE_ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SAFE_ENUM_VALUE_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const SENSITIVE_PHONE_OR_NID_RE = /(?:\+98|0098|0)?9\d{9}|\b\d{10}\b/;
+
+function sanitizeSafeOpaqueId(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!SAFE_OPAQUE_ID_RE.test(trimmed)) return undefined;
+  if (SENSITIVE_PHONE_OR_NID_RE.test(trimmed)) return undefined;
+  return trimmed;
+}
+
+function sanitizeSafeSubTab(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  return SAFE_SUBTAB_RE.test(trimmed) ? trimmed : undefined;
+}
+
+function sanitizeSafeIsoDate(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  return SAFE_ISO_DATE_RE.test(trimmed) ? trimmed : undefined;
+}
+
+function sanitizeSafeFilterValue(key: string, raw: string | null | undefined): string | undefined {
+  if (!raw || !URL_SAFE_FILTER_KEYS.has(key)) return undefined;
+  const trimmed = raw.trim();
+  if (!SAFE_ENUM_VALUE_RE.test(trimmed)) return undefined;
+  if (SENSITIVE_PHONE_OR_NID_RE.test(trimmed)) return undefined;
+  return trimmed;
+}
+
 /**
- * FIX 08: Encodes every route + deep-link parameters into a shareable, History-API-compatible
- * hash URL (`#/patients?recordId=p1&subTab=finance`) that works consistently across web,
- * GitHub Pages subpaths, PWA standalone mode, and Android WebView.
+ * FIX 08 + GE-0036F.02 (MOD-008):
+ * Encodes route + strictly allowlisted, non-sensitive deep-link parameters into a
+ * History-API-compatible hash URL (`#/patients?recordId=p1&subTab=finance`).
+ * Free-text `query` and any PHI-like parameters (patient names, phones, national IDs)
+ * are NEVER serialized into URL hashes, browser history, or shared links.
  */
 export function buildRouteHashUrl(
   route: AppRouteId,
@@ -45,13 +93,17 @@ export function buildRouteHashUrl(
 ): string {
   const path = route === 'dashboard' ? '/' : `/${route}`;
   const sp = new URLSearchParams();
-  if (params?.recordId) sp.set('recordId', params.recordId);
-  if (params?.subTab) sp.set('subTab', params.subTab);
-  if (params?.query) sp.set('query', params.query);
-  if (params?.date) sp.set('date', params.date);
+  const safeRecordId = sanitizeSafeOpaqueId(params?.recordId);
+  const safeSubTab = sanitizeSafeSubTab(params?.subTab);
+  const safeDate = sanitizeSafeIsoDate(params?.date);
+
+  if (safeRecordId) sp.set('recordId', safeRecordId);
+  if (safeSubTab) sp.set('subTab', safeSubTab);
+  if (safeDate) sp.set('date', safeDate);
   if (params?.filters) {
     for (const [k, v] of Object.entries(params.filters)) {
-      if (v) sp.set(`f_${k}`, v);
+      const safeVal = sanitizeSafeFilterValue(k, v);
+      if (safeVal) sp.set(`f_${k}`, safeVal);
     }
   }
   const qs = sp.toString();
@@ -60,7 +112,7 @@ export function buildRouteHashUrl(
 
 /**
  * Parses either a hash string (`#/finance?subTab=checks&recordId=chk_1`) or a full URL/path
- * back into a validated `{ route, params }` object.
+ * back into a validated `{ route, params }` object, applying the same non-sensitive allowlist.
  */
 export function parseRouteFromUrl(rawHashOrPath: string | null | undefined): ParsedRouteLocation | null {
   if (!rawHashOrPath) return null;
@@ -84,16 +136,19 @@ export function parseRouteFromUrl(rawHashOrPath: string | null | undefined): Par
   const sp = new URLSearchParams(rawQuery);
   const filters: Record<string, string> = {};
   sp.forEach((value, key) => {
-    if (key.startsWith('f_') && value) {
-      filters[key.slice(2)] = value;
+    if (key.startsWith('f_')) {
+      const filterKey = key.slice(2);
+      const safeVal = sanitizeSafeFilterValue(filterKey, value);
+      if (safeVal) {
+        filters[filterKey] = safeVal;
+      }
     }
   });
 
   const params: Omit<DeepLinkPayload, 'section'> = {
-    recordId: sp.get('recordId') || undefined,
-    subTab: sp.get('subTab') || undefined,
-    query: sp.get('query') || undefined,
-    date: sp.get('date') || undefined,
+    recordId: sanitizeSafeOpaqueId(sp.get('recordId')),
+    subTab: sanitizeSafeSubTab(sp.get('subTab')),
+    date: sanitizeSafeIsoDate(sp.get('date')),
     filters: Object.keys(filters).length > 0 ? filters : undefined,
   };
 

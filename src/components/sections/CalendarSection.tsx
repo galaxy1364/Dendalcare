@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import { useRealtimeTable } from '@/lib/useRealtimeTable';
 import {
-  supabase,
   type Patient, type Appointment, type Treatment, type LabOrder,
   type Implant, type Reminder, type Installment, type Check as CheckType,
   type Safteh, type Staff,
@@ -22,8 +21,11 @@ import { Field, Input, Select, Button, Badge, Loading } from '@/components/ui/Fo
 import { AppointmentForm, type AppointmentPayload } from './AppointmentForm';
 import type { SectionId } from '@/lib/sections';
 import { saveAppointmentCommand } from '@/features/appointments/appointmentCommandService';
+import { postGeneralFinanceTransactionCommand } from '@/features/finance/financialCommandService';
+import { createReminderCommand } from '@/features/reminders/reminderCommandService';
 import { useClinicShell } from '@/app/AppProviders';
 import { AdaptiveSplitView } from '@/design-system/primitives/AdaptiveLayout';
+import { HapticEngine } from '@/lib/hapticsAudio';
 
 type CalendarViewMode = 'month' | 'week' | 'day' | 'year';
 
@@ -68,6 +70,8 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
   const [quickReminderOpen, setQuickReminderOpen] = useState(false);
   const [quickFinanceOpen, setQuickFinanceOpen] = useState(false);
   const [savingQuick, setSavingQuick] = useState(false);
+  const [quickReminderFeedback, setQuickReminderFeedback] = useState<{ resolution: 'confirmed' | 'queued' | 'rejected' | 'unknown'; message: string } | null>(null);
+  const [quickFinanceFeedback, setQuickFinanceFeedback] = useState<{ resolution: 'confirmed' | 'queued' | 'rejected' | 'unknown'; message: string } | null>(null);
 
   const [remForm, setRemForm] = useState({
     title: '',
@@ -326,36 +330,68 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
   const handleSaveQuickReminder = async () => {
     if (!remForm.title.trim()) return;
     setSavingQuick(true);
-    await supabase.from('reminders').insert({
-      title: remForm.title.trim(),
-      description: remForm.description.trim() || null,
-      reminder_date: selectedDate,
-      reminder_time: remForm.reminder_time,
+    setQuickReminderFeedback(null);
+    const cmd = await createReminderCommand({
+      actorRole: effectiveRole,
+      title: remForm.title,
+      description: remForm.description,
+      reminderDate: selectedDate,
+      reminderTime: remForm.reminder_time,
       category: remForm.category,
-      priority: remForm.priority,
-      patient_id: remForm.patient_id || null,
-      status: 'pending',
+      priority: remForm.priority as 'low' | 'medium' | 'high' | 'urgent',
+      patientId: remForm.patient_id || null,
     });
     setSavingQuick(false);
-    setQuickReminderOpen(false);
-    setRemForm({ title: '', description: '', reminder_time: '09:30', category: 'follow_up', priority: 'high', patient_id: '' });
-    refreshReminders();
+    setQuickReminderFeedback({ resolution: cmd.resolution, message: cmd.messageFa });
+
+    if (cmd.resolution === 'confirmed') {
+      HapticEngine.success();
+      setQuickReminderOpen(false);
+      setRemForm({ title: '', description: '', reminder_time: '09:30', category: 'follow_up', priority: 'high', patient_id: '' });
+      refreshReminders();
+      return;
+    }
+
+    if (cmd.resolution === 'queued') {
+      HapticEngine.warning();
+      setRemForm({ title: '', description: '', reminder_time: '09:30', category: 'follow_up', priority: 'high', patient_id: '' });
+      refreshReminders();
+      return;
+    }
+
+    // rejected or unknown: keep modal open and strictly preserve user draft
+    HapticEngine.error();
   };
 
   const handleSaveQuickFinance = async () => {
     if (!finForm.amount || Number(finForm.amount) <= 0) return;
     setSavingQuick(true);
-    await supabase.from('finance_transactions').insert({
-      type: finForm.type,
+    setQuickFinanceFeedback(null);
+    const cmd = await postGeneralFinanceTransactionCommand({
+      txType: finForm.type,
       category: finForm.category,
-      amount: Number(finForm.amount),
-      transaction_date: selectedDate,
+      amountInput: finForm.amount,
+      businessDate: selectedDate,
+      paymentMethod: finForm.payment_method as 'cash' | 'card' | 'transfer' | 'insurance' | 'check',
       description: finForm.description.trim() || 'ثبت از تقویم کلینیک',
-      payment_method: finForm.payment_method,
     });
     setSavingQuick(false);
-    setQuickFinanceOpen(false);
-    setFinForm({ type: 'income', amount: '', description: '', category: 'patient_payment', payment_method: 'card' });
+    setQuickFinanceFeedback({ resolution: cmd.resolution, message: cmd.messageFa });
+
+    if (cmd.resolution === 'confirmed') {
+      HapticEngine.success();
+      setQuickFinanceOpen(false);
+      setFinForm({ type: 'income', amount: '', description: '', category: 'patient_payment', payment_method: 'card' });
+      return;
+    }
+
+    if (cmd.resolution === 'queued') {
+      HapticEngine.warning();
+      return;
+    }
+
+    // rejected or unknown: keep modal open and strictly preserve user draft
+    HapticEngine.error();
   };
 
   return (
@@ -961,6 +997,21 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
               placeholder="توضیحات تکمیلی..."
             />
           </Field>
+          {quickReminderFeedback && (
+            <div
+              data-testid="calendar_quick_reminder_feedback"
+              role="status"
+              className={`rounded-xl p-3 text-xs font-bold border ${
+                quickReminderFeedback.resolution === 'confirmed'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : quickReminderFeedback.resolution === 'queued'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-red-50 text-red-800 border-red-200'
+              }`}
+            >
+              {quickReminderFeedback.message}
+            </div>
+          )}
           <Button
             color="#EF4444"
             className="w-full"
@@ -1018,6 +1069,21 @@ export function CalendarSection({ onNavigate }: { onNavigate?: (id: SectionId) =
               placeholder="شرح دریافت یا پرداخت..."
             />
           </Field>
+          {quickFinanceFeedback && (
+            <div
+              data-testid="calendar_quick_finance_feedback"
+              role="status"
+              className={`rounded-xl p-3 text-xs font-bold border ${
+                quickFinanceFeedback.resolution === 'confirmed'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : quickFinanceFeedback.resolution === 'queued'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-red-50 text-red-800 border-red-200'
+              }`}
+            >
+              {quickFinanceFeedback.message}
+            </div>
+          )}
           <Button
             color="#22C55E"
             className="w-full"

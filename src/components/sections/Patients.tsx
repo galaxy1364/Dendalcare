@@ -36,26 +36,6 @@ import {
   matchesNormalizedPhoneSearch,
   normalizeDigitsToAscii,
 } from '@/features/patients/patientIdentityContract';
-import {
-  getNonAccessibleStateCopyFa,
-  isDataAccessibleForMetrics,
-  shouldRenderTrueEmptyState,
-  UNAVAILABLE_METRIC_SYMBOL,
-} from '@/lib/dataStateContract';
-import {
-  matchesNormalizedPhoneSearch,
-  normalizeDigitsToAscii,
-} from '@/features/patients/patientIdentityContract';
-import {
-  getNonAccessibleStateCopyFa,
-  isDataAccessibleForMetrics,
-  shouldRenderTrueEmptyState,
-  UNAVAILABLE_METRIC_SYMBOL,
-} from '@/lib/dataStateContract';
-import {
-  matchesNormalizedPhoneSearch,
-  normalizeDigitsToAscii,
-} from '@/features/patients/patientIdentityContract';
 
 export function Patients() {
   const { data: patients, status: patientsStatus, isStale: patientsStale, error: patientsError, refresh } = useRealtimeTable<Patient>('patients');

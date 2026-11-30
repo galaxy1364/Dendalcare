@@ -373,6 +373,8 @@ export function NavigationProvider({
   // Unified Browser Back/Forward + Android Back + Hash Navigation listener
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    let lastReplacedHash: string | null = null;
+    let clearReplacedTimer: number | null = null;
     const syncFromHistoryEvent = (ev?: PopStateEvent) => {
       if (overlayBackRef.current?.()) {
         // Re-push current URL so closing an overlay doesn't leave the current page
@@ -412,32 +414,46 @@ export function NavigationProvider({
       }
 
       const safeRoute = canAccessRoute(userRole, nextRoute) ? nextRoute : 'dashboard';
-      if (safeRoute !== nextRoute) {
-        setDeniedRouteNotice(nextRoute);
-      } else {
-        setDeniedRouteNotice(null);
+      const safeParams = safeRoute === nextRoute ? nextParams : {};
+      setDeniedRouteNotice(safeRoute !== nextRoute ? nextRoute : null);
+      if (Object.values(safeParams).some((v) => v !== undefined)) {
+        dispatchDeepLink({ section: safeRoute, ...safeParams });
       }
-
-      if (nextParams && Object.values(nextParams).some((v) => v !== undefined)) {
-        dispatchDeepLink({ section: safeRoute, ...nextParams });
+      const sanitizedHash = buildRouteHashUrl(safeRoute, safeParams);
+      if (window.location.hash !== sanitizedHash && window.history?.replaceState) {
+        try {
+          lastReplacedHash = sanitizedHash;
+          if (clearReplacedTimer !== null) window.clearTimeout(clearReplacedTimer);
+          clearReplacedTimer = window.setTimeout(() => { lastReplacedHash = null; }, 50);
+          const nextState: HistoryRouteState = {
+            minadental: true, route: safeRoute, params: safeParams, depth: historyDepthRef.current,
+          };
+          window.history.replaceState(nextState, '', sanitizedHash);
+        } catch { /* ignore sandboxed history */ }
       }
-
       setHistory((prev) => {
         if (safeRoute === 'dashboard') return [];
         const idx = prev.lastIndexOf(safeRoute);
         return idx >= 0 ? prev.slice(0, idx) : prev.slice(0, -1);
       });
       setActiveRoute(safeRoute);
-      setActiveParams(nextParams);
+      setActiveParams(safeParams);
       OmniRoute.navigate(safeRoute as SectionId);
     };
 
     const onPopState = (ev: PopStateEvent) => syncFromHistoryEvent(ev);
-    const onHashChange = () => syncFromHistoryEvent();
+    const onHashChange = () => {
+      if (lastReplacedHash !== null && window.location.hash === lastReplacedHash) {
+        lastReplacedHash = null;
+        return;
+      }
+      syncFromHistoryEvent();
+    };
 
     window.addEventListener('popstate', onPopState);
     window.addEventListener('hashchange', onHashChange);
     return () => {
+      if (clearReplacedTimer !== null) window.clearTimeout(clearReplacedTimer);
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('hashchange', onHashChange);
     };

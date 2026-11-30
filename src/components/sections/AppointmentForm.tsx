@@ -18,10 +18,6 @@ import {
   matchesNormalizedPhoneSearch,
   normalizeDigitsToAscii,
 } from '@/features/patients/patientIdentityContract';
-import {
-  matchesNormalizedPhoneSearch,
-  normalizeDigitsToAscii,
-} from '@/features/patients/patientIdentityContract';
 
 export type AppointmentPayload = {
   patient_id: string;

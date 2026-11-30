@@ -86,3 +86,20 @@ Based on live 19-route Build `#408` geometry inspection (`390px`, `320px+200%`, 
 - **TASK 04 — Modular Architecture Preflight (`REG-040`):** Authored `docs/architecture/GE0036F_MODULAR_MONOLITH_PREFLIGHT.md` covering all 14 domain modules, 4 navigation files, all 26 direct UI-to-Supabase callers, versioned public contracts, phased extraction roadmap, and zero-downtime rollback plan; respected `prefers-reduced-motion` in `FavoriteModules.tsx`.
 - **TASK 05 — Evidence & Strict Gate Honesty:** All local unit/production tests, TypeScript check, Vite production build, asset verification, Android `compile_applet`, Chromium Playwright E2E (`44/44`), security audit, and real UI screenshots executed locally; **WebKit E2E = `NOT RUN / BLOCKED IN SANDBOX`** (missing GTK-4/GStreamer system libraries; runs on GitHub Actions `ubuntu-24.04`). **NO PUSH, NO MERGE, NO RELEASE, NO LIVE DB MUTATION performed.**
 
+---
+
+## 7. `GE-0036F.02` Independent Boundary Audit & Appointments V1/V2 Pilot Summary (NO PUSH / NO MERGE / NO RELEASE / NO LIVE DB WRITES)
+
+- **Closed Findings (`REG-041` .. `REG-045`):**
+  - **MOD-001 (`REG-041`):** Eliminated split `staff_salaries.update` + `finance_transactions.insert` in `StaffSection.tsx`; routed through `postStaffSalaryPaymentCommand` (`src/features/finance/financialOperationalCommands.ts`) backed by prepared isolated migration `supabase/migrations/20261205000000_ge0036f02_atomic_salary_and_ledger_commands.sql` (`post_staff_salary_payment_atomic` & `reverse_staff_salary_payment_atomic`, **NOT applied live**). Absent RPC fails closed truthfully (`RPC_NOT_DEPLOYED`).
+  - **MOD-002 (`REG-042`):** Eliminated raw `finance_transactions.insert` in `CalendarSection.tsx`; routed through `postGeneralFinanceTransactionCommand` (`post_general_ledger_transaction_atomic`, **NOT applied live**) with RBAC, closed-period lock, balanced double-entry journal verification, idempotency, offline queue/replay, and draft preservation on `rejected`/`unknown`.
+  - **MOD-003 (`REG-043`):** Eliminated silent `reminders.insert` in `CalendarSection.tsx`; routed through `createReminderCommand` (`src/features/reminders/reminderCommandService.ts`) distinguishing `confirmed`/`queued`/`rejected`/`unknown` and preserving user drafts on failure.
+  - **MOD-007 & MOD-008 (`REG-044`):** Created checked 19-route `src/app/navigation/routeRegistry.ts` keeping `accessControl.ts` strictly independent; hardened `src/navigation/urlRouter.ts` with a strict non-sensitive allowlist stripping `query`, phone numbers, national IDs, and patient names from URL hashes.
+  - **Step 2 & Step 3 (`REG-045`):** Reconciled `docs/architecture/MODULE_MANIFEST.json` & `MODULE_CAPABILITY_CATALOG.md` (`tests/validate_catalog.test.cjs` 11/11); implemented shared authorized `appointmentsApplicationPort.ts` (minimal patient projection) + isolated opt-in `AppointmentsV2PilotView.tsx` (default V1) sharing identical record IDs, conflict engine, status transitions, RBAC, and `DataStateContract`.
+- **Remaining Open / Blocked Items (Honest Status):**
+  - `MOD-005` / `MOD-006` / `MOD-009`: Documented for phased clinical retention audit & cohesive domain splitting without risky broad rewrites.
+  - `MOD-010`: Migrations `20261204000000` and `20261205000000` remain **PREPARED / NOT APPLIED LIVE** pending isolated authenticated DB probe and owner authorization.
+  - **WebKit E2E:** `NOT RUN / BLOCKED IN SANDBOX` (requires GitHub Actions `ubuntu-24.04`).
+  - **Physical Android Device Upgrade:** `NOT VERIFIED` (pending owner testing on physical device; Build `408` untouched).
+
+

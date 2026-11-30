@@ -82,6 +82,8 @@ export interface QueuedFinanceCommandDraft {
   commandName:
     | 'post_patient_payment_v16'
     | 'post_installment_payment_atomic'
+    | 'post_staff_salary_payment_atomic'
+    | 'post_general_ledger_transaction_atomic'
     | 'reconcile_day_close_v16'
     | 'clear_check_v16';
   idempotencyKey: string;

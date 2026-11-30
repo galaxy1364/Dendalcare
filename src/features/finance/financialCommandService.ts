@@ -36,7 +36,20 @@ export {
   submitDayCloseCommand,
 } from './financialDayCloseAndInstruments';
 export { postInstallmentPaymentCommand } from './financialInstallmentCommand';
-import { postInstallmentPaymentCommand } from './financialInstallmentCommand';
+export {
+  computeExactSalaryNetToman,
+  OPERATIONAL_FINANCE_CONTRACT_VERSION,
+  postGeneralFinanceTransactionCommand,
+  postStaffSalaryPaymentCommand,
+  reverseStaffSalaryPaymentCommand,
+  type PostGeneralLedgerSuccessData,
+  type PostGeneralLedgerTransactionInput,
+  type PostStaffSalaryPaymentInput,
+  type PostStaffSalarySuccessData,
+  type ReverseStaffSalaryInput,
+  type ReverseStaffSalarySuccessData,
+} from './financialOperationalCommands';
+import { executeQueuedFinanceReplay } from './financialCommandReplay';
 
 export function computeDeterministicTreatmentAllocations(
   amountToman: number,
@@ -434,66 +447,5 @@ export async function replayQueuedFinanceCommands(
   actorContext?: FinanceActorContext,
   client: typeof rawSupabase = rawSupabase
 ): Promise<{ replayed: number; blocked: number; remaining: number; errorCode?: string }> {
-  const actor = resolveFinanceActor(actorContext);
-  const drafts = getQueuedFinanceDrafts();
-  if (drafts.length === 0) return { replayed: 0, blocked: 0, remaining: 0 };
-
-  if (actor.sessionStatus === 'unauthorized' || actor.role === 'unauthorized') {
-    return {
-      replayed: 0,
-      blocked: drafts.length,
-      remaining: drafts.length,
-      errorCode: 'UNAUTHORIZED_MEMBERSHIP_REPLAY_BLOCKED',
-    };
-  }
-
-  let replayed = 0;
-  let blocked = 0;
-  const keep: QueuedFinanceCommandDraft[] = [];
-
-  for (const d of drafts) {
-    if (d.projectRef !== SUPABASE_PROJECT_REF || d.tenantId !== actor.tenantId || d.branchId !== actor.branchId) {
-      blocked += 1;
-      keep.push(d);
-      continue;
-    }
-    if (d.commandName === 'post_patient_payment_v16') {
-      const r = await postPatientPaymentCommand(
-        {
-          patientId: String(d.payload.patientId || ''),
-          amountInput: Number(d.payload.amountToman || 0),
-          paymentMethod: (d.payload.paymentMethod as any) || 'cash',
-          businessDate: String(d.payload.businessDate || todayGregorian()),
-          allocations: Array.isArray(d.payload.allocations) ? (d.payload.allocations as ChargeAllocationInput[]) : [],
-          idempotencyKey: d.idempotencyKey,
-          actorContext,
-        },
-        client
-      );
-      if (r.resolution === 'confirmed') replayed += 1;
-      else keep.push(d);
-    } else if (d.commandName === 'post_installment_payment_atomic') {
-      const r = await postInstallmentPaymentCommand(
-        {
-          patientId: String(d.payload.patientId || ''),
-          installmentId: String(d.payload.installmentId || ''),
-          amountInput: Number(d.payload.amountToman || 0),
-          expectedPaidMonths: Number(d.payload.expectedPaidMonths ?? 0),
-          businessDate: String(d.payload.businessDate || todayGregorian()),
-          description: d.payload.description ? String(d.payload.description) : undefined,
-          providerStaffId: d.payload.providerStaffId ? String(d.payload.providerStaffId) : null,
-          idempotencyKey: d.idempotencyKey,
-          actorContext,
-        },
-        client
-      );
-      if (r.resolution === 'confirmed') replayed += 1;
-      else keep.push(d);
-    } else {
-      keep.push(d);
-    }
-  }
-
-  saveQueuedFinanceDrafts(keep);
-  return { replayed, blocked, remaining: keep.length };
+  return executeQueuedFinanceReplay(postPatientPaymentCommand, actorContext, client);
 }

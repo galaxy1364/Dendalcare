@@ -5,29 +5,23 @@ import { supabase, type Appointment, type Patient } from '@/lib/supabase';
 import { Sheet, ConfirmDialog } from '@/components/ui/Sheet';
 import { Input, EmptyState } from '@/components/ui/Form';
 import { AppointmentForm, type AppointmentPayload } from '@/components/sections/AppointmentForm';
-import { dateStrToJalali, faDayNames, jalaliToFa, toJalaliStr, todayGregorian, shiftGregorianDate } from '@/lib/jalali';
-import { suggestFreeTimeSlots } from '@/lib/appointments';
+import { faDayNames, jalaliToFa, toJalaliStr, todayGregorian, shiftGregorianDate } from '@/lib/jalali';
 import { subscribeGlobalFocus } from '@/lib/globalFocus';
 import { getMutationOutcome } from '@/lib/supabaseGuardian';
 import { HapticEngine } from '@/lib/hapticsAudio';
 import { useClinicShell } from '@/app/AppProviders';
 import { AdaptiveSplitView } from '@/design-system/primitives/AdaptiveLayout';
 import { SectionStatusBanner } from '@/components/shared/SectionStatusBanner';
+import { UNAVAILABLE_METRIC_SYMBOL } from '@/lib/dataStateContract';
 import {
-  combineTableStatuses,
-  getNonAccessibleStateCopyFa,
-  isDataAccessibleForMetrics,
-  shouldRenderTrueEmptyState,
-  UNAVAILABLE_METRIC_SYMBOL,
-} from '@/lib/dataStateContract';
-import {
-  matchesNormalizedPhoneSearch,
   normalizeIranianPhone,
   resolvePatientPhoneCandidates,
 } from '@/features/patients/patientIdentityContract';
 import { deleteAppointmentCommand, saveAppointmentCommand, transitionAppointmentStatusCommand } from '@/features/appointments/appointmentCommandService';
 import { AppointmentCallerIdPanel, AppointmentFreeSlotsPanel, AppointmentUnitsTimelinePanel, QuickNewPatientSheet, type ApptTabMode } from '@/features/appointments/AppointmentSubViews';
 import { AppointmentDayCardList } from '@/features/appointments/AppointmentDayCardList';
+import { buildAppointmentsDayViewModel, type AppointmentsUiVersion } from '@/features/appointments/appointmentsApplicationPort';
+import { AppointmentsV2PilotView } from '@/features/appointments/AppointmentsV2PilotView';
 
 export function Appointments() {
   const { effectiveRole } = useClinicShell();
@@ -46,11 +40,7 @@ export function Appointments() {
     refresh: refreshPatients,
   } = useRealtimeTable<Patient>('patients');
 
-  const sectionStatus = combineTableStatuses([appointmentsStatus, patientsStatus]);
-  const sectionStale = appointmentsStale || patientsStale;
-  const sectionError = appointmentsError || patientsError;
-  const metricsAccessible = isDataAccessibleForMetrics(appointmentsStatus, appointmentsStale);
-
+  const [uiVersion, setUiVersion] = useState<AppointmentsUiVersion>('v1');
   const [tabMode, setTabMode] = useState<ApptTabMode>('daily');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -75,56 +65,35 @@ export function Appointments() {
       if (payload.date) setCurrentDate(payload.date);
       if (payload.subTab) setTabMode(payload.subTab as ApptTabMode);
       if (payload.query) { setSearchQuery(payload.query); setSearchOpen(true); }
+      if (payload.filters?.uiVersion === 'v2' || payload.filters?.uiVersion === 'v1') {
+        setUiVersion(payload.filters.uiVersion);
+      }
     });
   }, []);
 
-  const weekDays = useMemo(() => {
-    const jsDay = new Date(currentDate + 'T00:00:00').getDay();
-    const iranDayOfWeek = (jsDay + 1) % 7;
-    const start = shiftGregorianDate(currentDate, -iranDayOfWeek);
-    return Array.from({ length: 7 }, (_, i) => {
-      const ds = shiftGregorianDate(start, i);
-      const weekday = new Date(ds + 'T00:00:00').getDay();
-      return {
-        date: ds,
-        day: dateStrToJalali(ds).jd,
-        dayName: faDayNames[weekday],
-        isToday: ds === today,
-        count: appointments.filter((a) => a.appointment_date === ds && a.status !== 'cancelled').length,
-      };
-    });
-  }, [currentDate, appointments, today]);
+  const viewModel = useMemo(
+    () =>
+      buildAppointmentsDayViewModel({
+        appointments,
+        patients,
+        appointmentsStatus,
+        patientsStatus,
+        appointmentsStale,
+        patientsStale,
+        currentDate,
+        todayDate: today,
+        searchQuery,
+      }),
+    [appointments, patients, appointmentsStatus, patientsStatus, appointmentsStale, patientsStale, currentDate, today, searchQuery]
+  );
 
-  const dayAppts = useMemo(() => {
-    let list = appointments.filter((a) => a.appointment_date === currentDate).sort((a, b) => a.appointment_time.localeCompare(b.appointment_time));
-    const q = searchQuery.trim().toLowerCase();
-    if (q) {
-      list = list.filter((a) => {
-        const p = patients.find((pt) => pt.id === a.patient_id);
-        const pName = p ? `${p.first_name} ${p.last_name}`.toLowerCase() : '';
-        return (
-          pName.includes(q) ||
-          matchesNormalizedPhoneSearch(p?.phone, searchQuery) ||
-          (a.room && a.room.toLowerCase().includes(q)) ||
-          a.type.toLowerCase().includes(q)
-        );
-      });
-    }
-    return list;
-  }, [appointments, currentDate, searchQuery, patients]);
-
-  const weekStats = useMemo(() => {
-    const weekDates = weekDays.map((w) => w.date);
-    const weekAppts = appointments.filter((a) => weekDates.includes(a.appointment_date));
-    return {
-      total: weekAppts.length,
-      today: appointments.filter((a) => a.appointment_date === today).length,
-      completed: weekAppts.filter((a) => a.status === 'completed').length,
-      pending: weekAppts.filter((a) => a.status === 'scheduled' || a.status === 'confirmed').length,
-    };
-  }, [appointments, weekDays, today]);
-
-  const dayFreeSlots = useMemo(() => suggestFreeTimeSlots(appointments, currentDate, 30, null, { bufferMin: 10 }), [appointments, currentDate]);
+  const { sectionStatus, isStale: sectionStale, metricsAccessible, weekDays, dayFreeSlots } = viewModel;
+  const sectionError = appointmentsError || patientsError;
+  const dayAppts = viewModel.dayAppointments as Appointment[];
+  const weekStats = {
+    ...viewModel.weekStats,
+    today: appointments.filter((a) => a.appointment_date === today).length,
+  };
 
   const callerLookupResult = useMemo(
     () => resolvePatientPhoneCandidates(incomingPhone, patients),
@@ -205,13 +174,10 @@ export function Appointments() {
 
   const isToday = currentDate === today;
   const currentDayName = faDayNames[new Date(currentDate + 'T00:00:00').getDay()];
-
-  const nonAccessibleApptCopy = !metricsAccessible
-    ? getNonAccessibleStateCopyFa(appointmentsStatus, 'نوبت‌های کلینیک', appointmentsStale)
-    : null;
+  const nonAccessibleApptCopy = viewModel.nonAccessibleCopy;
 
   return (
-    <div className="space-y-2.5 pb-2 animate-fade-in-up">
+    <div className="space-y-2.5 pb-2 animate-fade-in-up" data-appointments-ui-version={uiVersion}>
       <SectionStatusBanner
         status={sectionStatus}
         isStale={sectionStale}
@@ -271,6 +237,20 @@ export function Appointments() {
               );
             })}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setUiVersion((v) => (v === 'v1' ? 'v2' : 'v1'))}
+            aria-label={uiVersion === 'v1' ? 'پیش‌نمایش نسخه V2 نوبت‌دهی' : 'بازگشت به نسخه V1 نوبت‌دهی'}
+            data-testid="appointments_ui_version_toggle"
+            className={`min-h-[var(--md-touch-min,48px)] px-2.5 h-12 rounded-2xl text-xs font-extrabold shrink-0 transition-all border ${
+              uiVersion === 'v2'
+                ? 'bg-[#087C76] text-white border-[#087C76]'
+                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/80'
+            }`}
+          >
+            {uiVersion === 'v2' ? 'V2' : 'V1'}
+          </button>
 
           <button
             onClick={() => openNew('')}
@@ -410,7 +390,19 @@ export function Appointments() {
 
       {actionError && <p className="text-xs text-red-500 bg-red-50 rounded-xl p-2.5">{actionError}</p>}
 
-      {shouldRenderTrueEmptyState(appointmentsStatus, dayAppts.length, appointmentsStale) ? (
+      {uiVersion === 'v2' ? (
+        <AppointmentsV2PilotView
+          viewModel={viewModel}
+          effectiveRole={effectiveRole}
+          currentDate={currentDate}
+          onSelectDate={setCurrentDate}
+          onSwitchToV1={() => setUiVersion('v1')}
+          onOpenNew={openNew}
+          onOpenEdit={openEdit}
+          onStatusChange={handleStatusChange}
+          onRequestDelete={setDeleteId}
+        />
+      ) : viewModel.trueEmpty ? (
         <EmptyState icon={<CalendarDays size={28} />} title="نوبتی برای این روز ثبت نشده" subtitle="برای ثبت نوبت جدید بدون تداخل روی «+ نوبت جدید» بزنید" color="#F59E0B" />
       ) : dayAppts.length === 0 && nonAccessibleApptCopy ? (
         <div data-testid={`appointments_${nonAccessibleApptCopy.testId}`} className="glass-card p-5 text-center space-y-1.5">

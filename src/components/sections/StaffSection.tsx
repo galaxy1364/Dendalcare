@@ -31,6 +31,7 @@ import {
 import { ModuleChipPager } from '@/components/ui/ModuleChipPager';
 import { getMutationOutcome } from '@/lib/supabaseGuardian';
 import { HapticEngine } from '@/lib/hapticsAudio';
+import { postStaffSalaryPaymentCommand } from '@/features/finance/financialCommandService';
 
 const ROLES = [
   { value: 'manager', label: 'مدیر کلینیک (پزشک ارشد)' },
@@ -754,6 +755,8 @@ function StaffForm({
 function SalariesTab({ salaries, staff }: { salaries: StaffSalary[]; staff: Staff[]; finance: FinanceTransaction[] }) {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [payingId, setPayingId] = useState<string | null>(null);
+  const [salaryFeedback, setSalaryFeedback] = useState<{ resolution: 'confirmed' | 'queued' | 'rejected' | 'unknown'; message: string } | null>(null);
   const [form, setForm] = useState({ staff_id: '', base_salary: '', bonus: '', deductions: '', notes: '' });
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -792,20 +795,28 @@ function SalariesTab({ salaries, staff }: { salaries: StaffSalary[]; staff: Staf
   };
 
   const paySalary = async (sal: StaffSalary) => {
-    const total = Number(sal.base_salary) + Number(sal.bonus) - Number(sal.deductions) + Number(sal.share_amount);
-    const res = await supabase.from('staff_salaries').update({ status: 'paid', total_paid: total, pay_date: todayGregorian() }).eq('id', sal.id);
-    const outcome = getMutationOutcome(res);
-    if (outcome === 'error') { HapticEngine.error(); return; }
-    await supabase.from('finance_transactions').insert({
-      type: 'expense',
-      category: 'salary',
-      amount: total,
-      transaction_date: todayGregorian(),
+    if (payingId === sal.id) return;
+    setPayingId(sal.id);
+    setSalaryFeedback(null);
+    const cmd = await postStaffSalaryPaymentCommand({
+      salaryId: sal.id,
+      staffId: sal.staff_id || '',
+      payYear: sal.pay_year,
+      payMonth: sal.pay_month,
+      baseSalary: sal.base_salary,
+      bonus: sal.bonus,
+      deductions: sal.deductions,
+      shareAmount: sal.share_amount,
+      currentStatus: sal.status,
+      paymentMethod: 'transfer',
+      businessDate: todayGregorian(),
       description: `حقوق ${faMonths[sal.pay_month - 1]} ${sal.pay_year}`,
-      payment_method: 'transfer',
     });
-    if (outcome === 'confirmed') HapticEngine.success();
-    else HapticEngine.warning();
+    setPayingId(null);
+    setSalaryFeedback({ resolution: cmd.resolution, message: cmd.messageFa });
+    if (cmd.resolution === 'confirmed') HapticEngine.success();
+    else if (cmd.resolution === 'queued') HapticEngine.warning();
+    else HapticEngine.error();
   };
   const del = async (id: string) => {
     const res = await supabase.from('staff_salaries').delete().eq('id', id);
@@ -831,6 +842,21 @@ function SalariesTab({ salaries, staff }: { salaries: StaffSalary[]; staff: Staf
           </button>
         </div>
       </div>
+      {salaryFeedback && (
+        <div
+          data-testid="staff_salary_command_feedback"
+          role="status"
+          className={`rounded-2xl p-3 text-xs font-bold border ${
+            salaryFeedback.resolution === 'confirmed'
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : salaryFeedback.resolution === 'queued'
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-red-50 text-red-800 border-red-200'
+          }`}
+        >
+          {salaryFeedback.message}
+        </div>
+      )}
       <Sheet
         open={showForm}
         onClose={() => setShowForm(false)}
@@ -907,10 +933,12 @@ function SalariesTab({ salaries, staff }: { salaries: StaffSalary[]; staff: Staf
                 <span className="text-sm font-black text-indigo-600">{total.toLocaleString('fa-IR')} ت</span>
                 {sal.status === 'pending' && (
                   <button
+                    data-testid={`staff_pay_salary_${sal.id}`}
+                    disabled={payingId === sal.id}
                     onClick={() => paySalary(sal)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-extrabold haptic"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-extrabold haptic disabled:opacity-60"
                   >
-                    <CheckCircle2 size={14} /> ثبت پرداخت
+                    <CheckCircle2 size={14} /> {payingId === sal.id ? 'در حال ثبت...' : 'ثبت پرداخت'}
                   </button>
                 )}
               </div>

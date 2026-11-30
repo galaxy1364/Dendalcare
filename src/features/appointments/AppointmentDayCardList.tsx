@@ -4,8 +4,7 @@ import { Badge } from '@/components/ui/Form';
 import { ContextMenuTrigger } from '@/components/ui/ContextMenu';
 import { jalaliToFa, toJalaliStr } from '@/lib/jalali';
 import { APT_TYPES, APPOINTMENT_STATUS, findSmartConflicts, minutesToTime, timeToMinutes } from '@/lib/appointments';
-import { canPerformAction } from '@/services/permissions/accessControl';
-import type { ClinicUserRole } from '@/lib/cloudSyncEngine';
+import { canPerformAction, type EffectiveClinicRole } from '@/services/permissions/accessControl';
 import { canTransitionAppointmentStatus } from '@/features/appointments/appointmentCommandService';
 import { STATUS_ACTIONS } from '@/features/appointments/AppointmentSubViews';
 
@@ -18,7 +17,7 @@ export function AppointmentDayCardList({
   onRequestDelete,
 }: {
   dayAppts: Appointment[];
-  effectiveRole: ClinicUserRole;
+  effectiveRole: EffectiveClinicRole;
   getPatient: (id: string | null) => Patient | undefined;
   onOpenEdit: (apt: Appointment) => void;
   onStatusChange: (apt: Appointment, nextStatus: string) => void;

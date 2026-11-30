@@ -508,11 +508,14 @@ export async function runAllGe0036f01SafetyAndContractTests(): Promise<Ge0036f01
       'GE-0036F.01 #7 (TASK 03 / REG-039): Appointments, Patients, Finance & Dashboard SmartBrief wire SectionStatusBanner + DataStateContract guards (zero false 0 / false empty / false settled)',
       () => {
         const appts = readSource('src/components/sections/Appointments.tsx');
+        const apptsPort = readSource('src/features/appointments/appointmentsApplicationPort.ts');
         assert(
           appts.includes('<SectionStatusBanner') &&
-            appts.includes('shouldRenderTrueEmptyState') &&
-            appts.includes('UNAVAILABLE_METRIC_SYMBOL'),
-          'Appointments.tsx must wire SectionStatusBanner and DataStateContract guards'
+            appts.includes('buildAppointmentsDayViewModel') &&
+            appts.includes('UNAVAILABLE_METRIC_SYMBOL') &&
+            apptsPort.includes('shouldRenderTrueEmptyState') &&
+            apptsPort.includes('getNonAccessibleStateCopyFa'),
+          'Appointments.tsx and appointmentsApplicationPort.ts must wire SectionStatusBanner and DataStateContract guards'
         );
 
         const patients = readSource('src/components/sections/Patients.tsx');

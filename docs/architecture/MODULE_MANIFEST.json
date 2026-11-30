@@ -1,0 +1,318 @@
+{
+  "manifestVersion": "1.0.0",
+  "checkpoint": "GE-0036F.02",
+  "continuity": "065",
+  "observedMainHead": "db80132a55dbcfb3277d7d944e0fa8dafe17bd8f",
+  "publishedBaselineRelease": {
+    "build": 408,
+    "sourceSha": "877900f45d1231e1a478d4736424a90ad274abfe"
+  },
+  "statusNote": "Proposed bounded-area ownership and public contracts reconciled with all 19 routes and current SQL baseline. Existing source/registry evidence is NOT live database or production runtime proof.",
+  "routesCount": 19,
+  "boundedAreasCount": 20,
+  "allRegisteredRoutes": [
+    "dashboard",
+    "services",
+    "customize_services",
+    "reports",
+    "patients",
+    "patient_form",
+    "appointments",
+    "appointment_form",
+    "calendar",
+    "treatments",
+    "treatment_form",
+    "lab",
+    "implants",
+    "finance",
+    "inventory",
+    "reminders",
+    "staff",
+    "messages",
+    "settings"
+  ],
+  "boundedAreas": [
+    {
+      "id": "dashboard",
+      "titleFa": "داشبورد",
+      "routes": ["dashboard"],
+      "evidence": "present",
+      "anchor": "src/features/dashboard/DashboardPage.tsx",
+      "proposedOwns": [],
+      "readContracts": ["patients", "appointments", "finance", "reminders", "treatments"],
+      "publicContracts": ["src/lib/dataStateContract.ts"],
+      "gate": "عدم دسترسی هرگز صفر؛ شمارش از read model مجاز"
+    },
+    {
+      "id": "patients",
+      "titleFa": "بیماران و Patient 360",
+      "routes": ["patients", "patient_form"],
+      "evidence": "present",
+      "anchor": "src/components/sections/Patients.tsx",
+      "proposedOwns": ["patients"],
+      "readContracts": [],
+      "publicContracts": ["src/features/patients/patientIdentityContract.ts"],
+      "gate": "عدم تطبیق خودکار مبهم؛ شناسه ثابت؛ چهار حالت آلرژی"
+    },
+    {
+      "id": "appointments",
+      "titleFa": "نوبت‌دهی",
+      "routes": ["appointments", "appointment_form"],
+      "evidence": "present",
+      "anchor": "src/components/sections/Appointments.tsx",
+      "proposedOwns": ["appointments"],
+      "readContracts": ["patients", "staff"],
+      "publicContracts": [
+        "src/features/appointments/appointmentCommandService.ts",
+        "src/features/appointments/appointmentsApplicationPort.ts"
+      ],
+      "uiPilot": {
+        "v1Anchor": "src/components/sections/Appointments.tsx",
+        "v2Anchor": "src/features/appointments/AppointmentsV2PilotView.tsx",
+        "defaultVersion": "v1",
+        "sharedPort": "src/features/appointments/appointmentsApplicationPort.ts"
+      },
+      "gate": "تداخل اتمیک؛ idempotency؛ حفظ ID و تاریخچه"
+    },
+    {
+      "id": "calendar",
+      "titleFa": "تقویم شمسی",
+      "routes": ["calendar"],
+      "evidence": "present",
+      "anchor": "src/components/sections/CalendarSection.tsx",
+      "proposedOwns": [],
+      "readContracts": ["appointments", "reminders", "finance", "staff"],
+      "publicContracts": [
+        "src/features/appointments/appointmentCommandService.ts",
+        "src/features/finance/financialOperationalCommands.ts",
+        "src/features/reminders/reminderCommandService.ts"
+      ],
+      "gate": "فقط خواندن read model؛ عملیات مالی و یادآوری از فرمان مالک"
+    },
+    {
+      "id": "treatments",
+      "titleFa": "درمان و چارت",
+      "routes": ["treatments", "treatment_form"],
+      "evidence": "present",
+      "anchor": "src/components/sections/Treatments.tsx",
+      "proposedOwns": ["treatments", "treatment_services"],
+      "readContracts": ["patients", "appointments"],
+      "publicContracts": [],
+      "gate": "عدم حذف سوابق بالینی معتبر؛ اصلاح با تاریخچه؛ ایمنی و مجوز"
+    },
+    {
+      "id": "lab",
+      "titleFa": "لابراتوار",
+      "routes": ["lab"],
+      "evidence": "partial",
+      "anchor": "src/components/sections/Lab.tsx",
+      "proposedOwns": ["lab_orders"],
+      "readContracts": ["patients", "treatments"],
+      "publicContracts": [],
+      "gate": "آزمون گردش کامل؛ هزینه بدون شمارش دوباره"
+    },
+    {
+      "id": "implants",
+      "titleFa": "ایمپلنت",
+      "routes": ["implants"],
+      "evidence": "partial",
+      "anchor": "src/components/sections/Implants.tsx",
+      "proposedOwns": ["implants"],
+      "readContracts": ["patients", "treatments"],
+      "publicContracts": [],
+      "gate": "سری ساخت و تاریخچه پایدار؛ آزمون عملیات مجاز"
+    },
+    {
+      "id": "finance",
+      "titleFa": "مالی و بیمه",
+      "routes": ["finance"],
+      "evidence": "partial",
+      "anchor": "src/components/sections/Finance.tsx",
+      "proposedOwns": [
+        "payments",
+        "finance_transactions",
+        "service_charges",
+        "journal_entries",
+        "daily_close_sessions",
+        "installments",
+        "checks",
+        "safteh"
+      ],
+      "readContracts": ["patients", "treatments"],
+      "publicContracts": [
+        "src/features/finance/financialCommandService.ts",
+        "src/features/finance/financialInstallmentCommand.ts",
+        "src/features/finance/financialOperationalCommands.ts"
+      ],
+      "gate": "تومان صحیح؛ توازن؛ اتمیک؛ idempotency؛ عدم ثبت ضمانت به عنوان درآمد"
+    },
+    {
+      "id": "inventory",
+      "titleFa": "انبار",
+      "routes": ["inventory"],
+      "evidence": "partial",
+      "anchor": "src/components/sections/Inventory.tsx",
+      "proposedOwns": ["inventory", "inventory_stock_movements"],
+      "readContracts": [],
+      "publicContracts": ["src/features/inventory/inventoryCommandService.ts"],
+      "gate": "عدم موجودی منفی؛ تراکنش اتمیک؛ تاریخچه تغییرات؛ RPC مستقر"
+    },
+    {
+      "id": "staff",
+      "titleFa": "پرسنل و حقوق",
+      "routes": ["staff"],
+      "evidence": "partial",
+      "anchor": "src/components/sections/StaffSection.tsx",
+      "proposedOwns": ["staff", "staff_salaries", "staff_shares"],
+      "readContracts": ["finance"],
+      "publicContracts": ["src/features/finance/financialOperationalCommands.ts"],
+      "gate": "پرداخت حقوق و دفتر کل در یک تراکنش؛ منع ثبت دوباره"
+    },
+    {
+      "id": "reminders",
+      "titleFa": "یادآوری",
+      "routes": ["reminders"],
+      "evidence": "partial",
+      "anchor": "src/components/sections/Reminders.tsx",
+      "proposedOwns": ["reminders"],
+      "readContracts": ["patients", "appointments", "finance", "lab", "implants", "inventory"],
+      "publicContracts": [
+        "src/features/reminders/reminderCommandService.ts",
+        "src/lib/deviceNotifications.ts"
+      ],
+      "gate": "عدم PHI در اعلان عمومی؛ تحویل نامعلوم صادقانه؛ فرمان مالک"
+    },
+    {
+      "id": "messages",
+      "titleFa": "پیام‌ها",
+      "routes": ["messages"],
+      "evidence": "partial",
+      "anchor": "src/components/sections/Messages.tsx",
+      "proposedOwns": ["messages"],
+      "readContracts": ["patients", "staff", "appointments"],
+      "publicContracts": [],
+      "gate": "ارسال intent با تحویل واقعی یکی نیست؛ حداقل داده"
+    },
+    {
+      "id": "reports",
+      "titleFa": "گزارش‌ها",
+      "routes": ["reports"],
+      "evidence": "partial",
+      "anchor": "src/features/reports/ReportsPage.tsx",
+      "proposedOwns": [],
+      "readContracts": ["finance", "patients", "appointments", "treatments", "inventory"],
+      "publicContracts": ["src/lib/dataStateContract.ts"],
+      "gate": "مخرج و منبع مشخص؛ صفر کاذب ممنوع؛ خروجی مجاز"
+    },
+    {
+      "id": "settings",
+      "titleFa": "تنظیمات",
+      "routes": ["settings"],
+      "evidence": "present",
+      "anchor": "src/components/sections/SettingsSection.tsx",
+      "proposedOwns": ["clinic_settings", "advertisements"],
+      "readContracts": [],
+      "publicContracts": [],
+      "gate": "مجوز سمت سرور؛ بدون افشای secrets؛ حفظ تنظیمات نسخه‌دار"
+    },
+    {
+      "id": "service_directory",
+      "titleFa": "فهرست خدمات و شخصی‌سازی",
+      "routes": ["services", "customize_services"],
+      "evidence": "present",
+      "anchor": "src/components/sections/AllServicesScreen.tsx",
+      "proposedOwns": [],
+      "readContracts": [],
+      "publicContracts": ["src/app/navigation/routeRegistry.ts"],
+      "gate": "پایداری ID مسیر و migration تنظیمات؛ نقش معتبر"
+    },
+    {
+      "id": "caller_id",
+      "titleFa": "شناسه تماس",
+      "routes": [],
+      "surface": "overlay_or_embedded",
+      "evidence": "partial",
+      "anchor": "src/app/overlays/CallerIdAndWorkflowOverlays.tsx",
+      "proposedOwns": [],
+      "readContracts": ["patients", "appointments"],
+      "publicContracts": ["src/features/patients/patientIdentityContract.ts"],
+      "gate": "تأیید هویت؛ هیچ ادعای اتصال سخت‌افزاری بدون آزمون"
+    },
+    {
+      "id": "imaging",
+      "titleFa": "تصویربرداری",
+      "routes": [],
+      "surface": "overlay_or_embedded",
+      "evidence": "partial",
+      "anchor": "src/components/ui/PatientGalleryModal.tsx",
+      "proposedOwns": [],
+      "readContracts": ["patients", "treatments"],
+      "publicContracts": [],
+      "gate": "کنترل دسترسی فایل؛ حفظ اصل تصویر و metadata"
+    },
+    {
+      "id": "sterilization",
+      "titleFa": "استریلیزاسیون و تجهیزات",
+      "routes": [],
+      "surface": "planned",
+      "evidence": "planned",
+      "anchor": "planned",
+      "proposedOwns": [],
+      "readContracts": ["inventory"],
+      "publicContracts": [],
+      "gate": "ثبت تغییرناپذیر و ارتباط ابزار با encounter"
+    },
+    {
+      "id": "portal",
+      "titleFa": "پورتال بیمار",
+      "routes": [],
+      "surface": "planned",
+      "evidence": "planned",
+      "anchor": "planned",
+      "proposedOwns": [],
+      "readContracts": ["patients", "appointments"],
+      "publicContracts": [],
+      "gate": "احراز هویت مستقل بیمار؛ حداقل داده؛ جداسازی محیط"
+    },
+    {
+      "id": "intelligence",
+      "titleFa": "Mina Intelligence",
+      "routes": [],
+      "surface": "planned",
+      "evidence": "planned",
+      "anchor": "MinaIntelligenceFoundation",
+      "proposedOwns": [],
+      "readContracts": ["patients", "appointments", "finance", "inventory"],
+      "publicContracts": [],
+      "gate": "تأیید انسانی؛ provenance؛ منع تصمیم بالینی پرخطر خودکار"
+    }
+  ],
+  "migrationInventory": [
+    {
+      "file": "supabase/migrations/20261204000000_ge0036e_atomic_installment_and_inventory_rpcs.sql",
+      "status": "PREPARED_NOT_APPLIED_LIVE",
+      "rpcs": ["post_installment_payment_atomic", "adjust_inventory_stock_atomic"]
+    },
+    {
+      "file": "supabase/migrations/20261205000000_ge0036f02_atomic_salary_and_ledger_commands.sql",
+      "status": "PREPARED_NOT_APPLIED_LIVE",
+      "rpcs": [
+        "post_staff_salary_payment_atomic",
+        "reverse_staff_salary_payment_atomic",
+        "post_general_ledger_transaction_atomic"
+      ]
+    }
+  ],
+  "auditFindingsDisposition": {
+    "MOD-001": "CLOSED_LOCAL_CODE_AND_SQL_PREPARED",
+    "MOD-002": "CLOSED_LOCAL_CODE_AND_SQL_PREPARED",
+    "MOD-003": "CLOSED_LOCAL_CODE",
+    "MOD-004": "PARTIAL_CONTRACT_AND_APPOINTMENTS_PORT_ESTABLISHED",
+    "MOD-005": "DOCUMENTED_FOR_PHASED_CLINICAL_RETENTION_AUDIT",
+    "MOD-006": "PARTIAL_REMINDERS_COMMAND_AND_BOUNDARY_CATALOGED",
+    "MOD-007": "CLOSED_CHECKED_ROUTE_REGISTRY_WITH_INDEPENDENT_RBAC",
+    "MOD-008": "CLOSED_URL_PHI_ALLOWLIST_ENFORCED",
+    "MOD-009": "DOCUMENTED_COHESIVE_SPLIT_ROADMAP_WITHOUT_BEHAVIOR_DRIFT",
+    "MOD-010": "BLOCKED_ON_LIVE_DB_PARITY_VERIFICATION_NO_AUTO_APPLY"
+  }
+}
