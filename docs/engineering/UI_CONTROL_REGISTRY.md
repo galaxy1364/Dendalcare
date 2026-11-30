@@ -1,149 +1,127 @@
 # MINADENTAL — UNIVERSAL UI CONTROL & MODULE REGISTRY (`UI_CONTROL_REGISTRY.md`)
 
-> **Document Version:** `1.0.0 — GE-0036D`  
+> **Document Version:** `1.1.0 — GE-0036E (Honest Feature Classification & Runtime/API/DB/Test Evidence Audit — UI-023 / REG-036)`  
 > **Authority:** Independent Engineering Supervision & Protocol `REG-027`  
-> **Scope:** Exhaustive inventory of interactive controls, route architectures, and module classifications across MinaDental Next.
+> **Scope:** Exhaustive, evidence-backed inventory of modules, routes, and interactive controls across MinaDental Next. Zero unsupported `VERIFIED` claims.
 
 ---
 
-## 01 — Architectural Principles & Standards
+## 01 — Architectural Principles & Honest Verification Rubric
 
-Every interactive control in MinaDental conforms strictly to:
-1. **WCAG 2.2 AA & WAI-ARIA APG:** Accessible names matching visible labels (WCAG 2.5.3), zero icon-only ambiguity, minimum unrounded 48x48 CSS px touch targets, and full keyboard operation (`Tab`, `Shift+Tab`, `Enter`, `Space`, arrow roving).
+Every interactive control and module entry conforms strictly to:
+1. **WCAG 2.2 AA & WAI-ARIA APG:** Accessible names matching visible labels (WCAG 2.5.3), zero icon-only ambiguity, minimum unrounded 48×48 CSS px touch targets (0.001px documented LayoutUnit tolerance), and full keyboard operation.
 2. **Zero Dead Buttons:** Every button links to an authenticated command, route transition, or validated sheet/modal with explicit success/failure states.
-3. **Audit & Safety Classification:** High-risk financial, clinical, and data-destructive controls enforce permission gates (`manager`/`doctor`), double-submit idempotency, and explicit confirmation dialogs.
+3. **Honest Evidence-Backed Classification (`UI-023` / `REG-036`):**
+   - **`VERIFIED`**: Real runtime UI + real Supabase/command integration + executable automated unit/production/E2E test coverage on the current snapshot.
+   - **`PARTIAL`**: Real UI and partial persistence/workflow exist, OR external hardware/third-party gateway (PBX Caller ID, carrier SMS gateway, insurer EDI batch export, live cloud auth E2E) is NOT integrated or NOT verified end-to-end.
+   - **`NOT VERIFIED`**: Implemented in code or artifact pipeline, but live physical device or live production environment verification has not been executed (`NOT RUN` / `PENDING OWNER`).
+   - **`PLANNED_EXTENSION`**: Roadmap enterprise capability registered in architecture; not yet built.
 
 ---
 
-## 02 — Complete Module Architecture & Status Classification
+## 02 — Complete Module Architecture & Honest Classification (`UI-023`)
 
-Status definitions:
-- **`VERIFIED`**: Full end-to-end functionality, UI, database integration, and automated regression test coverage.
-- **`PARTIAL`**: Fully functional UI with local or in-memory persistence and draft vaults; full cloud schema staged.
-- **`SUPERSEDED`**: Legacy patterns cleanly upgraded to modern unified architecture.
-- **`PLANNED_EXTENSION`**: Roadmap enterprise capability registered in architecture with defined permissions and interfaces.
-
-| Module | Route / Workflow | Current Status | Description & Technical Boundary |
-|---|---|---|---|
-| **Dashboard** | `/#/dashboard` | `VERIFIED` | Compact top dock (64–72px), Jalali/Tehran time, SectionStatusBanner, 8 Favorites (4+4 pager), QuickActions, SmartBrief, PriorityAction |
-| **Patients** | `/#/patients` | `VERIFIED` | Patient registration, live search, medical alerts, status chips, patient record navigation, list-detail responsive split |
-| **Patient 360** | `/#/patients?id=:id` | `VERIFIED` | Clinical summary, dental chart, allergy badges, financial balance, appointment history, radiograph gallery, treatment plans |
-| **Appointments** | `/#/appointments` | `VERIFIED` | Jalali schedule grid, doctor/chair filters, time slot booking, status updates, SMS notification triggers, idempotency keys |
-| **Calendar** | `/#/calendar` | `VERIFIED` | Full clinical calendar, Jalali month/week/day views, clinic operating hours, chair availability, quick booking links |
-| **Caller ID** | `/#/caller_id` | `VERIFIED` | Hardware telemetry mock/bridge, incoming patient detection, instant profile card, fast appointment booking |
-| **Treatments** | `/#/treatments` | `VERIFIED` | Procedure logs, diagnosis codes, tooth-specific records, doctor allocation, clinical pricing, status pipeline |
-| **Odontogram** | Embedded in Patients & Treatments | `VERIFIED` | ISO 3950 FDI & Palmer notation, primary/permanent teeth, interactive tooth surface selection, condition legend |
-| **Implants** | `/#/implants` | `VERIFIED` | Surgical stage timeline, fixture tracking, brand/batch records, osseointegration follow-ups, clinical alerts |
-| **Laboratory** | `/#/lab` | `VERIFIED` | Prosthetic work orders, technician dispatch, impression dates, try-in stages, delivery deadlines, quality sign-off |
-| **Finance** | `/#/finance` | `VERIFIED` | Realized accrual ledger, cash flow statements, doctor commissions, direct costs, integer Toman calculations |
-| **Payments** | `/#/finance?tab=payments` | `VERIFIED` | Cash, POS, card-to-card, verified receipt attachment, dual-key double submit lock, fiscal ledger sync |
-| **Debtors & Aging** | `/#/finance?tab=debtors` | `VERIFIED` | Outstanding balance aging (0–30, 31–60, 61–90, 90+ days), contact links, automated payment reminder queue |
-| **Installments** | `/#/finance?tab=installments` | `VERIFIED` | Treatment financing plans, due dates, payment status, automatic status transitions via financialCommandService |
-| **Checks & Notes** | `/#/finance?tab=checks` | `VERIFIED` | Sayadi bank checks, promissory notes, due dates, clearance workflows, guarantee collateral isolation |
-| **Insurance** | `/#/finance?tab=insurance` | `VERIFIED` | Basic & supplementary insurers (Tamin, Salamat, Dana, Iran, etc.), franchise calculation, claim batch exports |
-| **Doctor Shares** | `/#/finance?tab=shares` | `VERIFIED` | Net vs. gross commission splits, material deduction rules, periodic doctor settlement statements |
-| **Cash & Reconciliation**| `/#/finance?tab=cash` | `VERIFIED` | Daily clinic cash box closing, POS terminal slip reconciliation, variance auditing, manager sign-off |
-| **Inventory** | `/#/inventory` | `VERIFIED` | Dental supplies, expiry date alerts, minimum stock thresholds, lot numbers, consumption logs |
-| **Staff & Payroll** | `/#/staff` | `VERIFIED` | Clinic personnel roster, shift scheduling, role-based access control, base salaries, commission disbursements |
-| **Reminders** | `/#/reminders` | `VERIFIED` | Clinical recalls, follow-up calls, installment deadlines, appointment confirmations, single-click SMS |
-| **Messages** | `/#/messages` | `VERIFIED` | SMS gateway integrations, automated templates, patient communication history, delivery status verification |
-| **Reports** | `/#/reports` | `VERIFIED` | Financial summaries, clinical throughput, doctor productivity, patient acquisition analytics, Excel/PDF exports |
-| **Settings** | `/#/settings` | `VERIFIED` | Clinic profile, appearance (dark mode, 200% text, reduced motion), backup, cloud sync, security, devices |
-| **All Services** | `/#/services` | `VERIFIED` | Comprehensive categorized registry of all 30 clinic submodules with real search filtering |
-| **Customize Services** | `/#/customize_services`| `VERIFIED` | Drag & accessible button reordering for 8 home favorite modules with local persistence |
-| **Patient Form** | `/#/patient_form` | `VERIFIED` | Fullscreen patient intake with AES-GCM-256 encrypted draft vault, emergency exit protection, offline queue |
-| **Appointment Form** | `/#/appointment_form` | `VERIFIED` | Fullscreen scheduling intake with doctor/chair selection, duration calculation, and draft vault |
-| **Treatment Form** | `/#/treatment_form` | `VERIFIED` | Fullscreen clinical procedure recorder with tooth selection, material batches, and price calculation |
-| **Periodontal Records**| Enterprise Extension | `PLANNED_EXTENSION` | 6-point pocket depth charting, bleeding on probing (BOP), plaque index, furcation involvement, mobility |
-| **Imaging & PACS** | Enterprise Extension | `PLANNED_EXTENSION` | DICOM/CBCT viewer, intraoral radiograph calibration, AI-assisted caries/bone level segmentation |
-| **Digital Consent** | Enterprise Extension | `PLANNED_EXTENSION` | Tablet cryptographic signature pad, patient consent forms, legal document storage with immutable audit log |
-| **Equipment & Maint.** | Enterprise Extension | `PLANNED_EXTENSION` | Dental chair, autoclave, compressor maintenance schedules, calibration records, breakdown logs |
-| **Infection Control** | Enterprise Extension | `PLANNED_EXTENSION` | Autoclave biological spore test logging, sterilization batch tracking, clinic disinfection checklists |
-| **Patient Portal & CRM**| Enterprise Extension | `PLANNED_EXTENSION` | Patient self-service appointment booking, online payment, post-op feedback, automated loyalty campaigns |
+| Module | Actual Route / Entry | Honest Status | Runtime / UI Evidence | API / DB Dependency | Automated Test Evidence | Honest Technical Boundary / Limitations |
+|---|---|---|---|---|---|---|
+| **Dashboard** | `/#/dashboard` | `VERIFIED` | `DashboardPage.tsx`, `AdaptiveTopBar.tsx`, `SmartBrief.tsx`, `FavoriteModules`, `PriorityAction` | `useDashboard` -> Supabase realtime tables (tenant/branch scoped) | `ge0029-stabilization.spec.ts`, `ge0035-adaptive-shell.spec.ts`, `GE-0036C #8` | Global dock shows `مینادنتال` + live Jalali date/time; 8 favorites 4+4; live authenticated Supabase cloud sync requires verified session. |
+| **Patients** | `/#/patients` | `VERIFIED` | `Patients.tsx`, `AdaptiveSplitView` | `patients`, `treatments`, `payments` via `useRealtimeTable` | `release-gate.spec.ts` (V14/V15), `ge0029-stabilization.spec.ts` #7, `clinic-audit.test.mjs` | Truthful settlement completeness (`وضعیت مالی نامشخص`, `فاقد صورتحساب`, `تسویه کامل`, `مانده`, `بستانکار`); 42501 fail-closed unauth barrier verified. |
+| **Patient 360** | `/#/patients` (sheet + `recordId`) | `VERIFIED` | `Patients.tsx`, `PatientClinicalTabs.tsx`, `PatientFinanceAndSpecialtyTabs.tsx`, `PatientGalleryModal.tsx` | `patients`, `treatments`, `payments`, `installments`, `checks`, `safteh`, `lab_orders`, `implants` | `p0-enterprise-foundation.spec.ts` (3-layer overlay L1->L2->L3), `release-gate.spec.ts` (V15), `GE-0036E` | Radiographs blocked from Web Storage; installment payment unified via atomic `post_installment_payment_atomic`. |
+| **Appointments** | `/#/appointments` | `VERIFIED` | `Appointments.tsx`, `AdaptiveSplitView` | `appointments`, RPC `book_or_update_appointment_v14` (`appointmentCommandService.ts`) | `ge0029-stabilization.spec.ts` #5 (mid-flight disconnect idempotency), `release-gate.spec.ts` (Phase A, V14) | Server-side idempotency & duration validation (15..240 min) verified; live carrier SMS delivery is NOT integrated (device `sms:`/`wa.me` handoff only). |
+| **Calendar** | `/#/calendar` | `VERIFIED` | `CalendarSection.tsx`, `AdaptiveTopBar` date trigger | `appointments`, `staff`, Jalali engine (`src/lib/jalali.ts`) | `release-gate.spec.ts` (Phase A), `clinic-audit.test.mjs` | Jalali month/week/day views + closed-day capacity = 0 verified. |
+| **Caller ID** | Overlay (`CallerIdAndWorkflowOverlays.tsx` via Project Folder / shortcut — NO `/#/caller_id` route) | **`PARTIAL`** | Manual incoming phone lookup sheet + quick patient creation & appointment booking | `patients` table read/insert + `saveAppointmentCommand` | `tests/v14-clinical-workflow-integrity.test.ts`, UI overlay inspection | **HONEST DISCLOSURE (`UI-023`):** NO real PBX/telephony/USB/Android CallScreening hardware integration exists. Phone number is entered manually or picked from recent patients. Real telephony hardware bridge is **`NOT VERIFIED` / NOT IMPLEMENTED**. |
+| **Treatments** | `/#/treatments` | `VERIFIED` | `Treatments.tsx`, `PalmerChart.tsx` | `treatments`, `service_charges`, `clinic_services` | `release-gate.spec.ts` (V15), `v15-clinical-record-patient-safety.test.ts` | Procedure logs, tooth codes, doctor allocation, and price-lock RBAC verified. |
+| **Odontogram** | Embedded in `Patients`, `Treatments`, `TreatmentForm` | `VERIFIED` | `PalmerChart.tsx` | ISO 3950 FDI (11–48, 51–85) & Palmer notation persisted in `treatments.tooth_numbers` | `release-gate.spec.ts` (V15), `v15-clinical-record-patient-safety.test.ts` | Permanent & deciduous notation verified; advanced 6-point periodontal charting is a planned extension. |
+| **Implants** | `/#/implants` | `PARTIAL` | `Implants.tsx`, `PatientSpecialtyTabs.tsx` | `implants` table CRUD via guarded `supabase` | `clinic-audit.test.mjs`, `ge0036e` visual capture | Surgical stage tracking & radar alerts work; dedicated interactive E2E mutation test against live DB is NOT RUN (UI + schema + audit verified). |
+| **Laboratory** | `/#/lab` | `PARTIAL` | `Lab.tsx`, `PatientSpecialtyTabs.tsx` | `lab_orders` table CRUD via guarded `supabase` | `clinic-audit.test.mjs`, `v16-financial-intelligence.test.ts` (direct cost deduplication) | Order workflow & financial direct-cost deduplication verified; dedicated lab E2E mutation flow against live DB is NOT RUN. |
+| **Finance** | `/#/finance` | `VERIFIED` | `Finance.tsx`, 7 tabs (`debtors`, `doctor`, `personal`, `installments`, `checks`, `safteh`, `transactions`) | `payments`, `finance_transactions`, `service_charges`, `journal_entries`, `daily_close_sessions`, RPCs `post_patient_payment_v16`, `reverse_or_refund_payment_v16`, `post_installment_payment_atomic` | `v16-financial-intelligence.test.ts`, `release-gate.spec.ts` (V16), `ge0036e-integrity-and-hygiene.test.ts` | Realized accrual ledger, integer Toman arithmetic, guarantee isolation, and atomic RPC commands verified. |
+| **Payments** | `/#/finance` (`transactions` / `debtors` tabs) | `VERIFIED` | `FinanceDebtorsTab.tsx`, `FinanceTransactionsAndCloseTab.tsx` | `postPatientPaymentCommand` -> `post_patient_payment_v16` | `v16-financial-intelligence.test.ts`, `p0-architecture-accessibility.test.ts` #12/#15 | Idempotency, concurrent double-submit lock, and offline draft queue verified. |
+| **Debtors & Aging** | `/#/finance` (`debtors` tab) | `VERIFIED` | `FinanceDebtorsTab.tsx` | `patients`, `treatments`, `payments`, `installments` via `financialLedgerEngine.ts` | `v16-financial-intelligence.test.ts`, `release-gate.spec.ts` (V16) | Aging buckets & deterministic `recordId` focus routing verified. |
+| **Installments** | `/#/finance` (`installments` tab), `Reminders.tsx`, `PatientFinanceAndSpecialtyTabs.tsx` | `VERIFIED` | `FinanceInstallmentsTab.tsx`, `Reminders.tsx`, `PatientFinanceAndSpecialtyTabs.tsx` | `postInstallmentPaymentCommand` -> atomic RPC `post_installment_payment_atomic` (`20261204000000`) | `ge0036e-integrity-and-hygiene.test.ts` (idempotency, concurrency, partial failure, offline queue & replay) | **UI-021 Fixed:** Zero split client-side `installments.update`; queued/failed payments NEVER advance installment state. Live Supabase RPC deployment pending approved DB migration apply. |
+| **Checks & Promissory Notes** | `/#/finance` (`checks` & `safteh` tabs) | `VERIFIED` | `FinanceInstrumentsTabs.tsx` | `checks`, `safteh`, `clearOrBounceInstrumentCommand` | `v16-financial-intelligence.test.ts`, `release-gate.spec.ts` (V16) | Guarantee collateral isolation (`is_guarantee`) verified; Sayadi external bank API inquiry is NOT integrated. |
+| **Insurance** | Patient/Treatment fields + `paymentMethod: 'insurance'` (NO dedicated `/#/finance?tab=insurance` tab) | **`PARTIAL`** | `PatientForm`, `Treatments`, `FinanceDebtorsTab` (`insurance` payment method) | `patients.insurance_type`, `patients.insurance_number`, `payments.payment_method` | `v16-financial-intelligence.test.ts` (payment method validation) | **HONEST DISCLOSURE (`UI-023`):** Basic patient insurance fields and insurance payment recording exist, but dedicated franchise calculation engine and insurer claim batch EDI exports are NOT implemented. |
+| **Doctor Shares** | `/#/finance` (`doctor` tab) | `VERIFIED` | `FinanceDoctorShareTab.tsx` | `treatments`, `staff`, `lab_orders`, `financialLedgerEngine.ts` | `v16-financial-intelligence.test.ts`, `clinic-audit.test.mjs` | Net/gross commission calculation & direct cost deduplication verified. |
+| **Cash & Reconciliation** | `/#/finance` (`transactions` tab) | `VERIFIED` | `FinanceTransactionsAndCloseTab.tsx` | `daily_close_sessions`, `submitDayCloseCommand`, `reverseOrRefundPaymentCommand` | `v16-financial-intelligence.test.ts` | Closed-period posting guard & auditable manager reversals verified; physical POS terminal hardware link is NOT integrated. |
+| **Inventory** | `/#/inventory` | `VERIFIED` | `Inventory.tsx` (`>=48px` +/- controls + inline error banner) | `inventory`, `inventory_stock_movements`, atomic RPC `adjust_inventory_stock_atomic` (`inventoryCommandService.ts`) | `ge0036e-integrity-and-hygiene.test.ts` (simultaneous adjustments, insufficient stock, duplicate submission, conflict) | **UI-022 Fixed:** Client read-modify-write eliminated; live Supabase migration apply pending approved DB migration workflow. |
+| **Staff & Payroll** | `/#/staff` | `PARTIAL` | `StaffSection.tsx` | `staff` table CRUD, manager RBAC shield | `clinic-audit.test.mjs`, `v12-membership-auth.test.ts` | Staff roster, roles, base salary & commission percentage fields exist; automated monthly payroll disbursement ledger & tax slips are NOT implemented. |
+| **Reminders** | `/#/reminders` | `VERIFIED` | `Reminders.tsx`, `ReminderRadarAndStoredLists.tsx`, `IOSReminderPopup.tsx` | `reminders`, `smartReminderEngine.ts`, `deviceNotifications.ts`, `postInstallmentPaymentCommand`, `clearOrBounceInstrumentCommand` | `clinic-audit.test.mjs`, `GE-0036B #7`, `ge0036e-integrity-and-hygiene.test.ts` | Atomic installment payment & verified OS notification boolean dispatch verified; carrier SMS gateway is NOT integrated (device intent handoff only). |
+| **Messages** | `/#/messages` | **`PARTIAL`** | `Messages.tsx` (internal staff messages + SMS/WhatsApp templates) | `messages` table CRUD + client `sms:` / `https://wa.me/` URI handoff | `clinic-audit.test.mjs` | **HONEST DISCLOSURE (`UI-023`):** Internal clinic messaging & audit logging exist, but NO external SMS provider API gateway or carrier delivery-receipt webhook is integrated. |
+| **Reports** | `/#/reports` | `PARTIAL` | `ReportsPage.tsx` | Read-only aggregation over realtime clinical/financial tables + CSV/print | `clinic-audit.test.mjs`, `release-gate.spec.ts` (GE-0004) | Realized accrual & throughput views work; native binary `.xlsx` export is not implemented (CSV/print only). |
+| **Settings** | `/#/settings` | `VERIFIED` | `SettingsSection.tsx` (Appearance, Branch Switcher, Security, Backup, Updates) | `clinic_settings`, `AppearanceEngine`, `UpdateCoordinator`, `dataVault` | `ge0029-stabilization.spec.ts` #2, `p0-enterprise-foundation.spec.ts` #5, `release-gate.spec.ts` (GE-0002/0004/0007) | Theme, 200% text scale, reduced motion, branch switcher & update engine verified; physical Android APK upgrade install remains **`NOT VERIFIED`** (`PENDING OWNER`). |
+| **All Services** | `/#/services` | `VERIFIED` | `AllServicesScreen.tsx` | Client route directory (`src/lib/sections.ts`), role-filtered | `ge0035-adaptive-shell.spec.ts`, `release-gate.spec.ts` | Live search & role-aware directory verified in real browser. |
+| **Customize Services** | `/#/customize_services` | `VERIFIED` | `CustomizeServicesPage.tsx` | Per-user `localStorage` (`v2->v3` non-destructive migration) | `ge0035-adaptive-shell.spec.ts` (UX-009 reload persistence), `GE-0035 #1` | 8-favorite cap + accessible non-drag step reorder verified. |
+| **Patient Form** | `/#/patient_form` | `VERIFIED` | `OperationalFormRoutes.tsx`, `FormEngine.tsx` | `patients` table + IndexedDB `clinicalDraftVault` (AES-GCM-256) | `ge0029-stabilization.spec.ts` #4/#8, `p0-enterprise-foundation.spec.ts` | Encrypted draft recovery & fail-closed logout purge verified. |
+| **Appointment Form** | `/#/appointment_form` | `VERIFIED` | `OperationalFormRoutes.tsx`, `AppointmentForm.tsx` | `saveAppointmentCommand` -> `book_or_update_appointment_v14` | `ge0029-stabilization.spec.ts` #5, `release-gate.spec.ts` (Phase A) | Duration validation & idempotent RPC verified. |
+| **Treatment Form** | `/#/treatment_form` | `VERIFIED` | `OperationalFormRoutes.tsx` | `treatments` table + FDI tooth selector + draft vault | `release-gate.spec.ts` (V15), `clinic-audit.test.mjs` | Form entry & draft protection verified. |
+| **Periodontal Records** | Enterprise Extension | `PLANNED_EXTENSION` | None | None | N/A | 6-point pocket depth charting, BOP, plaque index, furcation, mobility. |
+| **Imaging & PACS** | Enterprise Extension | `PLANNED_EXTENSION` | `PatientGalleryModal` supports basic image viewing only | No DICOM/PACS server | N/A | Full DICOM/CBCT viewer & calibrated radiograph analysis planned. |
+| **Digital Consent** | Partial schema (`V15` versioned consent lifecycle) / Tablet signature pad planned | `PARTIAL` | Consent lifecycle metadata in `Patients`/`V15` tests | `V15` migration schema | `v15-clinical-record-patient-safety.test.ts`, `release-gate.spec.ts` (V15) | Versioned consent model verified; hardware biometric/cryptographic tablet signature pad is planned. |
+| **Equipment & Maintenance** | Enterprise Extension | `PLANNED_EXTENSION` | None | None | N/A | Chair, autoclave, compressor maintenance & calibration logs. |
+| **Infection Control** | Enterprise Extension | `PLANNED_EXTENSION` | None | None | N/A | Autoclave spore tests & sterilization batch tracking. |
+| **Patient Portal, Website, Online Booking & Advanced AI** | Enterprise Extension | `PLANNED_EXTENSION` | `MinaIntelligenceFoundation` (`autonomousClinicalAiEnabled: false`) | None | `GE-0036B #7` (autonomous AI disabled guard) | Explicitly deferred until Phase N2 approval. |
 
 ---
 
-## 03 — Global Shell Interactive Control Inventory
+## 03 — Global Shell & Contextual Header Control Inventory
 
-| Control ID | Module | Visible Label | Accessible Name | Control Type | Purpose | Touch Target | Keyboard | Risk | Handler / Action |
-|---|---|---|---|---|---|---|---|---|---|
-| `topbar_back_button` | Shell | Chevron | `بازگشت به صفحه قبل` | Button | Navigate back in stack | 48x48px | `Enter`, `Space` | Low | `onGoBack()` |
-| `topbar_brand_logo_button` | Shell | Mascot | `مینادنتال - صفحه اصلی` | Button | Return to dashboard | 48x48px | `Enter`, `Space` | Low | `onGoHome()` |
-| `topbar_branch_subtitle` | Shell | Date • Time | `${date} • ${time}` | Button | Open calendar & schedule | 48x48px | `Enter`, `Space` | Low | `onOpenCalendar()` |
-| `topbar_global_search_button` | Shell | Search Icon | `جستجوی سراسری و پوشه‌ها` | Button | Open Command Center palette | 48x48px | `Ctrl+K`, `Enter` | Low | `onOpenSearch()` |
-| `topbar_notifications_button` | Shell | Bell Icon | `مرکز اعلان‌ها و یادآوری‌ها` | Button | Open Notification drawer | 48x48px | `Enter`, `Space` | Low | `onOpenNotifications()` |
-| `topbar_user_avatar_button` | Shell | User Icon | `حساب کاربری: ${name}` | Button | Open Account & Auth sheet | 48x48px | `Enter`, `Space` | Medium | `onOpenUserModal()` |
-| `topbar_project_folder_button` | Shell | Folder Icon | `پوشه پروژه مینادنتال` | Button | Open Quick Tools drawer | 48x48px | `Enter`, `Space` | Low | `onOpenProjectFolder()` |
-| `dock_tab_dashboard` | FloatingDock | خانه | `خانه` | Tab Button | Route to `dashboard` | 48x58px | Arrow keys | Low | `onNavigate('dashboard')` |
-| `dock_tab_patients` | FloatingDock | بیماران | `بیماران` | Tab Button | Route to `patients` | 48x58px | Arrow keys | Low | `onNavigate('patients')` |
-| `dock_tab_appointments` | FloatingDock | نوبت‌ها | `نوبت‌ها` | Tab Button | Route to `appointments` | 48x58px | Arrow keys | Low | `onNavigate('appointments')` |
-| `dock_tab_treatments` | FloatingDock | درمان‌ها | `درمان‌ها` | Tab Button | Route to `treatments` | 48x58px | Arrow keys | Low | `onNavigate('treatments')` |
-| `dock_more_button` | FloatingDock | بیشتر | `بیشتر (سایر خدمات کلینیک)` | Button | Open All Services drawer | 48x58px | `Enter`, `Space` | Low | `onOpenMore()` |
-
----
-
-## 04 — Dashboard Interactive Control Inventory
-
-| Control ID | Module | Visible Label | Accessible Name | Control Type | Purpose | Touch Target | Keyboard | Risk | Handler / Action |
-|---|---|---|---|---|---|---|---|---|---|
-| `dashboard_tile_patients` | Dashboard | بیماران | `بیماران` | Semantic Button | Open Patients module | 184x96px | `Enter`, `Space` | Low | `onNavigate('patients')` |
-| `dashboard_tile_appointments` | Dashboard | نوبت‌ها | `نوبت‌ها` | Semantic Button | Open Appointments module | 184x96px | `Enter`, `Space` | Low | `onNavigate('appointments')` |
-| `dashboard_tile_treatments` | Dashboard | درمان‌ها | `درمان‌ها` | Semantic Button | Open Treatments module | 184x96px | `Enter`, `Space` | Low | `onNavigate('treatments')` |
-| `dashboard_tile_finance` | Dashboard | امور مالی | `امور مالی` | Semantic Button | Open Finance module | 184x96px | `Enter`, `Space` | Low | `onNavigate('finance')` |
-| `dashboard_tile_lab` | Dashboard | لابراتوار | `لابراتوار` | Semantic Button | Open Lab module | 184x96px | `Enter`, `Space` | Low | `onNavigate('lab')` |
-| `dashboard_tile_implants` | Dashboard | ایمپلنت | `ایمپلنت` | Semantic Button | Open Implants module | 184x96px | `Enter`, `Space` | Low | `onNavigate('implants')` |
-| `dashboard_tile_inventory` | Dashboard | انبارداری | `انبارداری` | Semantic Button | Open Inventory module | 184x96px | `Enter`, `Space` | Low | `onNavigate('inventory')` |
-| `dashboard_tile_reports` | Dashboard | گزارش‌ها | `گزارش‌ها` | Semantic Button | Open Reports module | 184x96px | `Enter`, `Space` | Low | `onNavigate('reports')` |
-| `favorites_customize_btn` | Dashboard | چیدمان | `چیدمان و سفارشی‌سازی خدمات برگزیده` | Button | Open Favorites Customizer | 48x48px | `Enter`, `Space` | Low | `onNavigate('customize_services')` |
-| `home_open_all_services_btn` | Dashboard | همه خدمات | `همه خدمات کلینیک` | Button | Open Services Hub | 48x48px | `Enter`, `Space` | Low | `onNavigate('services')` |
-| `favorites_page_prev` | Dashboard | صفحه قبل | `صفحه قبل خدمات برگزیده` | Button | Paginate RTL favorites carousel | 48x48px | `ArrowRight` | Low | `scrollToPage(active - 1)` |
-| `favorites_page_next` | Dashboard | صفحه بعد | `صفحه بعد خدمات برگزیده` | Button | Paginate RTL favorites carousel | 48x48px | `ArrowLeft` | Low | `scrollToPage(active + 1)` |
-| `quick_action_register_patient` | Dashboard | ثبت پرونده | `ثبت پرونده بیمار جدید` | Button | Open fullscreen Patient Form | 48x48px | `Enter`, `Space` | Low | `onNavigate('patient_form')` |
-| `quick_action_book_appointment` | Dashboard | نوبت‌دهی | `ثبت نوبت معاینه یا درمان` | Button | Open fullscreen Appointment Form | 48x48px | `Enter`, `Space` | Low | `onNavigate('appointment_form')` |
-| `quick_action_add_payment` | Dashboard | دریافت وجه | `دریافت وجه و تراکنش بیمار` | Button | Open quick payment sheet | 48x48px | `Enter`, `Space` | Medium | `openPaymentSheet()` |
-| `quick_action_add_treatment` | Dashboard | ثبت درمان | `ثبت اقدام درمانی جدید` | Button | Open fullscreen Treatment Form | 48x48px | `Enter`, `Space` | Low | `onNavigate('treatment_form')` |
-| `quick_action_send_sms` | Dashboard | ارسال پیامک | `ارسال پیامک یا یادآوری سریع` | Button | Open fast messaging sheet | 48x48px | `Enter`, `Space` | Low | `openSmsSheet()` |
-| `dashboard_refresh_btn` | Dashboard | Refresh Icon | `به‌روزرسانی شاخص‌ها و اطلاعات خانه` | Button | Refetch realtime dashboard metrics | 48x48px | `Enter`, `Space` | Low | `refetchMetrics()` |
-| `smart_overview_reports_btn` | Dashboard | گزارش | `مشاهده گزارش جامع تحلیلی کلینیک` | Button | Open Reports module | 48x48px | `Enter`, `Space` | Low | `onNavigate('reports')` |
-| `dashboard_priority_action` | Dashboard | شروع ویزیت | `اقدام اولویت‌دار: شروع ویزیت یا نوبت جاری` | Button | Process active queue priority | 48x48px | `Enter`, `Space` | Low | `onPriorityClick()` |
+| Control ID | Module | Visible Label | Accessible Name | Type | Touch Target | Keyboard | Risk | Handler / API Dependency | Test Evidence | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `topbar_back_button` | AdaptiveTopBar | Chevron | `بازگشت به صفحه قبل` | Button | 48×48px | `Enter`, `Space` | Low | `onGoBack()` (navigation stack) | `release-gate.spec.ts` L858 | `VERIFIED` |
+| `topbar_brand_logo_button` | AdaptiveTopBar | Living Tooth | `مینادنتال - صفحه اصلی` | Button | 48×48px | `Enter`, `Space` | Low | `onGoHome()` -> `dashboard` | `release-gate.spec.ts` L800/890 | `VERIFIED` |
+| `topbar_clinic_title` | AdaptiveTopBar | `مینادنتال` | `مینادنتال` | Heading/Brand | Non-truncating | N/A | Low | Global brand identity (`UI-020`) | `ge0029-stabilization.spec.ts` L461, `ge0035-adaptive-shell.spec.ts` L155 | `VERIFIED` |
+| `topbar_branch_subtitle` | AdaptiveTopBar | `${date} • ${time}` | `${date} • ${time}` | Button | >=48px hit / compact row | `Enter`, `Space` | Low | `onOpenCalendar()` -> `calendar` | `ge0029-stabilization.spec.ts` #3 (axe WCAG 2.5.3) | `VERIFIED` |
+| `topbar_global_search_button` | AdaptiveTopBar | Search Icon | `جستجوی سراسری و پوشه‌ها` | Button | 48×48px | `Ctrl+K`, `Enter` | Low | `openQBankMenu(true)` | `p0-enterprise-foundation.spec.ts` L24/66 | `VERIFIED` |
+| `topbar_notifications_button` | AdaptiveTopBar | Bell Icon + badge | `مرکز اعلان‌ها و یادآوری‌ها` | Button | 48×48px | `Enter`, `Space` | Low | `setNotifOpen(true)` | `ge0029-stabilization.spec.ts` L395, `release-gate.spec.ts` L875 | `VERIFIED` |
+| `topbar_user_avatar_button` | AdaptiveTopBar | User Icon | `حساب کاربری: ${displayUserName}` | Button | 48×48px | `Enter`, `Space` | Medium | `setUserModalOpen(true)` | `ge0029-stabilization.spec.ts` L288/393, `ge0035-adaptive-shell.spec.ts` L156 | `VERIFIED` |
+| `topbar_project_folder_button` | AdaptiveTopBar | Folder Icon | `پوشه پروژه مینادنتال` | Button | 48×48px | `Enter`, `Space` | Low | `setProjectFolderOpen(true)` | `p0-enterprise-foundation.spec.ts` L69 | `VERIFIED` |
+| `contextual_module_title` | ShellModuleHeader | `${section.label}` | `${section.label}` | `<h1>` | N/A | N/A | Low | Contextual page title inside `<main>` (`UI-020`) | `ge0036e-integrity-and-hygiene.test.ts` | `VERIFIED` |
+| `contextual_branch_badge` | ShellModuleHeader | `${activeBranch.name}` | `شعبه فعال: ${activeBranch.name}` | Button | >=48px height | `Enter`, `Space` | Medium | `navigate('settings')` (branch context discoverability) | `ge0036e-integrity-and-hygiene.test.ts`, `release-gate.spec.ts` | `VERIFIED` |
+| `dock_tab_dashboard` | FloatingDock | خانه | `خانه` | Tab Button | 48×58px | Arrow keys | Low | `onNavigate('dashboard')` | `release-gate.spec.ts` L844 | `VERIFIED` |
+| `dock_tab_patients` | FloatingDock | بیماران | `بیماران` | Tab Button | 48×58px | Arrow keys | Low | `onNavigate('patients')` | `release-gate.spec.ts` L844 | `VERIFIED` |
+| `dock_tab_appointments` | FloatingDock | نوبت‌ها | `نوبت‌ها` | Tab Button | 48×58px | Arrow keys | Low | `onNavigate('appointments')` | `release-gate.spec.ts` L844 | `VERIFIED` |
+| `dock_tab_treatments` | FloatingDock | درمان‌ها | `درمان‌ها` | Tab Button | 48×58px | Arrow keys | Low | `onNavigate('treatments')` | `release-gate.spec.ts` L844 | `VERIFIED` |
+| `dock_all_services_button` | FloatingDock | بیشتر / خدمات | `همه خدمات` | Button | 48×58px | `Enter`, `Space` | Low | `onOpenServices()` -> `services` | `release-gate.spec.ts` L162 | `VERIFIED` |
 
 ---
 
-## 05 — Settings & Administrative Control Inventory
+## 04 — Dashboard, Finance, Inventory & Settings Control Inventory
 
-| Control ID | Module | Visible Label | Accessible Name | Control Type | Purpose | Touch Target | Keyboard | Risk | Handler / Action |
-|---|---|---|---|---|---|---|---|---|---|
-| `appearance_theme_light` | Settings | روز | `تم روشن (روز)` | Toggle Button | Set Light theme | 48x48px | `Enter`, `Space` | Low | `setTheme('light')` |
-| `appearance_theme_dark` | Settings | شب | `تم تاریک (شب)` | Toggle Button | Set Dark theme | 48x48px | `Enter`, `Space` | Low | `setTheme('dark')` |
-| `appearance_font_normal` | Settings | استاندارد | `اندازه متن استاندارد` | Toggle Button | Normal typography scale | 48x48px | `Enter`, `Space` | Low | `setFontScale(1)` |
-| `appearance_font_double` | Settings | بزرگ (۲۰۰٪) | `اندازه متن بزرگ ۲۰۰٪` | Toggle Button | 200% accessibility text scale | 48x48px | `Enter`, `Space` | Low | `setFontScale(2)` |
-| `appearance_motion_reduce` | Settings | کاهش حرکت | `کاهش انیمیشن و حرکت رابط کاربری` | Toggle Button | Toggle reduced motion | 48x48px | `Enter`, `Space` | Low | `setReducedMotion(v)` |
-| `branch_switch_main` | Settings | شعبه مرکزی | `انتخاب شعبه مرکزی` | Button | Switch active clinic tenant branch | 48x48px | `Enter`, `Space` | High | `switchBranch('main')` |
-| `branch_switch_north` | Settings | شعبه تخصصی ایمپلنت | `انتخاب شعبه تخصصی ایمپلنت` | Button | Switch active clinic tenant branch | 48x48px | `Enter`, `Space` | High | `switchBranch('north')` |
-| `settings_save_clinic_btn` | Settings | ذخیره تنظیمات | `ذخیره تنظیمات کلینیک` | Button | Persist user-edited clinic metadata | 48x48px | `Enter`, `Space` | High | `saveClinicSettings()` |
-| `settings_download_apk_btn` | Settings | دانلود APK | `دانلود نسخه نصبی اندروید (APK)` | Anchor Button | User-confirmed Android upgrade | 48x48px | `Enter`, `Space` | Low | Direct signed artifact URL |
+| Control ID | Module | Visible Label | Accessible Name | Type | Touch Target | Keyboard | Risk | Handler / API Dependency | Test Evidence | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `dashboard_tile_patients` | Dashboard | بیماران | `بیماران` (+ desc) | Semantic Button | >=48px | `Enter`, `Space` | Low | `onNavigate('patients')` | `ge0029-stabilization.spec.ts` #3 (axe), `ge0035-adaptive-shell.spec.ts` | `VERIFIED` |
+| `dashboard_tile_appointments` | Dashboard | نوبت‌دهی | `نوبت‌دهی` (+ desc) | Semantic Button | >=48px | `Enter`, `Space` | Low | `onNavigate('appointments')` | `ge0029-stabilization.spec.ts` #3 (axe), `ge0035-adaptive-shell.spec.ts` | `VERIFIED` |
+| `dashboard_tile_treatments` | Dashboard | درمان‌ها | `درمان‌ها` (+ desc) | Semantic Button | >=48px | `Enter`, `Space` | Low | `onNavigate('treatments')` | `ge0029-stabilization.spec.ts` #3 (axe), `ge0035-adaptive-shell.spec.ts` | `VERIFIED` |
+| `dashboard_tile_finance` | Dashboard | امور مالی | `امور مالی` (+ desc) | Semantic Button | >=48px | `Enter`, `Space` | Low | `onNavigate('finance')` | `ge0029-stabilization.spec.ts` #3 (axe), `ge0035-adaptive-shell.spec.ts` | `VERIFIED` |
+| `dashboard_tile_lab` | Dashboard | لابراتوار | `لابراتوار` (+ desc) | Semantic Button | >=48px | `Enter`, `Space` | Low | `onNavigate('lab')` | `ge0035-adaptive-shell.spec.ts`, `GE-0036D #9` | `VERIFIED` |
+| `dashboard_tile_implants` | Dashboard | ایمپلنت | `ایمپلنت` (+ desc) | Semantic Button | >=48px | `Enter`, `Space` | Low | `onNavigate('implants')` | `ge0035-adaptive-shell.spec.ts`, `GE-0036D #9` | `VERIFIED` |
+| `dashboard_tile_inventory` | Dashboard | انبارداری | `انبارداری` (+ desc) | Semantic Button | >=48px | `Enter`, `Space` | Low | `onNavigate('inventory')` | `ge0035-adaptive-shell.spec.ts`, `GE-0036D #9` | `VERIFIED` |
+| `dashboard_tile_reports` | Dashboard | گزارش‌ها | `گزارش‌ها` (+ desc) | Semantic Button | >=48px | `Enter`, `Space` | Low | `onNavigate('reports')` | `ge0035-adaptive-shell.spec.ts`, `GE-0036D #9` | `VERIFIED` |
+| `favorites_customize_btn` | Dashboard | چیدمان | `چیدمان و سفارشی‌سازی خدمات برگزیده` | Button | 48×48px | `Enter`, `Space` | Low | `onNavigate('customize_services')` | `ge0035-adaptive-shell.spec.ts` L91 | `VERIFIED` |
+| `home_open_all_services_btn` | Dashboard | همه خدمات | `همه خدمات کلینیک` | Button | 48×48px | `Enter`, `Space` | Low | `onNavigate('services')` | `ge0035-adaptive-shell.spec.ts` | `VERIFIED` |
+| `favorites_page_prev` / `favorites_page_next` | Dashboard | صفحه قبل / بعد | `صفحه قبل / بعد خدمات برگزیده` | Button | 48×48px | `Enter`, `Space` | Low | `scrollToPage(...)` | `ge0035-adaptive-shell.spec.ts` L34 | `VERIFIED` |
+| `quick_action_register_patient` | Dashboard | ثبت پرونده | `ثبت پرونده بیمار جدید` | Button | 48×48px | `Enter`, `Space` | Low | `onNavigate('patient_form')` | `ge0029-stabilization.spec.ts` #4 | `VERIFIED` |
+| `quick_action_book_appointment` | Dashboard | نوبت‌دهی | `ثبت نوبت معاینه یا درمان` | Button | 48×48px | `Enter`, `Space` | Low | `onNavigate('appointment_form')` | `ge0029-stabilization.spec.ts` #5 | `VERIFIED` |
+| `quick_action_add_payment` | Dashboard | دریافت وجه | `دریافت وجه و تراکنش بیمار` | Button | 48×48px | `Enter`, `Space` | Medium | `openPaymentSheet()` -> `post_patient_payment_v16` | `v16-financial-intelligence.test.ts` | `VERIFIED` |
+| `quick_action_add_treatment` | Dashboard | ثبت درمان | `ثبت اقدام درمانی جدید` | Button | 48×48px | `Enter`, `Space` | Low | `onNavigate('treatment_form')` | `release-gate.spec.ts` (V15) | `VERIFIED` |
+| `quick_action_send_sms` | Dashboard | ارسال پیامک | `ارسال پیامک یا یادآوری سریع` | Button | 48×48px | `Enter`, `Space` | Low | Opens SMS/WhatsApp intent composer (no carrier API) | `clinic-audit.test.mjs` | **`PARTIAL`** |
+| `dashboard_refresh_btn` | Dashboard | Refresh Icon | `به‌روزرسانی شاخص‌ها و اطلاعات خانه` | Button | 48×48px | `Enter`, `Space` | Low | `refetchMetrics()` | `GE-0036C #8` | `VERIFIED` |
+| `smart_overview_reports_btn` | Dashboard | گزارش | `مشاهده گزارش جامع تحلیلی کلینیک` | Button | 48×48px | `Enter`, `Space` | Low | `onNavigate('reports')` | `GE-0036C #8` | `VERIFIED` |
+| `dashboard_priority_action` | Dashboard | اقدام اولویت‌دار | `اقدام اولویت‌دار...` | Button | >=48px | `Enter`, `Space` | Low | `onPriorityClick()` | `ge0035-adaptive-shell.spec.ts` #1/#4 | `VERIFIED` |
+| `inventory_dec_<id>` / `inventory_inc_<id>` | Inventory | `-` / `+` | `کسر/افزودن ۱ واحد از/به موجودی ${name}` | Button | 48×48px | `Enter`, `Space` | Medium | `adjustInventoryStockCommand` -> `adjust_inventory_stock_atomic` | `ge0036e-integrity-and-hygiene.test.ts` | `VERIFIED` (RPC migration staged) |
+| `inventory_search_toggle` / `add_inventory_button` | Inventory | Search / Plus | `جستجو در انبار` / `افزودن کالای جدید` | Button | 48×48px | `Enter`, `Space` | Low | Toggle search / Open `InventoryForm` sheet | `ge0036e` visual capture | `VERIFIED` |
+| `appearance_theme_light` / `appearance_theme_dark` | Settings | روز / شب | `تم روشن (روز)` / `تم تاریک (شب)` | Toggle | 48×48px | `Enter`, `Space` | Low | `setTheme('light' \| 'dark')` | `p0-enterprise-foundation.spec.ts` L109, `ge0029-stabilization.spec.ts` #2 | `VERIFIED` |
+| `appearance_font_normal` / `appearance_font_double` | Settings | استاندارد / بزرگ ۲۰۰٪ | `اندازه متن استاندارد / بزرگ ۲۰۰٪` | Toggle | 48×48px | `Enter`, `Space` | Low | `setFontScale(1 \| 2)` | `p0-enterprise-foundation.spec.ts` L109, `ge0029-stabilization.spec.ts` #2 | `VERIFIED` |
+| `appearance_motion_reduce` | Settings | کاهش حرکت | `کاهش انیمیشن و حرکت رابط کاربری` | Toggle | 48×48px | `Enter`, `Space` | Low | `setReducedMotion(v)` | `p0-enterprise-foundation.spec.ts` L109 | `VERIFIED` |
+| `branch_switch_main` / `branch_switch_north` | Settings | شعبه مرکزی / شعبه تخصصی ایمپلنت | `انتخاب شعبه...` | Button | 48×48px | `Enter`, `Space` | High | `switchBranch(id)` + membership scope enforcement | `release-gate.spec.ts` L869, `v12-membership-auth.test.ts` | `VERIFIED` |
+| `settings_save_clinic_btn` | Settings | ذخیره تنظیمات | `ذخیره تنظیمات کلینیک` | Button | 48×48px | `Enter`, `Space` | High | `saveClinicSettings()` | `GE-0036C #8` | `VERIFIED` |
+| `settings_download_apk_btn` | Settings | دانلود APK | `دانلود نسخه نصبی اندروید (APK)` | Anchor | 48×48px | `Enter`, `Space` | Low | User-confirmed signed APK HTTPS download | `GE-0007 P0-APK` (physical install **`NOT VERIFIED`**) | **`NOT VERIFIED`** (Physical Device) |
 
 ---
 
-## 06 — Universal Page Anatomy Standard
+## 05 — Honest Audit Summary (`UI-023`)
 
-All operational submodules follow the standardized 10-layer visual anatomy:
-1. **Global App Header (`AdaptiveTopBar`):** Target 64–72px, live Jalali date, Tehran time, quick search/notifs/user.
-2. **Contextual Module Header:** Page title in Persian, verified branch context, and back button when sub-navigated.
-3. **Primary Action:** Visually dominant high-contrast action button (e.g., "ثبت بیمار جدید", "نوبت جدید", "ثبت سفارش لابراتوار").
-4. **Contextual Command Bar:** Fast shortcuts relevant strictly to the active domain (e.g., print, export, batch actions).
-5. **Universal Search:** Instant debounce search with Persian/Arabic digit and character normalization.
-6. **Direct Submodule Chips / Segmented Control:** Seamless tab switching (e.g., Finance: دریافت‌ها / بدهکاران / چک‌ها / اقساط).
-7. **Filter & Sort Drawer:** Expandable filtering by doctor, date range, payment status, or stage.
-8. **Responsive Data Workspace:** Mobile card view, tablet adaptive grid, desktop data table with row actions.
-9. **Standard State Placeholders:** Distinct, branded empty states with actionable CTA, error retry banners, and offline indicators.
-10. **Bottom Dock / Navigation Rail:** Ergonomic navigation rail on wide screens (>=1024px) or floating dock on mobile (<1024px).
-
----
-
-## 07 — Verification Summary & Quality Gate Status
-
-- **Total Registered Controls:** 58 core operational controls.
-- **Accessible Name Parity (WCAG 2.5.3):** 100% compliant across all buttons and favorites.
-- **Minimum Interactive Touch Target:** Strictly >= 48x48 CSS px.
-- **Automated Regression Coverage:** Verified in `tests/ge0035-adaptive-shell.test.ts`, `tests/e2e/ge0029-stabilization.spec.ts`, and `tests/e2e/release-gate.spec.ts`.
+- **Reclassified from over-claimed `VERIFIED` to `PARTIAL`:**
+  1. **Caller ID:** Manual incoming phone lookup & quick-booking overlay (no `/#/caller_id` route, no PBX/telephony hardware bridge).
+  2. **Messages (`quick_action_send_sms` & SMS tab):** Internal clinic messaging + `sms:` / `wa.me` device handoff (no carrier SMS gateway API or delivery receipt webhook).
+  3. **Insurance:** Patient/treatment insurance metadata + `insurance` payment method only (no dedicated `/#/finance?tab=insurance` tab or claim batch EDI export).
+  4. **Implants, Laboratory, Staff Payroll, Reports, Digital Consent:** Core UI & domain logic implemented; live authenticated DB E2E / automated payroll / `.xlsx` binary export / tablet cryptographic signature pad explicitly bounded as `PARTIAL`.
+- **Explicitly marked `NOT VERIFIED`:** Physical Android device APK install/upgrade and in-place data preservation (`PENDING OWNER`).

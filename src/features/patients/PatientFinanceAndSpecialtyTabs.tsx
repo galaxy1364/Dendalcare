@@ -12,7 +12,7 @@ import { JalaliDatePicker } from '@/components/ui/JalaliDatePicker';
 import { toJalaliStr, todayGregorian } from '@/lib/jalali';
 import { getMutationOutcome } from '@/lib/supabaseGuardian';
 import { isGuaranteeCheck } from '@/features/dashboard/dashboard.metrics';
-import { clearOrBounceInstrumentCommand, postPatientPaymentCommand } from '@/features/finance/financialCommandService';
+import { clearOrBounceInstrumentCommand, postInstallmentPaymentCommand, postPatientPaymentCommand } from '@/features/finance/financialCommandService';
 import { parseExactTomanAmount } from '@/features/finance/monetaryPrecision';
 import { SectionHeader, EmptyHint, DeleteBtn } from './PatientClinicalTabs';
 
@@ -160,24 +160,15 @@ export function InstallmentsTab({ patientId, installments }: { patientId: string
   };
 
   const payInstallment = async (inst: Installment) => {
-    const payRes = await postPatientPaymentCommand({
+    await postInstallmentPaymentCommand({
       patientId,
+      installmentId: inst.id,
       amountInput: Number(inst.monthly_amount),
-      paymentMethod: 'installment',
+      expectedPaidMonths: inst.paid_months,
       businessDate: todayGregorian(),
       description: `قسط ${inst.paid_months + 1}/${inst.total_months}`,
-      installmentId: inst.id,
       idempotencyKey: `patient_inst_${inst.id}_${inst.paid_months + 1}`,
     });
-    if (!payRes.ok && payRes.resolution !== 'queued') return;
-    const newPaid = Number(inst.paid_amount) + Number(inst.monthly_amount);
-    const newMonths = inst.paid_months + 1;
-    const nextDue = new Date(inst.next_due_date ?? new Date()); nextDue.setMonth(nextDue.getMonth() + 1);
-    const status = newMonths >= inst.total_months ? 'completed' : 'active';
-    await supabase.from('installments').update({
-      paid_amount: newPaid, paid_months: newMonths,
-      next_due_date: status === 'completed' ? null : nextDue.toISOString().slice(0, 10), status,
-    }).eq('id', inst.id);
   };
 
   const del = async (id: string) => { await supabase.from('installments').delete().eq('id', id); };

@@ -350,8 +350,9 @@ export async function runAllGe0035AdaptiveShellTests(): Promise<TestCaseResult[]
       );
       assert(
         remindersSrc.includes('clearOrBounceInstrumentCommand') &&
-          remindersSrc.includes('postPatientPaymentCommand'),
-        'ENT-011: Reminders.tsx quick check clearing and installment payment must route through financialCommandService'
+          remindersSrc.includes('postInstallmentPaymentCommand') &&
+          !remindersSrc.includes(".from('installments').update"),
+        'ENT-011 / UI-021: Reminders.tsx quick check clearing and installment payment must route through atomic financialCommandService without split installments.update'
       );
 
       // Verify getMutationOutcome and verifyServerMutation reject empty, null-data, and unconfirmed responses

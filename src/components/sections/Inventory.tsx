@@ -13,6 +13,7 @@ import { ClinicDefinitionsModal } from '@/components/ui/ClinicDefinitionsModal';
 import { loadSupplyCompanies } from '@/lib/clinicDefinitions';
 import { getMutationOutcome } from '@/lib/supabaseGuardian';
 import { HapticEngine } from '@/lib/hapticsAudio';
+import { adjustInventoryStockCommand } from '@/features/inventory/inventoryCommandService';
 
 const CATEGORIES = [
   { value: 'general', label: 'عمومی' },
@@ -38,6 +39,8 @@ export function Inventory() {
   const [editing, setEditing] = useState<InventoryItem | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [adjustingItemId, setAdjustingItemId] = useState<string | null>(null);
+  const [stockError, setStockError] = useState<string | null>(null);
 
   const stats = useMemo(() => {
     const lowStock = items.filter(i => Number(i.quantity) <= Number(i.min_quantity) && Number(i.min_quantity) > 0);
@@ -104,13 +107,27 @@ export function Inventory() {
 
   const handleQuickAdjust = async (item: InventoryItem, delta: number, e: React.MouseEvent) => {
     e.stopPropagation();
-    const nextQty = Math.max(0, Number(item.quantity) + delta);
-    const res = await supabase.from('inventory').update({ quantity: nextQty }).eq('id', item.id);
-    const outcome = getMutationOutcome(res);
-    if (outcome === 'confirmed') HapticEngine.selection();
-    else if (outcome === 'queued_offline') HapticEngine.warning();
-    else HapticEngine.error();
-    refresh();
+    if (adjustingItemId === item.id) return;
+    setAdjustingItemId(item.id);
+    setStockError(null);
+    const res = await adjustInventoryStockCommand({
+      itemId: item.id,
+      delta,
+      reason: delta > 0 ? 'quick_increment' : 'quick_decrement',
+    });
+    setAdjustingItemId(null);
+    if (res.ok && res.resolution === 'confirmed') {
+      HapticEngine.selection();
+      refresh();
+      return;
+    }
+    if (res.resolution === 'network_error') {
+      HapticEngine.warning();
+      setStockError(res.messageFa);
+      return;
+    }
+    HapticEngine.error();
+    setStockError(res.messageFa || 'تغییر موجودی انبار توسط سرور انجام نشد.');
   };
 
   const handleDelete = async () => {
@@ -131,16 +148,18 @@ export function Inventory() {
         <div className="flex items-center gap-1.5">
           {/* Expandable Magnifying Glass Button */}
           <button
+            type="button"
             onClick={() => setSearchOpen(!searchOpen)}
-            className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 transition-all haptic ${
+            className={`min-w-[48px] min-h-[48px] w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-all haptic ${
               searchOpen || search
                 ? 'bg-orange-500 text-white shadow-md'
                 : 'bg-orange-50 text-orange-600 hover:bg-orange-100'
             }`}
+            aria-label="جستجو در انبار"
             title="جستجو در انبار"
             data-testid="inventory_search_toggle"
           >
-            {searchOpen ? <X size={17} /> : <Search size={17} />}
+            {searchOpen ? <X size={17} aria-hidden="true" /> : <Search size={17} aria-hidden="true" />}
           </button>
 
           {/* Horizontal Sliding Chip Bar */}
@@ -201,12 +220,14 @@ export function Inventory() {
 
           {/* Quick Add Item Button */}
           <button
+            type="button"
             onClick={() => { setEditing(null); setSheetOpen(true); }}
-            className="w-9 h-9 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-md shrink-0 haptic"
+            className="min-w-[48px] min-h-[48px] w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-md shrink-0 haptic"
+            aria-label="افزودن کالای جدید"
             title="افزودن کالای جدید"
             data-testid="add_inventory_button"
           >
-            <Plus size={19} />
+            <Plus size={19} aria-hidden="true" />
           </button>
         </div>
 
@@ -270,6 +291,24 @@ export function Inventory() {
         </div>
       </div>
 
+      {stockError && (
+        <div
+          role="alert"
+          data-testid="inventory_stock_error"
+          className="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-200 flex items-center justify-between gap-2"
+        >
+          <span>{stockError}</span>
+          <button
+            type="button"
+            onClick={() => setStockError(null)}
+            aria-label="بستن پیام خطا"
+            className="min-w-[48px] min-h-[48px] inline-flex items-center justify-center rounded-xl text-rose-600 hover:bg-rose-100"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {/* Inventory Cards List */}
       {filtered.length === 0 ? (
         <EmptyState
@@ -331,27 +370,35 @@ export function Inventory() {
                     </div>
                   </div>
 
-                  {/* Quick +1 / -1 Stock Counter */}
+                  {/* Quick +1 / -1 Atomic Stock Counter */}
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
+                      type="button"
+                      disabled={adjustingItemId === item.id || Number(item.quantity) <= 0}
                       onClick={e => handleQuickAdjust(item, -1, e)}
-                      className="w-7 h-7 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center font-black haptic"
+                      data-testid={`inventory_dec_${item.id}`}
+                      aria-label={`کسر ۱ واحد از موجودی ${item.name}`}
+                      className="min-w-[48px] min-h-[48px] w-12 h-12 rounded-xl bg-rose-50 hover:bg-rose-100 disabled:opacity-45 text-rose-600 flex items-center justify-center font-black haptic"
                       title="کسر ۱ واحد از موجودی"
                     >
-                      <Minus size={13} />
+                      <Minus size={15} aria-hidden="true" />
                     </button>
                     <div className="text-center min-w-[44px]">
                       <p className={`text-sm font-black leading-none ${isLow ? 'text-red-600' : 'text-slate-800'}`}>
                         {Number(item.quantity).toLocaleString('fa-IR')}
                       </p>
-                      <p className="text-[9.5px] font-bold text-gray-400 mt-0.5">{item.unit}</p>
+                      <p className="text-[11px] font-bold text-gray-500 mt-0.5">{item.unit}</p>
                     </div>
                     <button
+                      type="button"
+                      disabled={adjustingItemId === item.id}
                       onClick={e => handleQuickAdjust(item, 1, e)}
-                      className="w-7 h-7 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center font-black haptic"
+                      data-testid={`inventory_inc_${item.id}`}
+                      aria-label={`افزودن ۱ واحد به موجودی ${item.name}`}
+                      className="min-w-[48px] min-h-[48px] w-12 h-12 rounded-xl bg-emerald-50 hover:bg-emerald-100 disabled:opacity-45 text-emerald-600 flex items-center justify-center font-black haptic"
                       title="افزودن ۱ واحد به موجودی"
                     >
-                      <Plus size={13} />
+                      <Plus size={15} aria-hidden="true" />
                     </button>
                   </div>
                 </div>

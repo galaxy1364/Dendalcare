@@ -160,6 +160,8 @@ export async function runAllGe0003IntelligentShellTests(): Promise<Ge0003TestRes
       assert(gitignore.includes('playwright-report/'), '.gitignore must exclude playwright-report/');
       assert(gitignore.includes('test-results/'), '.gitignore must exclude test-results/');
       assert(gitignore.includes('blob-report/'), '.gitignore must exclude blob-report/');
+      assert(gitignore.includes('.cache/'), 'UI-019: .gitignore must exclude .cache/');
+      assert(gitignore.includes('ms-playwright/'), 'UI-019: .gitignore must exclude ms-playwright/');
 
       const deployYml = fs.readFileSync(path.join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
       assert(deployYml.includes('--compare dist-check-a dist'), 'deploy.yml must enforce double-build determinism');

@@ -8,9 +8,9 @@ import { todayGregorian } from '@/lib/jalali';
 import { getMutationOutcome } from '@/lib/supabaseGuardian';
 import { HapticEngine } from '@/lib/hapticsAudio';
 import { buildStableFinanceReminderPayload } from './financialLedgerEngine';
-import { postPatientPaymentCommand } from './financialCommandService';
+import { postInstallmentPaymentCommand } from './financialCommandService';
 import { parseExactTomanAmount } from './monetaryPrecision';
-import { addDaysToIso, fmtToman, INSTALLMENT_STATUS } from './financeConstants';
+import { fmtToman, INSTALLMENT_STATUS } from './financeConstants';
 
 export function FinanceInstallmentsTab({
   installments,
@@ -117,34 +117,28 @@ export function FinanceInstallmentsTab({
 
   const recordPayment = async (inst: Installment) => {
     if (!inst.patient_id) return;
-    const payRes = await postPatientPaymentCommand({
+    const payRes = await postInstallmentPaymentCommand({
       patientId: inst.patient_id,
+      installmentId: inst.id,
       amountInput: Number(inst.monthly_amount),
-      paymentMethod: 'installment',
+      expectedPaidMonths: inst.paid_months,
       businessDate: today,
       description: `دریافت قسط شماره ${inst.paid_months + 1}`,
-      installmentId: inst.id,
       idempotencyKey: `inst_${inst.id}_m_${inst.paid_months + 1}`,
     });
-    if (!payRes.ok && payRes.resolution !== 'queued') {
-      HapticEngine.error();
+    if (payRes.resolution === 'confirmed' && payRes.ok) {
+      HapticEngine.success();
+      setFormError(null);
+      refresh();
       return;
     }
-    const newPaid = Number(inst.paid_amount) + Number(inst.monthly_amount);
-    const newMonths = inst.paid_months + 1;
-    const isComplete = newPaid >= Number(inst.total_amount);
-    const nextDue = addDaysToIso(inst.next_due_date || today, 30);
-    await supabase
-      .from('installments')
-      .update({
-        paid_amount: newPaid,
-        paid_months: newMonths,
-        next_due_date: isComplete ? null : nextDue,
-        status: isComplete ? 'completed' : 'active',
-      })
-      .eq('id', inst.id);
-    HapticEngine.success();
-    refresh();
+    if (payRes.resolution === 'queued') {
+      HapticEngine.warning();
+      setFormError(payRes.messageFa);
+      return;
+    }
+    HapticEngine.error();
+    setFormError(payRes.messageFa || 'ثبت یکپارچه پرداخت قسط انجام نشد.');
   };
 
   const del = async (id: string) => {

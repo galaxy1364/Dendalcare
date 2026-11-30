@@ -10,7 +10,7 @@ import { sendRealDeviceNotification, resetAllZeroLossAlertsForToday, acknowledge
 import { HapticEngine, playTactileFeedback } from '@/lib/hapticsAudio';
 import { subscribeGlobalFocus } from '@/lib/globalFocus';
 import { getMutationOutcome } from '@/lib/supabaseGuardian';
-import { clearOrBounceInstrumentCommand, postPatientPaymentCommand } from '@/features/finance/financialCommandService';
+import { clearOrBounceInstrumentCommand, postInstallmentPaymentCommand } from '@/features/finance/financialCommandService';
 import { ReminderForm, ReminderRulesConfigPanel, SmartSmsComposerSheet, type ReminderTabMode } from '@/features/reminders/ReminderSubComponents';
 import { ReminderLiveRadarList, ReminderStoredList } from '@/features/reminders/ReminderRadarAndStoredLists';
 
@@ -160,21 +160,28 @@ export function Reminders() {
   const handleQuickPayInstallment = async (instId: string) => {
     const inst = installments.find((i) => i.id === instId);
     if (!inst || !inst.patient_id) return;
-    const payRes = await postPatientPaymentCommand({
+    const payRes = await postInstallmentPaymentCommand({
       patientId: inst.patient_id,
+      installmentId: inst.id,
       amountInput: Number(inst.monthly_amount),
-      paymentMethod: 'installment',
+      expectedPaidMonths: inst.paid_months,
       businessDate: today,
       description: `دریافت قسط شماره ${inst.paid_months + 1}`,
-      installmentId: inst.id,
       idempotencyKey: `inst_${inst.id}_m_${inst.paid_months + 1}`,
     });
-    if (!payRes.ok && payRes.resolution !== 'queued') { HapticEngine.error(); return; }
-    const newPaid = Number(inst.paid_amount) + Number(inst.monthly_amount);
-    const newMonths = inst.paid_months + 1;
-    const nextDue = addDaysIso(inst.next_due_date || today, 30);
-    const isComplete = newPaid >= Number(inst.total_amount);
-    applyMutationFeedback(await supabase.from('installments').update({ paid_amount: newPaid, paid_months: newMonths, next_due_date: isComplete ? null : nextDue, status: isComplete ? 'completed' : 'active' }).eq('id', inst.id), rInst);
+    if (payRes.resolution === 'confirmed' && payRes.ok) {
+      HapticEngine.success();
+      setActionError(null);
+      rInst();
+      return;
+    }
+    if (payRes.resolution === 'queued') {
+      HapticEngine.warning();
+      setActionError(payRes.messageFa);
+      return;
+    }
+    HapticEngine.error();
+    setActionError(payRes.messageFa || 'ثبت یکپارچه پرداخت قسط انجام نشد.');
   };
 
   const handleSave = async (data: Partial<Reminder>): Promise<boolean> => {

@@ -1,59 +1,57 @@
 # MINADENTAL — SESSION CONTINUITY & HANDOFF LEDGER (`SESSION_CONTINUITY.md`)
 
-> **Continuity Version:** `055`  
-> **Date:** `2026-11-29`  
-> **Current Checkpoint:** **`BUILD 401 VERIFIED LIVE` + `GE-0036 IMPLEMENTED IN SANDBOX`**  
-> **Active Phase:** `GE-0036 — ULTIMATE GLOBAL ADAPTIVE SHELL · Design System 3.0 & Intelligent Workspace Foundation`  
+> **Continuity Version:** `063`  
+> **Date:** `2026-11-30`  
+> **Current Checkpoint:** **`BUILD 401 VERIFIED LIVE` + `GE-0036E INDEPENDENT ACCEPTANCE CANDIDATE IN SANDBOX`**  
+> **Active Phase:** `GE-0036E — INDEPENDENT ACCEPTANCE & FINAL FOUNDATION CLOSURE (UI-019..UI-023 / REG-032..REG-036)`  
 > **Canonical Coordination Issue:** `https://github.com/galaxy1364/Dendalcare/issues/4`
 
 ---
 
-## 1. Current Verified Checkpoint Summary
+## 1. Current Verified Checkpoint & Inspected Baseline
 
-- **Canonical GitHub `main` HEAD:** `d26b0ee58efd24d7ae80b86770d9fd9494a51100`
-- **Live Synchronized Release:** `4.18.0` **Build `401`** (`v4.18.0-5f5d510e81`)
-- **GitHub Actions Run:** `46310549423` — All 5 jobs `SUCCESS` (`141495726742`, `141497265757`, `141497948251`, `141498146596`, `141498245869`)
-- **Automated Test Verification:** `342/342 TOTAL PASS` (`68/68` Standalone + `186/186` Production + `44/44` Chromium + `44/44` WebKit)
-- **Live Remote Health Gate:** `PASS` (`https://galaxy1364.github.io/Dendalcare/`, Build `401`, `45` SHA-256 verified assets at `2026-11-29T21:18:32.484Z`)
-- **Signed Android Release APK (`android-v4.18.0-401` / `android-latest`):**
-  - SHA-256: `da7335539d45d5e5805c077e01ba7ec2fb10f993bbfc2f9b46506e156fb2baca`
-  - Certificate SHA-256: `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a` (`apksigner` v2 verified, `debug: false`)
-  - Application ID: `com.aistudio.auditpro.kxmfzq`
+- **Canonical GitHub `main` Live Release:** `4.18.0` **Build `401`** (`d26b0ee58efd24d7ae80b86770d9fd9494a51100`, Release ID `v4.18.0-5f5d510e81`, Workflow `46310549423`)
+- **Latest Independently Inspected HEAD:** `3bdab490996e2db5d44a655f6687cc089d7e298c`
+- **Next Deliverable Monotonic Sequence Requirement:** Strictly `>= 402` on approved release merge (zero automatic push performed in sandbox).
 
 ---
 
-## 2. Explicit Truth Table (`PASS` vs. `NOT RUN` / `PENDING`)
+## 2. E2E Test Coverage Reconciliation (`88` Full Baseline vs. Previous `28` Report)
 
-| Gate | Status | Details / Next Owner |
+`./node_modules/.bin/playwright test --list` confirms **88 total tests across 4 files** (44 per browser project × 2 configured browsers: `chromium` and `webkit`). ZERO historical tests were deleted, excluded, or weakened:
+
+| Spec File | Tests / Browser | Chromium | WebKit | Combined |
+|---|---:|---:|---:|---:|
+| `tests/e2e/ge0029-stabilization.spec.ts` | 8 | 8 | 8 | 16 |
+| `tests/e2e/ge0035-adaptive-shell.spec.ts` | 4 | 4 | 4 | 8 |
+| `tests/e2e/p0-enterprise-foundation.spec.ts` (4 viewports + 3) | 7 | 7 | 7 | 14 |
+| `tests/e2e/release-gate.spec.ts` (6 viewports + 19) | 25 | 25 | 25 | 50 |
+| **TOTAL** | **44** | **44** | **44** | **88** |
+
+**Root Cause of the Previous `28` Discrepancy:**
+1. The prior GE-0036D summary miscounted `release-gate.spec.ts` as 9 tests instead of 25 (omitting the 6-viewport loop and 10 historical V7–GE-0007 tests when manually summarizing spec counts) and ran only `--project=chromium`.
+2. In the AI Studio Linux sandbox container, Chromium executes all **44/44** tests cleanly using `/tmp/minadental-pw-browsers`, whereas WebKit is **BLOCKED** locally if system GTK-4/GStreamer libraries (`libgtk-4.so.1`, `libgstreamer-1.0.so.0`) or the WebKit binary are absent. WebKit MUST execute on `ubuntu-24.04` GitHub Actions (`deploy.yml`) for full `88/88` CI GREEN before merge/release.
+
+---
+
+## 3. Explicit Truth Table (`GATE A` / `GATE B` / `GATE C` — Honest Status)
+
+| Verification Gate | Status | Details / Next Owner |
 |---|---|---|
-| GitHub Release Workflow (`46310549423`) | **`PASS`** | Web + Android Build `401` published and live-verified |
-| `GE-0036` Design System 3.0 & Adaptive Workspace (`GE36-001`..`GE36-020`) | **`IMPLEMENTED & VERIFIED IN SANDBOX`** | All 20 audit findings resolved with automated regression coverage (`GE-0035 #6`) |
-| Permanent Engineering Memory Documents (`docs/engineering/*.md`) | **`SYNCHRONIZED TO VERSION 055`** | `ENGINEERING_MEMORY.md`, `REGRESSION_REGISTRY.md` (`REG-001..025`), `STANDARDS_REGISTRY.md`, `RELEASE_INCIDENTS.md`, `SESSION_CONTINUITY.md`, `ROADMAP.md` |
-| Physical Device Install & Upgrade (`Build 401`) + Patient Data Preservation | **`NOT VERIFIED` (`PENDING OWNER`)** | Requires physical Android device installation of `android-v4.18.0-401` and confirmation of in-place data preservation |
-| Delayed Cross-Tab CacheStorage Mutation Fault Injection | **`PENDING INDEPENDENT VERIFICATION`** | Tracked under Section 12 Security backlog |
-| Isolated Authenticated GoTrue / Supabase Auth E2E | **`NOT RUN`** | Zero writes permitted against development project `npzcweiphmyhtzxxnlov` |
-| Durable Cross-Run Sequence Reservation Store & Full API Pagination | **`PENDING HARDENING`** | Tracked under Section 07 Monotonic Build Policy hardening |
+| **GATE A — Developer** (`npm run sync:version:check`, `npm run typecheck`, `npm test`, `scripts/verify-repo-hygiene.mjs`) | **`PASS`** | Zero TypeScript errors; all standalone + production-import tests (including `GE-0036E` atomic installment, atomic inventory, top dock, repo hygiene & honest registry tests) PASS |
+| **GATE B — Clean Production** (`npm run build && npm run verify:assets`, Android `compile_applet`) | **`PASS`** | 52/52 local URLs HTTP 200 across `dist`, `gh-pages-dist`, and `android-www`; Android Gradle compilation succeeds |
+| **GATE C — Real User (Chromium Real Browser E2E)** | **`PASS (44/44)`** | All 44 Chromium tests across all 4 spec files + `artifacts-ge0036e/` visual acceptance screenshots verified |
+| **GATE C — Real User (WebKit Real Browser E2E)** | **`BLOCKED IN SANDBOX` (Requires `ubuntu-24.04` CI)** | WebKit browser binary / GTK-4 system libraries not present in AI Studio Linux container; runs on GitHub Actions `ubuntu-24.04` |
+| **Git Index Cleanup (`git rm -r --cached .cache/ms-playwright`)** | **`PENDING BRANCH EXECUTION (NO .git IN SANDBOX)`** | `.cache/ms-playwright` deleted from workspace & excluded in `.gitignore` + `scripts/verify-repo-hygiene.mjs`; owner/branch workflow must execute `git rm -r --cached .cache/ms-playwright` without rewriting history |
+| **Supabase SQL Migration Apply (`20261204000000_ge0036e_atomic_installment_and_inventory_rpcs.sql`)** | **`PENDING AUTHORIZED DB APPLY`** | Migration authored and verified by unit/contract tests; zero unauthorized mutations executed against `npzcweiphmyhtzxxnlov` |
+| **Physical Android Device Install & Upgrade (`>= Build 402`) + Data Preservation** | **`NOT VERIFIED` (`PENDING OWNER`)** | Requires approved signed release build and physical device confirmation |
 
 ---
 
-## 3. Resolved `GE-0036` Findings (`GE36-001` .. `GE36-020`)
+## 4. Resolved `GE-0036E` Findings (`UI-019` .. `UI-023` / `REG-032` .. `REG-036`)
 
-1. **`GE36-001` & `GE36-002`:** 4 compact QBank tiles per row per page on standard mobile viewports (`>= 360px`) with automatic `2x2` fallback under `< 360px` or `200%` text scaling; customization title updated to `'تنظیم ۸ خدمت برگزیده'`.
-2. **`GE36-003` & `GE36-012`:** Expanded desktop `NavigationRail` (`lg:w-72`) with decoupled brand row so `'مینادنتال'` never truncates; `ShellStatusBanners` upgraded to `>= 48px` touch targets and `break-words`.
-3. **`GE36-004` .. `GE36-011`:** `>= 48px` touch targets across `Patients`, `Finance`, `CalendarSection`, `Appointments`, `Reminders`, and `UnifiedStateView`; `>= 11px` clinical typography floor; `role="button"` + `tabIndex={0}` + `Enter`/`Space` keyboard semantics on clickable rows; gender-neutral clinical avatar; Persian `'داده ناکافی'` replacing `'N/A'`.
-4. **`GE36-013` .. `GE36-020`:** Verified financial settlement completeness (`'وضعیت مالی نامشخص'`, `'فاقد صورتحساب'`, `'تسویه کامل'`, `'مانده'`, `'بستانکار'`); authoritative `recordId: patient.id` finance routing; verified notification dispatch outcome (`Promise<boolean>`); modularized `<= 500`-line `OverlayManager.tsx`, `Reminders.tsx`, and `Appointments.tsx`; `AdaptiveSplitView` multi-pane desktop workspaces; `ROADMAP.md` and `docs/engineering/*.md` updated to Version `055`.
-
----
-
-## 4. Mandatory Session Start & End Protocol
-
-### At Session Start (Every Agent):
-1. Read `AGENTS.md`, `GEMINI.md`, `docs/engineering/MASTER_PROTOCOL.md`, `docs/engineering/ENGINEERING_MEMORY.md`, `docs/engineering/REGRESSION_REGISTRY.md`, `docs/engineering/STANDARDS_REGISTRY.md`, `docs/engineering/RELEASE_INCIDENTS.md`, `docs/engineering/SESSION_CONTINUITY.md`, and `RELEASE_CHECKLIST.md`.
-2. Inspect canonical GitHub `main` HEAD, active PR/branch, and Issue #4 coordination record.
-3. Confirm writer role assignment before modifying any file.
-4. Do NOT rebuild the application or allocate a new build sequence for documentation-only changes.
-
-### At Session End (Every Agent):
-1. Update `docs/engineering/SESSION_CONTINUITY.md` and `PROJECT_STATE.md` with exact commit SHAs, test counts, and honest `PASS` / `FAIL` / `FLAKY` / `NOT RUN` / `BLOCKED` status.
-2. Register any newly fixed defect in `docs/engineering/REGRESSION_REGISTRY.md` (`REG-026+`).
-3. Provide a complete Unified Diff and handoff block for ChatGPT and the Owner. Never perform an automatic push.
+1. **`UI-019` (`REG-032`):** Removed `.cache/ms-playwright` from workspace, relocated Playwright browser binaries to `/tmp/minadental-pw-browsers`, added `.cache/`, `ms-playwright/`, `*.cache` to `.gitignore`, and added `scripts/verify-repo-hygiene.mjs`.
+2. **`UI-020` (`REG-033`):** Locked `AdaptiveTopBar.tsx` strictly to `مینادنتال` + live Jalali date/time underneath; removed redundant visible user (`topbar_user_identity_badge`) and page-title text from global dock; added `ShellModuleHeader.tsx` inside `<main>` for contextual `<h1>` page titles and discoverable `contextual_branch_badge`.
+3. **`UI-021` (`REG-034`):** Replaced split client-side installment payments in `Reminders.tsx`, `FinanceInstallmentsTab.tsx`, and `PatientFinanceAndSpecialtyTabs.tsx` with single authoritative atomic RPC `post_installment_payment_atomic` (`postInstallmentPaymentCommand`); queued/failed payments never advance installment state; offline replay reuses `idempotencyKey` atomically.
+4. **`UI-022` (`REG-035`):** Replaced client read-modify-write stock updates in `Inventory.tsx` with row-locked atomic RPC `adjust_inventory_stock_atomic` (`adjustInventoryStockCommand`) + immutable `inventory_stock_movements` audit table + `>= 48px` accessible controls.
+5. **`UI-023` (`REG-036`):** Audited and reclassified `UI_CONTROL_REGISTRY.md` honestly with runtime, API/DB, and test evidence (Caller ID, Messages SMS gateway, Insurance, etc. reclassified to `PARTIAL`; physical APK install marked `NOT VERIFIED`).

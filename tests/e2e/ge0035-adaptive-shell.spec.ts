@@ -51,7 +51,7 @@ test.describe('GE-0035 Global Premium Adaptive Shell — Deterministic Real-Brow
     await expect(page.getByTestId('favorites_page_indicator')).toContainText('۱ از ۲');
 
     const tileCount = await page
-      .locator('[data-testid="favorites_rtl_pager"] [role="button"][data-testid^="dashboard_tile_"]')
+      .locator('[data-testid="favorites_rtl_pager"] button[data-testid^="dashboard_tile_"]')
       .count();
     expect(tileCount).toBe(8);
 
@@ -145,13 +145,18 @@ test.describe('GE-0035 Global Premium Adaptive Shell — Deterministic Real-Brow
 
     // 1. Desktop shows all 8 favorites in grid without pager
     const desktopTileCount = await page
-      .locator('[data-testid="favorites_desktop_grid"] [role="button"][data-testid^="dashboard_tile_"]')
+      .locator('[data-testid="favorites_desktop_grid"] button[data-testid^="dashboard_tile_"]')
       .count();
     expect(desktopTileCount).toBe(8);
 
-    // 2. Honest unauthenticated identity — ZERO hardcoded 'دکتر مهدی امیری' (UX-008)
+    // 2. Honest unauthenticated identity — ZERO hardcoded 'دکتر مهدی امیری' (UX-008 + UI-020)
     await expect(page.getByTestId('sidebar_user_display_name')).toHaveText('کاربر احرازنشده');
-    await expect(page.getByTestId('topbar_user_identity_badge')).toHaveText('کاربر احرازنشده');
+    await expect(page.getByTestId('topbar_user_identity_badge')).toHaveCount(0);
+    await expect(page.getByTestId('topbar_clinic_title')).toHaveText('مینادنتال');
+    await expect(page.getByTestId('topbar_user_avatar_button')).toHaveAttribute(
+      'aria-label',
+      'حساب کاربری: کاربر احرازنشده'
+    );
     const bodyText = await page.locator('body').innerText();
     expect(bodyText).not.toContain('دکتر مهدی امیری');
 

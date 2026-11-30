@@ -1,10 +1,10 @@
 # MINADENTAL — PERMANENT ENGINEERING MEMORY (`ENGINEERING_MEMORY.md`)
 
-> **Document Version:** `062` (Supersedes `061`, `060`, `059` & `055` · Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE** & Phase **`GE-0036D — GLOBAL ENTERPRISE COMPONENT ARCHITECTURE`**)  
+> **Document Version:** `063` (Supersedes `062`, `061`, `060`, `059` & `055` · Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE** & Phase **`GE-0036E — INDEPENDENT ACCEPTANCE & FINAL FOUNDATION CLOSURE`**)  
 > **Date:** `2026-11-30`  
 > **Canonical Repository:** `https://github.com/galaxy1364/Dendalcare`  
 > **Coordination Record:** `https://github.com/galaxy1364/Dendalcare/issues/4`  
-> **Active Phase:** `GE-0036D — GLOBAL ENTERPRISE COMPONENT ARCHITECTURE (UI-001..UI-004 & REG-028..REG-031)`  
+> **Active Phase:** `GE-0036E — INDEPENDENT ACCEPTANCE & FINAL FOUNDATION CLOSURE (UI-019..UI-023 & REG-032..REG-036)`  
 > **Mandatory Policy:** **READ BEFORE EVERY TASK · ZERO REGRESSION · ZERO CONTEXT LOSS · PATIENT SAFETY FIRST**
 
 ---
@@ -98,6 +98,12 @@ This document is the canonical repository-resident engineering memory for **Mina
 - Expanded desktop `NavigationRail` (`lg:w-72`) with decoupled brand row so `'مینادنتال'` never truncates, and vertical collapsed header (`80px`) with zero overlap (`GE36-003`, `GE36-012`).
 - Minimum `48px x 48px` touch targets, `>= 11px` clinical typography floor, keyboard-accessible interactive row semantics (`role="button"`, `tabIndex={0}`, `Enter`/`Space`), gender-neutral clinical avatar tokens, verified notification dispatch status, modularized `<= 500`-line files (`OverlayManager.tsx`, `Reminders.tsx`, `Appointments.tsx`, `Patients.tsx`), and `AdaptiveSplitView` desktop multi-pane workspaces (`GE36-004`..`GE36-020`).
 - **GE-0036C Compact Adaptive Top Dock & Viewport Hierarchy:** Target header height `64–72px` with live Persian Jalali date and Tehran time (`onOpenCalendar`); single-row layout without separate action rows; mobile hierarchy prioritizing 8 favorite modules (4+4) and quick actions in the initial viewport; compact `SmartBrief` (`96–128px`); sanitized error presentation; and zero unauthorized automatic identity mutations in `SettingsSection`.
+- **GE-0036E Final Foundation Closure (`UI-019`..`UI-023` / `REG-032`..`REG-036`):**
+  1. **`UI-019` (`REG-032`):** Playwright browser binaries MUST reside outside tracked source (`/tmp` or CI cache), `.cache/`, `ms-playwright/`, and `*.cache` MUST remain in `.gitignore`, and `scripts/verify-repo-hygiene.mjs` blocks accidental cache commits.
+  2. **`UI-020` (`REG-033`):** Global Top Dock (`AdaptiveTopBar.tsx`) MUST display strictly `مینادنتال` + live Jalali date/time underneath with zero redundant visible user text or duplicated page title; contextual `<h1>` page titles and discoverable active branch context live inside `<main>` (`ShellModuleHeader.tsx`).
+  3. **`UI-021` (`REG-034`):** Installment payment + schedule advancement MUST execute as ONE atomic server operation (`post_installment_payment_atomic` via `postInstallmentPaymentCommand`); client code MUST NEVER separately update `installments` after a queued, failed, or ambiguous payment.
+  4. **`UI-022` (`REG-035`):** Inventory stock adjustments MUST execute through row-locked atomic server RPC (`adjust_inventory_stock_atomic` via `adjustInventoryStockCommand`) enforcing `MINA_INV_INSUFFICIENT_STOCK`, idempotency, and immutable `inventory_stock_movements` history—zero client read-modify-write.
+  5. **`UI-023` (`REG-036`):** `UI_CONTROL_REGISTRY.md` MUST maintain strict evidence-backed classification: manual Caller ID overlay, device-intent SMS (`Messages`), and basic Insurance metadata are honestly classified as `PARTIAL`, and unexecuted physical device APK upgrades remain `NOT VERIFIED`.
 - **GE-0036D Universal Control Architecture & Zero-Omission UI Recovery (`REG-028` .. `REG-031`):**
   - **UI-001 (REG-028):** Flexible top dock header (`min-h-[64px] sm:max-h-[72px]`) with zero unsafe title truncation and narrow-screen (`<= 359px`) wrapping that preserves full `250px+` client width for brand identity and all 48px action controls.
   - **UI-002 (REG-029):** Strict WCAG 2.5.3 (Label in Name) parity; native semantic buttons for all 8 `QBankTile` favorites; `aria-labelledby` linking title; dynamic count metrics separated into `aria-describedby` with `aria-hidden="true"` on inner metric spans; live calendar button accessible name aligned with visual text.

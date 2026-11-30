@@ -21,6 +21,7 @@ import { OverlayManager } from './OverlayManager';
 import { AdaptiveTopBar } from './shell/AdaptiveTopBar';
 import { ShellAccessibilityBar } from './shell/ShellAccessibilityBar';
 import { ShellBreadcrumbs } from './shell/ShellBreadcrumbs';
+import { ShellModuleHeader } from './shell/ShellModuleHeader';
 import { ShellStatusBanners } from './shell/ShellStatusBanners';
 import { buildShellContextualActions, resolveShellSection } from './shell/shellMetadata';
 import { useShellKeyboardAndScroll } from './shell/useShellKeyboardAndScroll';
@@ -253,6 +254,14 @@ export function AppShell() {
               <ShellBreadcrumbs
                 activeRoute={activeRoute}
                 onNavigate={(route) => navigate(route)}
+              />
+
+              <ShellModuleHeader
+                activeRoute={activeRoute}
+                section={section}
+                branchId={activeBranch.id}
+                branchName={activeBranch.name}
+                onOpenBranchSettings={() => navigate('settings')}
               />
 
               <AppRouter />

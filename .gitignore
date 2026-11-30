@@ -28,5 +28,8 @@ playwright-report/
 test-results/
 blob-report/
 .playwright/
+.cache/
+ms-playwright/
+*.cache
 
 

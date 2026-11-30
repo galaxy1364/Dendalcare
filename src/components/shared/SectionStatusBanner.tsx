@@ -14,7 +14,7 @@ const BANNER_CONTAINER_LAYOUT =
   'rounded-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs font-bold';
 const BANNER_TEXT_COL = 'flex items-start gap-2 min-w-[min(100%,13rem)] flex-1';
 const BANNER_BTN_BASE =
-  'min-h-[var(--md-touch-min)] min-w-[var(--md-touch-min)] px-3.5 py-2 rounded-btn font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors active:scale-95';
+  'min-h-[var(--md-touch-min)] min-w-[var(--md-touch-min)] max-w-full px-3.5 py-2 rounded-btn font-bold flex items-center justify-center gap-1.5 whitespace-normal text-center leading-snug shrink-0 transition-colors active:scale-95';
 
 export function SectionStatusBanner({
   status,
@@ -106,7 +106,7 @@ export function SectionStatusBanner({
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 max-w-full min-w-0">
           <button
             type="button"
             data-testid="section_status_open_auth_btn"

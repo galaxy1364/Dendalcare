@@ -195,7 +195,7 @@ export function MinaDentalNextComponentLab({
               </span>
             </div>
             <h2 className="text-sm sm:text-base font-black text-[var(--md-text)] mt-1">
-              معماری نمایشی ایزوله، مسکات ۷ حالته PR18 و چیدمان ۴+۴ خدمات برگزیده
+              معماری نمایشی ایزوله، دندان زنده مینا (۷ حالت عاطفی بدون دست و پا) و چیدمان ۴+۴ خدمات برگزیده
             </h2>
           </div>
         </div>
@@ -233,12 +233,12 @@ export function MinaDentalNextComponentLab({
         </div>
       </div>
 
-      {/* Section 1: All 7 Canonical Mascot Moods from Historical PR18 */}
+      {/* Section 1: All 7 Canonical Limbless Living Tooth Moods */}
       <div className="space-y-2.5" data-testid="next_lab_mascot_gallery">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h3 className="text-xs sm:text-sm font-black text-[var(--md-text)] flex items-center gap-1.5">
             <Sparkles size={15} className="text-[var(--md-primary)]" />
-            <span>۱. گالری ۷ حالت عاطفی مسکات سه‌بعدی (بازسازی کامل PR18 با دست، چشم، ابرو، اشک و جشن مستقل)</span>
+            <span>۱. گالری ۷ حالت عاطفی دندان زنده مینا (بدون دست و پا — چشم، ابرو، اشک، درخشش و تنفس مستقل)</span>
           </h3>
           <span className="text-[11px] font-bold text-[var(--md-secondary)]">
             روی هر حالت بزنید تا پیش‌نمایش زنده تغییر کند

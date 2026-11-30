@@ -79,11 +79,43 @@ export interface QueuedFinanceCommandDraft {
   tenantId: string;
   branchId: string;
   actorId: string;
-  commandName: 'post_patient_payment_v16' | 'reconcile_day_close_v16' | 'clear_check_v16';
+  commandName:
+    | 'post_patient_payment_v16'
+    | 'post_installment_payment_atomic'
+    | 'reconcile_day_close_v16'
+    | 'clear_check_v16';
   idempotencyKey: string;
   payload: Record<string, unknown>;
   createdAt: string;
 }
+
+export interface PostInstallmentPaymentInput {
+  patientId: string;
+  installmentId: string;
+  amountInput: string | number;
+  expectedPaidMonths: number;
+  businessDate?: string;
+  description?: string;
+  providerStaffId?: string | null;
+  idempotencyKey?: string;
+  closedBusinessDates?: string[];
+  actorContext?: FinanceActorContext;
+}
+
+export type PostInstallmentSuccessData = {
+  paymentId?: string;
+  transactionId?: string;
+  journalEntryId?: string;
+  installmentId: string;
+  amountToman: number;
+  allocatedAmountToman: number;
+  unappliedCreditToman: number;
+  newPaidAmount: number;
+  newPaidMonths: number;
+  nextDueDate: string | null;
+  installmentStatus: 'active' | 'completed';
+  currency: typeof CURRENCY_CONTRACT;
+};
 
 export type PostPaymentSuccessData = {
   paymentId?: string;

@@ -806,8 +806,18 @@ test.describe('MinaDental V6 Release Gate E2E', () => {
       // 0b. Topbar Back button must NOT appear on direct root route
       await expect(page.getByTestId('topbar_back_button')).toHaveCount(0);
 
-      // 1. Header title must not clip/truncate horizontally
-      const heading = page.locator('header h1').first();
+      // 1. UI-020: Global dock shows non-truncating مینادنتال, while contextual module <h1> inside <main> shows تنظیمات
+      const brandTitle = page.getByTestId('topbar_clinic_title');
+      await expect(brandTitle).toBeVisible();
+      const brandMetrics = await brandTitle.evaluate((el) => ({
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+        text: el.textContent?.trim() || '',
+      }));
+      expect(brandMetrics.text).toBe('مینادنتال');
+      expect(brandMetrics.scrollWidth).toBeLessThanOrEqual(brandMetrics.clientWidth + 2);
+
+      const heading = page.getByTestId('contextual_module_title');
       await expect(heading).toBeVisible();
       const headingMetrics = await heading.evaluate((el) => ({
         scrollWidth: el.scrollWidth,
@@ -816,6 +826,7 @@ test.describe('MinaDental V6 Release Gate E2E', () => {
       }));
       expect(headingMetrics.text).toContain('تنظیمات');
       expect(headingMetrics.scrollWidth).toBeLessThanOrEqual(headingMetrics.clientWidth + 2);
+      await expect(page.getByTestId('contextual_branch_badge')).toBeVisible();
 
       // 2. Installed build badge isolates LTR token without clipping or horizontal overflow
       const badge = page.getByTestId('installed_build_badge');
@@ -867,16 +878,22 @@ test.describe('MinaDental V6 Release Gate E2E', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
     await page.getByTestId('branch_switch_north').click();
-    // UI-003: Verify active branch in its authorized context interface (Settings branch control & Accessibility status)
+    // UI-003 + UI-020: Verify active branch in its authorized context interface (Settings branch switcher & discoverable contextual_branch_badge)
     await expect(page.getByTestId('branch_switch_north')).toHaveAttribute('data-active-branch', 'true');
     await expect(page.getByTestId('branch_switch_north')).toContainText('شعبه تخصصی ایمپلنت');
-    await expect(page.locator('[data-testid="shell_accessibility_bar"]')).toContainText('شعبه تخصصی ایمپلنت');
+    await expect(page.getByTestId('contextual_branch_badge')).toContainText('شعبه تخصصی ایمپلنت');
+    await expect(page.getByTestId('topbar_clinic_title')).toHaveText('مینادنتال');
 
     await page.getByTestId('topbar_notifications_button').click();
     const drawer = page.getByTestId('slide_over_notification_drawer');
     await expect(drawer).toBeVisible();
     const drawerBg = await drawer.evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(drawerBg).not.toBe('rgb(244, 247, 249)');
+    await page.keyboard.press('Escape');
+
+    // Verify branch selection persists into clinical Patients workspace
+    await page.getByTestId('dock_tab_patients').click();
+    await expect(page.getByTestId('contextual_branch_badge')).toContainText('شعبه تخصصی ایمپلنت');
   });
 
   test('GE-0003 Global Intelligent App Shell: emotional mascot, contextual toolbar, density/platform switching & Command Center focus trap', async ({
@@ -895,7 +912,8 @@ test.describe('MinaDental V6 Release Gate E2E', () => {
     await expect(page.getByTestId('unified_sync_status_pill')).toBeVisible();
 
     // 3. Global Command Center opens with Ctrl+K, exposes ARIA dialog modal, and closes cleanly with Escape
-    await page.locator('header h1').first().click();
+    await expect(page.getByTestId('contextual_module_title')).toBeVisible();
+    await page.getByTestId('contextual_module_title').click();
     await page.keyboard.press('Control+k');
     const cmdCenter = page.getByTestId('qbank_all_folders_menu');
     await expect(cmdCenter).toBeVisible();

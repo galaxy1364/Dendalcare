@@ -5,7 +5,7 @@ import type { AppRouteId } from '@/lib/navigationStack';
 import { PlatformHapticAdapter } from '@/platform/haptics';
 import type { EffectiveClinicRole } from '@/services/permissions/accessControl';
 import { MascotTooth, type MascotMood } from '@/components/ui/MascotTooth';
-import { toJalaliFullLabel, toJalaliShortStr, todayInClinicTz } from '@/lib/jalali';
+import { toJalaliShortStr, todayInClinicTz } from '@/lib/jalali';
 import type { ShellSectionMeta } from './shellMetadata';
 
 interface AdaptiveTopBarProps {
@@ -33,7 +33,6 @@ function getTehranTimeStr(): string {
  */
 export function AdaptiveTopBar({
   activeRoute,
-  section,
   canGoBack,
   mascotMood,
   currentUser,
@@ -74,7 +73,7 @@ export function AdaptiveTopBar({
     };
   }, []);
 
-  const titleText = activeRoute === 'dashboard' ? 'مینادنتال' : section.label;
+  const isDashboard = activeRoute === 'dashboard';
 
   return (
     <header
@@ -113,20 +112,21 @@ export function AdaptiveTopBar({
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
-                <h1
-                  data-testid="topbar_clinic_title"
-                  className="text-[clamp(0.8125rem,3.4vw,1.0625rem)] font-black leading-tight text-[var(--md-ink)] whitespace-nowrap"
-                >
-                  <span className="md:hidden">{titleText}</span>
-                  <span className="hidden md:inline">{section.label}</span>
-                </h1>
-                <span
-                  data-testid="topbar_user_identity_badge"
-                  className="hidden lg:inline-flex text-xs font-bold px-2 py-0.5 rounded-md text-white truncate max-w-[175px]"
-                  style={{ background: isAuthenticated ? section.color : '#475569' }}
-                >
-                  {displayUserName}
-                </span>
+                {isDashboard ? (
+                  <h1
+                    data-testid="topbar_clinic_title"
+                    className="text-[clamp(0.8125rem,3.4vw,1.0625rem)] font-black leading-tight text-[var(--md-ink)] whitespace-nowrap"
+                  >
+                    مینادنتال
+                  </h1>
+                ) : (
+                  <span
+                    data-testid="topbar_clinic_title"
+                    className="text-[clamp(0.8125rem,3.4vw,1.0625rem)] font-black leading-tight text-[var(--md-ink)] whitespace-nowrap"
+                  >
+                    مینادنتال
+                  </span>
+                )}
               </div>
 
               {/* Live Jalali Date & Tehran Time Control (Click opens CalendarSection) */}

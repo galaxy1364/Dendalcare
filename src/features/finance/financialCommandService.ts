@@ -35,6 +35,8 @@ export {
   clearOrBounceInstrumentCommand,
   submitDayCloseCommand,
 } from './financialDayCloseAndInstruments';
+export { postInstallmentPaymentCommand } from './financialInstallmentCommand';
+import { postInstallmentPaymentCommand } from './financialInstallmentCommand';
 
 export function computeDeterministicTreatmentAllocations(
   amountToman: number,
@@ -463,6 +465,23 @@ export async function replayQueuedFinanceCommands(
           paymentMethod: (d.payload.paymentMethod as any) || 'cash',
           businessDate: String(d.payload.businessDate || todayGregorian()),
           allocations: Array.isArray(d.payload.allocations) ? (d.payload.allocations as ChargeAllocationInput[]) : [],
+          idempotencyKey: d.idempotencyKey,
+          actorContext,
+        },
+        client
+      );
+      if (r.resolution === 'confirmed') replayed += 1;
+      else keep.push(d);
+    } else if (d.commandName === 'post_installment_payment_atomic') {
+      const r = await postInstallmentPaymentCommand(
+        {
+          patientId: String(d.payload.patientId || ''),
+          installmentId: String(d.payload.installmentId || ''),
+          amountInput: Number(d.payload.amountToman || 0),
+          expectedPaidMonths: Number(d.payload.expectedPaidMonths ?? 0),
+          businessDate: String(d.payload.businessDate || todayGregorian()),
+          description: d.payload.description ? String(d.payload.description) : undefined,
+          providerStaffId: d.payload.providerStaffId ? String(d.payload.providerStaffId) : null,
           idempotencyKey: d.idempotencyKey,
           actorContext,
         },
