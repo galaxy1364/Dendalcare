@@ -71,9 +71,9 @@ export function JalaliDatePicker({ value, onChange, placeholder = 'انتخاب 
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-700 transition-all hover:border-gray-300"
+        className="w-full min-h-[48px] flex items-center gap-2 px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-700 transition-all hover:border-gray-300"
       >
-        <Calendar size={16} className="text-gray-400 shrink-0" />
+        <Calendar size={16} className="text-gray-400 shrink-0" aria-hidden="true" />
         <span className={value ? 'text-gray-700 font-medium' : 'text-gray-400'}>
           {value ? toJalaliStr(value) : placeholder}
         </span>
@@ -84,23 +84,23 @@ export function JalaliDatePicker({ value, onChange, placeholder = 'انتخاب 
           {/* Month navigator */}
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-1">
-              <button onClick={prevMonth} className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center haptic">
-                <ChevronRight size={16} className="text-gray-600" />
+              <button type="button" onClick={prevMonth} aria-label="ماه قبل" className="min-w-[44px] min-h-[44px] rounded-lg bg-gray-100 flex items-center justify-center haptic">
+                <ChevronRight size={16} className="text-gray-600" aria-hidden="true" />
               </button>
-              <button onClick={prevYear} className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center haptic text-[10px] text-gray-400 font-bold">
+              <button type="button" onClick={prevYear} aria-label="سال قبل" className="min-w-[44px] min-h-[44px] rounded-lg bg-gray-50 flex items-center justify-center haptic text-[11px] text-gray-500 font-bold">
                 {'<<'}
               </button>
             </div>
             <div className="text-center">
               <p className="text-sm font-bold text-gray-800">{JALALI_MONTHS[viewMonth - 1]}</p>
-              <p className="text-[10px] text-gray-400">{jalaliToFa(viewYear)}</p>
+              <p className="text-[11px] text-gray-500">{jalaliToFa(viewYear)}</p>
             </div>
             <div className="flex items-center gap-1">
-              <button onClick={nextYear} className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center haptic text-[10px] text-gray-400 font-bold">
+              <button type="button" onClick={nextYear} aria-label="سال بعد" className="min-w-[44px] min-h-[44px] rounded-lg bg-gray-50 flex items-center justify-center haptic text-[11px] text-gray-500 font-bold">
                 {'>>'}
               </button>
-              <button onClick={nextMonth} className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center haptic">
-                <ChevronLeft size={16} className="text-gray-600" />
+              <button type="button" onClick={nextMonth} aria-label="ماه بعد" className="min-w-[44px] min-h-[44px] rounded-lg bg-gray-100 flex items-center justify-center haptic">
+                <ChevronLeft size={16} className="text-gray-600" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -108,7 +108,7 @@ export function JalaliDatePicker({ value, onChange, placeholder = 'انتخاب 
           {/* Weekday header */}
           <div className="grid grid-cols-7 gap-0.5 mb-1">
             {JALALI_WEEKDAYS_SHORT.map((d, i) => (
-              <div key={i} className="text-center text-[10px] font-bold text-gray-400 py-1">{d}</div>
+              <div key={i} className="text-center text-[11px] font-bold text-gray-500 py-1">{d}</div>
             ))}
           </div>
 
@@ -119,6 +119,7 @@ export function JalaliDatePicker({ value, onChange, placeholder = 'انتخاب 
                 {week.map((day, di) => (
                   <button
                     key={di}
+                    type="button"
                     disabled={!day.jd}
                     onClick={() => day.jd && selectDay(day.jd)}
                     className={`aspect-square rounded-lg text-xs font-semibold transition-all haptic flex items-center justify-center
@@ -137,11 +138,11 @@ export function JalaliDatePicker({ value, onChange, placeholder = 'انتخاب 
 
           {/* Footer */}
           <div className="flex items-center justify-between mt-3 pt-2 border-t border-gray-100">
-            <button onClick={goToToday} className="text-[11px] font-bold text-blue-500 haptic flex items-center gap-1">
-              <Check size={12} /> امروز
+            <button type="button" onClick={goToToday} className="min-h-[48px] px-3 rounded-xl text-xs font-bold text-blue-600 haptic flex items-center gap-1">
+              <Check size={14} aria-hidden="true" /> امروز
             </button>
             {value && (
-              <button onClick={() => setOpen(false)} className="text-[11px] font-bold text-gray-400 haptic">
+              <button type="button" onClick={() => setOpen(false)} className="min-h-[48px] px-3 rounded-xl text-xs font-bold text-gray-500 haptic">
                 بستن
               </button>
             )}

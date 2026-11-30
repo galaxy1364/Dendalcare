@@ -215,8 +215,9 @@ export function AllServicesScreen({ onNavigate }: AllServicesScreenProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               data-testid="services_search_input"
+              aria-label="جستجوی خدمت"
               placeholder="جستجوی خدمت (نوبت، بیمار، لابراتوار، مالی...)"
-              className="w-full bg-transparent text-xs font-bold text-[var(--md-text)] placeholder:text-[var(--md-secondary)] focus:outline-none"
+              className="w-full min-h-[48px] bg-transparent text-xs font-bold text-[var(--md-text)] placeholder:text-[var(--md-secondary)] focus:outline-none"
             />
             {query && (
               <button

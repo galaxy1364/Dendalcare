@@ -176,11 +176,14 @@ export function StaffSection() {
         ]}
         actionSlot={
           <button
+            type="button"
+            data-testid="staff_add_button"
             onClick={() => { setEditing(null); setFormOpen(true); }}
-            className="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-md shrink-0 haptic"
+            className="min-w-[48px] min-h-[48px] w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-md shrink-0 haptic"
+            aria-label="افزودن پزشک یا پرسنل جدید"
             title="افزودن پزشک / پرسنل جدید"
           >
-            <Plus size={19} />
+            <Plus size={19} aria-hidden="true" />
           </button>
         }
       />

@@ -1106,7 +1106,7 @@ function ClinicSettingsTab({
             onClick={handleManualCheckUpdate}
             disabled={checkingUpdates || updateSnap.state === 'CHECKING'}
             data-testid="manual_check_and_install_update_btn"
-            className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all disabled:opacity-50"
+            className="min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all disabled:opacity-50"
           >
             <RefreshCw size={14} className={checkingUpdates ? 'animate-spin' : ''} />
             {checkingUpdates
@@ -1151,7 +1151,7 @@ function ClinicSettingsTab({
                 }
               }}
               data-testid="native_store_update_btn"
-              className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all disabled:opacity-50"
+              className="min-h-[48px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all disabled:opacity-50"
             >
               <Download size={14} />
               {updateSnap.capabilities.supportsStoreDeepLink
@@ -1263,8 +1263,9 @@ function ClinicSettingsTab({
           </div>
         </div>
         <button
+          type="button"
           onClick={() => setDefsModalOpen(true)}
-          className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-md shadow-purple-600/30 transition-all haptic shrink-0"
+          className="min-h-[48px] px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-md shadow-purple-600/30 transition-all haptic shrink-0"
         >
           مدیریت تعاریف
         </button>
@@ -1295,7 +1296,7 @@ function ClinicSettingsTab({
                     HapticEngine.selection();
                     switchBranch(br.id);
                   }}
-                  className={`px-2.5 py-1.5 rounded-[12px] text-[11px] font-bold border transition-colors ${
+                  className={`min-h-[48px] px-3 py-2 rounded-[12px] text-xs font-bold border transition-colors ${
                     activeBr
                       ? 'bg-[#087C76] text-white border-[#087C76]'
                       : 'bg-[#F4F7F9] dark:bg-slate-800 text-[#526779] dark:text-slate-300 border-[#D8E2EA] dark:border-slate-700'
@@ -1337,9 +1338,9 @@ function ClinicSettingsTab({
             type="button"
             onClick={onOpenInstallModal}
             data-testid="settings_open_install_modal_btn"
-            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all shrink-0 flex items-center gap-1.5"
+            className="min-h-[48px] px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-all shrink-0 flex items-center gap-1.5"
           >
-            <Smartphone size={14} />
+            <Smartphone size={14} aria-hidden="true" />
             راهنمای نصب ۴ پلتفرم
           </button>
         </div>
@@ -1358,7 +1359,7 @@ function ClinicSettingsTab({
             }}
             disabled={downloadingApk}
             data-testid="settings_download_apk_btn"
-            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm active:scale-95 transition-all text-center disabled:opacity-50"
+            className="min-h-[48px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm active:scale-95 transition-all text-center disabled:opacity-50"
           >
             <Download size={14} className={downloadingApk ? 'animate-bounce' : ''} />
             {downloadingApk ? `دانلود (${apkDownloadProgress}%)` : `دانلود APK اندروید`}

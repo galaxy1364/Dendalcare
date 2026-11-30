@@ -59,7 +59,7 @@ export function SmartBrief({
   return (
     <section
       data-testid="dashboard_smart_summary"
-      className="rounded-[20px] p-2.5 sm:p-3 border border-[#BDE2E8] dark:border-[#28455E] shadow-[0_8px_24px_-12px_rgba(8,124,118,0.28)] bg-gradient-to-br from-[#E6FAF7] via-[#EEF4FF] to-[#F7EEFF] dark:from-[#122638] dark:via-[#162742] dark:to-[#1F2142]"
+      className="rounded-[20px] p-2 sm:p-2.5 border border-[#BDE2E8] dark:border-[#28455E] shadow-[0_8px_24px_-12px_rgba(8,124,118,0.28)] bg-gradient-to-br from-[#E6FAF7] via-[#EEF4FF] to-[#F7EEFF] dark:from-[#122638] dark:via-[#162742] dark:to-[#1F2142]"
     >
       {/* Top row: Headline, source badge, consolidated refresh & reports controls */}
       <div className="flex items-center justify-between gap-2">
@@ -74,7 +74,7 @@ export function SmartBrief({
               date: brief.destination.filters?.date,
             });
           }}
-          className="min-h-[44px] flex-1 flex items-center gap-2 text-right active:scale-[0.99] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76] rounded-[14px] min-w-0"
+          className="min-h-[48px] flex-1 flex items-center gap-2 text-right active:scale-[0.99] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76] rounded-[14px] min-w-0"
         >
           <div
             aria-hidden="true"
@@ -161,7 +161,7 @@ export function SmartBrief({
       )}
 
       {/* Compact inline summary strip (3 real metrics) */}
-      <div className="smart-brief-kpi-grid grid grid-cols-1 min-[350px]:grid-cols-3 gap-1.5 mt-2">
+      <div className="smart-brief-kpi-grid grid grid-cols-1 min-[350px]:grid-cols-3 gap-1.5 mt-1.5">
         <button
           type="button"
           data-testid="smart_brief_kpi_appointments"
@@ -169,7 +169,7 @@ export function SmartBrief({
             PlatformHapticAdapter.selection();
             onNavigate('appointments');
           }}
-          className="min-h-[46px] rounded-[12px] px-2 py-1 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
+          className="min-h-[48px] rounded-[12px] px-2 py-1 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
         >
           <span className="text-[11px] font-bold text-[#476075] dark:text-[#CBD5E1] flex items-center gap-1 leading-tight">
             <CalendarCheck2 size={12} className="text-[#065A56] dark:text-[#2DD4BF] shrink-0" aria-hidden="true" />
@@ -190,7 +190,7 @@ export function SmartBrief({
             PlatformHapticAdapter.selection();
             onNavigate('finance', { subTab: 'payments' });
           }}
-          className="min-h-[46px] rounded-[12px] px-2 py-1 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
+          className="min-h-[48px] rounded-[12px] px-2 py-1 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
         >
           <span className="text-[11px] font-bold text-[#476075] dark:text-[#CBD5E1] flex items-center gap-1 leading-tight">
             <Wallet size={12} className="text-[#176B52] dark:text-[#34D399] shrink-0" aria-hidden="true" />
@@ -211,7 +211,7 @@ export function SmartBrief({
             PlatformHapticAdapter.selection();
             onNavigate('reports');
           }}
-          className="min-h-[46px] rounded-[12px] px-2 py-1 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
+          className="min-h-[48px] rounded-[12px] px-2 py-1 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
         >
           <span
             title={`سود ${monthLabel}`}

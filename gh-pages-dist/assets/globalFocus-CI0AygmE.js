@@ -1,0 +1,1 @@
+import{Ot as e,kt as t}from"./index-D21CGTZZ.js";function n(t){e(t)}function r(e,n){return t(e,e=>{n({...e,section:e.section})})}export{r as n,n as t};

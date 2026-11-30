@@ -164,16 +164,18 @@ export function Messages() {
       <div className="glass-card p-2.5">
         <div className="flex items-center gap-1.5">
           <button
+            type="button"
             onClick={() => setSearchOpen(!searchOpen)}
-            className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 transition-all haptic ${
+            className={`min-w-[48px] min-h-[48px] w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-all haptic ${
               searchOpen || search
                 ? 'bg-sky-500 text-white shadow-md'
                 : 'bg-sky-50 text-sky-600 hover:bg-sky-100'
             }`}
+            aria-label="جستجو در پیام‌ها و بیماران"
             title="جستجو در پیام‌ها و بیماران"
             data-testid="messages_search_toggle"
           >
-            {searchOpen ? <X size={17} /> : <Search size={17} />}
+            {searchOpen ? <X size={17} aria-hidden="true" /> : <Search size={17} aria-hidden="true" />}
           </button>
 
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 py-0.5">
@@ -186,8 +188,9 @@ export function Messages() {
             ].map(ch => (
               <button
                 key={ch.key}
+                type="button"
                 onClick={() => setActiveChip(ch.key)}
-                className={`px-3 py-1.5 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic shrink-0 ${
+                className={`min-h-[48px] px-3.5 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic shrink-0 ${
                   activeChip === ch.key
                     ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-sm'
                     : 'bg-gray-100/90 text-gray-600'
@@ -199,11 +202,14 @@ export function Messages() {
           </div>
 
           <button
+            type="button"
+            data-testid="messages_compose_btn"
             onClick={() => setComposeOpen(true)}
-            className="w-9 h-9 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center shadow-md shrink-0 haptic"
+            className="min-w-[48px] min-h-[48px] w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center shadow-md shrink-0 haptic"
+            aria-label="ارسال پیام داخلی جدید"
             title="ارسال پیام داخلی جدید"
           >
-            <Plus size={19} />
+            <Plus size={19} aria-hidden="true" />
           </button>
         </div>
 

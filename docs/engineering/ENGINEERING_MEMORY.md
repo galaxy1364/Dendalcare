@@ -1,10 +1,10 @@
 # MINADENTAL — PERMANENT ENGINEERING MEMORY (`ENGINEERING_MEMORY.md`)
 
-> **Document Version:** `063` (Supersedes `062`, `061`, `060`, `059` & `055` · Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE** & Phase **`GE-0036E — INDEPENDENT ACCEPTANCE & FINAL FOUNDATION CLOSURE`**)  
+> **Document Version:** `064` (Supersedes `063`, `062`, `061`, `060`, `059` & `055` · Synchronized with Checkpoint **BUILD 408 VERIFIED LIVE** & Phase **`GE-0036F — FINAL LIVE FOUNDATION ACCEPTANCE`**)  
 > **Date:** `2026-11-30`  
 > **Canonical Repository:** `https://github.com/galaxy1364/Dendalcare`  
 > **Coordination Record:** `https://github.com/galaxy1364/Dendalcare/issues/4`  
-> **Active Phase:** `GE-0036E — INDEPENDENT ACCEPTANCE & FINAL FOUNDATION CLOSURE (UI-019..UI-023 & REG-032..REG-036)`  
+> **Active Phase:** `GE-0036F — FINAL LIVE FOUNDATION ACCEPTANCE (Build #408 Live Audit, Live DB Verification & 48px Geometry Polish)`  
 > **Mandatory Policy:** **READ BEFORE EVERY TASK · ZERO REGRESSION · ZERO CONTEXT LOSS · PATIENT SAFETY FIRST**
 
 ---
@@ -28,26 +28,22 @@ This document is the canonical repository-resident engineering memory for **Mina
 
 ---
 
-## 2. Verified Live Release Baseline (Build 401 — `2026-11-29`)
+## 2. Verified Live Release Baseline (Build 408 — `2026-11-30`, Supersedes Build 401)
 
 | Attribute | Verified Canonical Value |
 |---|---|
 | **Repository** | `galaxy1364/Dendalcare` |
-| **Verified Commit SHA (`main`)** | `d26b0ee58efd24d7ae80b86770d9fd9494a51100` |
-| **Official Version & Build** | `4.18.0` — **Build `401`** (`releaseSequence: 401`, `versionCode: 401`) |
-| **Release ID** | `v4.18.0-5f5d510e81` |
-| **GitHub Actions Workflow Run** | Run `46310549423` (`https://github.com/galaxy1364/Dendalcare/actions/runs/46310549423`) |
-| **Job 1 — Web Allocation & Verification** | `141495726742` — `SUCCESS` |
-| **Job 2 — Android Signed Candidate** | `141497265757` — `SUCCESS` |
-| **Job 3 — Stable Android Promotion** | `141497948251` — `SUCCESS` |
-| **Job 4 — Unique Pages Artifact Prep (`3a`)** | `141498146596` — `SUCCESS` |
-| **Job 5 — Live Pages Deployment (`3b`)** | `141498245869` — `SUCCESS` |
-| **Verified Automated Test Totals** | `68/68` Standalone + `185/185` Production + `44/44` Chromium + `44/44` WebKit = **`341/341 TOTAL PASS`** |
-| **Live Remote Health Gate** | `PASS` — Build `401`, `45` SHA-256 verified assets at `2026-11-29T21:18:32.484Z` |
-| **Official Android Release Tag** | `https://github.com/galaxy1364/Dendalcare/releases/tag/android-v4.18.0-401` (`android-latest`) |
-| **APK SHA-256 (Build 401)** | `da7335539d45d5e5805c077e01ba7ec2fb10f993bbfc2f9b46506e156fb2baca` |
-| **Pinned Signing Certificate SHA-256** | `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a` (`apksigner` v2 verified, `debug: false`) |
+| **Verified Commit SHA (`main`)** | `877900f45d1231e1a478d4736424a90ad274abfe` |
+| **Official Version & Build** | `4.18.0` — **Build `408`** (`releaseSequence: 408`, `versionCode: 408`) |
+| **Release ID / Content Digest** | `v4.18.0-772bc130dc` (`772bc130dc4333d020321c5ac0aacfcac88dad523f66c331f93520a98268da0d`) |
+| **GitHub Actions CI `#176`** | Run `46497314754` (`https://github.com/galaxy1364/Dendalcare/actions/runs/46497314754`) — `SUCCESS` (Chromium + WebKit E2E) |
+| **GitHub Actions Deploy `#98`** | Run `46497314638` (`https://github.com/galaxy1364/Dendalcare/actions/runs/46497314638`) — `SUCCESS` (All 5 Jobs GREEN) |
+| **Live Web Identity (`galaxy1364.github.io/Dendalcare/`)** | Synchronized HTTP 200 at **`releaseSequence: 408`** (`version.json`, `release-pointer.json`, `android-release-pointer.json`, `apk-release.json`) |
+| **Official Android Release Tag** | `https://github.com/galaxy1364/Dendalcare/releases/tag/android-v4.18.0-408` (`android-latest`) |
+| **APK SHA-256 (Build 408)** | `bcd970281945e779946dc65233155bcf5f38a1116f7bcb701280a86f52cbb112` (`43,626,115` bytes, `825` ZIP entries, `5` DEX files, v2 signed, `isDebugSigned: false`) |
+| **Pinned Signing Certificate SHA-256** | `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a` (`CN=MinaDental, O=MinaDental, C=LU`) |
 | **Android Application ID & Keystore** | `com.aistudio.auditpro.kxmfzq` · `my-upload-key.jks` (alias `upload`) |
+| **Live Supabase Migration `20261204000000` (`npzcweiphmyhtzxxnlov`)** | **`NOT YET DEPLOYED ON LIVE DB`** (`PGRST205` on `inventory_stock_movements`, `PGRST202` on `post_installment_payment_atomic` & `adjust_inventory_stock_atomic`) |
 | **Toolchain Baseline** | Gradle `9.3.1`, Java `21`, Node `22`, `compileSdk 36.1`, Build Tools `36.0.0`, `minSdk 24`, `targetSdk 36` |
 | **Physical Device Install & Data Preservation** | **`NOT VERIFIED` / `PENDING OWNER PHYSICAL DEVICE CONFIRMATION`** |
 
@@ -70,7 +66,7 @@ This document is the canonical repository-resident engineering memory for **Mina
 ## 4. Non-Negotiable Architectural & Domain Invariants
 
 ### 4.1 Monotonic Build & Release Identity
-- Current live sequence floor is **Build `401`**. Every subsequent changed application deliverable MUST allocate a strictly higher sequence (`>= 402`) above all 6 sources:
+- Current live sequence floor is **Build `408`**. Every subsequent approved changed application deliverable MUST allocate a strictly higher sequence (`>= 409`) above all 6 sources:
   1. Live Web `release-pointer.json`
   2. Live Android `android-release-pointer.json`
   3. Live `apk-release.json`

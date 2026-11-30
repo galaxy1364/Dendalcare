@@ -96,13 +96,13 @@ export function ModuleChipPager<T extends string>({
             }}
             data-testid={`${testIdPrefix}_search_toggle`}
             aria-label="جستجو"
-            className="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 transition-all haptic"
+            className="min-w-[48px] min-h-[48px] w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-all haptic"
             style={{
               background: searchOpen || searchValue ? color : `${color}16`,
               color: searchOpen || searchValue ? '#FFFFFF' : color,
             }}
           >
-            {searchOpen ? <X size={16} /> : <Search size={16} />}
+            {searchOpen ? <X size={16} aria-hidden="true" /> : <Search size={16} aria-hidden="true" />}
           </button>
         )}
 
@@ -119,18 +119,18 @@ export function ModuleChipPager<T extends string>({
                   playTactileFeedback('tap');
                   onSelect(item.key);
                 }}
-                className="flex items-center justify-center gap-1 px-2 py-2 rounded-2xl text-[11px] font-extrabold transition-all haptic truncate"
+                className="min-h-[48px] flex items-center justify-center gap-1 px-2 py-2 rounded-2xl text-[11px] font-extrabold transition-all haptic truncate"
                 style={{
                   background: isActive ? color : 'rgba(241, 245, 249, 0.9)',
                   color: isActive ? '#FFFFFF' : '#334155',
                   boxShadow: isActive ? `0 4px 12px ${color}38` : 'none',
                 }}
               >
-                {item.icon && <span className="shrink-0">{item.icon}</span>}
+                {item.icon && <span className="shrink-0" aria-hidden="true">{item.icon}</span>}
                 <span className="truncate">{item.label}</span>
                 {item.badge !== undefined && (
                   <span
-                    className="text-[9px] px-1.5 py-0.5 rounded-full font-black shrink-0"
+                    className="text-[11px] px-1.5 py-0.5 rounded-full font-black shrink-0"
                     style={{
                       background: isActive ? 'rgba(255,255,255,0.22)' : `${color}18`,
                       color: isActive ? '#FFFFFF' : color,
@@ -149,33 +149,39 @@ export function ModuleChipPager<T extends string>({
 
       {/* Page Controls & Dots (shown whenever items span multiple pages) */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-1 pt-0.5">
+        <div className="flex items-center justify-between px-0.5">
           <button
             type="button"
             disabled={page === 0}
             onClick={() => goToPage(page - 1)}
             aria-label="صفحه قبلی چیپ‌ها"
             data-testid={`${testIdPrefix}_chip_prev_page`}
-            className="flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-lg disabled:opacity-35 transition-all"
+            className="min-h-[48px] min-w-[48px] flex items-center justify-center gap-0.5 text-[11px] font-bold px-2.5 rounded-xl disabled:opacity-35 transition-all"
             style={{ color }}
           >
-            <ChevronRight size={13} />
+            <ChevronRight size={14} aria-hidden="true" />
             <span>صفحه قبل</span>
           </button>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center">
             {Array.from({ length: totalPages }).map((_, idx) => (
               <button
                 key={idx}
                 type="button"
                 aria-label={`صفحه ${idx + 1}`}
+                aria-current={idx === page ? 'page' : undefined}
                 onClick={() => goToPage(idx)}
-                className="h-1.5 rounded-full transition-all duration-200"
-                style={{
-                  width: idx === page ? '20px' : '6px',
-                  background: idx === page ? color : `${color}35`,
-                }}
-              />
+                className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl transition-all"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 rounded-full transition-all duration-200 block"
+                  style={{
+                    width: idx === page ? '20px' : '6px',
+                    background: idx === page ? color : `${color}35`,
+                  }}
+                />
+              </button>
             ))}
           </div>
 
@@ -185,11 +191,11 @@ export function ModuleChipPager<T extends string>({
             onClick={() => goToPage(page + 1)}
             aria-label="صفحه بعدی چیپ‌ها"
             data-testid={`${testIdPrefix}_chip_next_page`}
-            className="flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-lg disabled:opacity-35 transition-all"
+            className="min-h-[48px] min-w-[48px] flex items-center justify-center gap-0.5 text-[11px] font-bold px-2.5 rounded-xl disabled:opacity-35 transition-all"
             style={{ color }}
           >
             <span>صفحه بعد</span>
-            <ChevronLeft size={13} />
+            <ChevronLeft size={14} aria-hidden="true" />
           </button>
         </div>
       )}

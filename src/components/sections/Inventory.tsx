@@ -165,8 +165,9 @@ export function Inventory() {
           {/* Horizontal Sliding Chip Bar */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 py-0.5">
             <button
+              type="button"
               onClick={() => setActiveChip('all')}
-              className={`px-3 py-1.5 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic shrink-0 ${
+              className={`min-h-[48px] px-3.5 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic shrink-0 ${
                 activeChip === 'all'
                   ? 'bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-sm'
                   : 'bg-gray-100/90 text-gray-600'
@@ -175,18 +176,20 @@ export function Inventory() {
               همه اقلام ({items.length.toLocaleString('fa-IR')})
             </button>
             <button
+              type="button"
               onClick={() => setActiveChip('low_stock')}
-              className={`px-3 py-1.5 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic shrink-0 flex items-center gap-1 ${
+              className={`min-h-[48px] px-3.5 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic shrink-0 flex items-center gap-1 ${
                 activeChip === 'low_stock'
                   ? 'bg-gradient-to-r from-red-500 to-rose-600 text-white shadow-sm'
                   : 'bg-red-50 text-red-600 border border-red-200'
               }`}
             >
-              <AlertTriangle size={12} /> کمبود موجودی ({stats.lowStock.toLocaleString('fa-IR')})
+              <AlertTriangle size={12} aria-hidden="true" /> کمبود موجودی ({stats.lowStock.toLocaleString('fa-IR')})
             </button>
             <button
+              type="button"
               onClick={() => setActiveChip('expiring')}
-              className={`px-3 py-1.5 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic shrink-0 ${
+              className={`min-h-[48px] px-3.5 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic shrink-0 ${
                 activeChip === 'expiring'
                   ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-sm'
                   : 'bg-amber-50 text-amber-700 border border-amber-200'
@@ -199,8 +202,9 @@ export function Inventory() {
               return (
                 <button
                   key={c.value}
+                  type="button"
                   onClick={() => setActiveChip(c.value)}
-                  className={`px-3 py-1.5 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic shrink-0 ${
+                  className={`min-h-[48px] px-3.5 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap transition-all haptic shrink-0 ${
                     activeChip === c.value
                       ? 'bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-sm'
                       : 'bg-gray-100/90 text-gray-600'
@@ -211,10 +215,11 @@ export function Inventory() {
               );
             })}
             <button
+              type="button"
               onClick={() => setDefsModalOpen(true)}
-              className="px-3 py-1.5 rounded-2xl text-xs font-extrabold whitespace-nowrap bg-amber-50 text-amber-700 border border-amber-200 shrink-0 haptic flex items-center gap-1"
+              className="min-h-[48px] px-3.5 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap bg-amber-50 text-amber-700 border border-amber-200 shrink-0 haptic flex items-center gap-1"
             >
-              <Building2 size={12} /> شرکت‌های تامین کالا
+              <Building2 size={12} aria-hidden="true" /> شرکت‌های تامین کالا
             </button>
           </div>
 
@@ -235,20 +240,22 @@ export function Inventory() {
         {searchOpen && (
           <div className="mt-2 pt-2 border-t border-gray-100 animate-fade-in">
             <div className="relative">
-              <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-orange-500" />
+              <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-orange-500" aria-hidden="true" />
               <Input
                 autoFocus
                 placeholder="جستجوی نام کالا، کد انبار (SKU)، شرکت تامین‌کننده یا قفسه..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="pr-9 pl-8 text-xs"
+                className="pr-9 pl-12 text-xs min-h-[48px]"
               />
               {search && (
                 <button
+                  type="button"
+                  aria-label="پاک کردن جستجوی انبار"
                   onClick={() => setSearch('')}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute left-0 top-1/2 -translate-y-1/2 min-w-[48px] min-h-[48px] flex items-center justify-center text-gray-400 hover:text-gray-600"
                 >
-                  <X size={14} />
+                  <X size={14} aria-hidden="true" />
                 </button>
               )}
             </div>

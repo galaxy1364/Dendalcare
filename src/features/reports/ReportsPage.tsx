@@ -119,7 +119,7 @@ export function ReportsPage() {
             PlatformHapticAdapter.selection();
             void refreshAll();
           }}
-          className="min-h-[40px] px-3 py-1.5 rounded-[12px] bg-[#EEF2FF] dark:bg-[#162738] text-[#4338CA] dark:text-[#A5B4FC] border border-[#C7D2FE] dark:border-[#25394D] text-xs font-bold shrink-0 active:scale-95"
+          className="min-h-[48px] min-w-[48px] px-3.5 py-2 rounded-[12px] bg-[#EEF2FF] dark:bg-[#162738] text-[#4338CA] dark:text-[#A5B4FC] border border-[#C7D2FE] dark:border-[#25394D] text-xs font-bold shrink-0 active:scale-95"
         >
           به‌روزرسانی
         </button>
@@ -172,7 +172,7 @@ export function ReportsPage() {
                     PlatformHapticAdapter.selection();
                     setHuddleDay(tab.id);
                   }}
-                  className={`min-h-[32px] px-2.5 py-1 rounded-[9px] text-[11px] font-bold transition-colors ${
+                  className={`min-h-[48px] min-w-[48px] px-3 py-1.5 rounded-[10px] text-xs font-bold transition-colors ${
                     active
                       ? 'bg-[#087C76] text-white shadow-sm'
                       : 'text-[#526779] dark:text-[#9FB1C1]'
