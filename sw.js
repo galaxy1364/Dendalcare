@@ -2,7 +2,7 @@
 // Single source of truth: stamped with deterministic content-derived BUILD_ID during Vite build.
 // NOTE: Structural HTML checks below prevent cache poisoning & raw-TSX contamination;
 // they are NOT a substitute for cryptographic ECDSA manifest signature verification.
-const BUILD_ID = "v4.18.0-078eb5c181";
+const BUILD_ID = "v4.18.0-e1ae0e061e";
 const RESOLVED_BUILD_ID = BUILD_ID.startsWith('__') ? 'dev-local' : BUILD_ID;
 const RELEASE_SEQ_RAW = "310";
 const RESOLVED_RELEASE_SEQ = /^\d+$/.test(RELEASE_SEQ_RAW) ? Number(RELEASE_SEQ_RAW) : 0;
@@ -16,27 +16,27 @@ const VALID_BUILD_ID_RE = /^v\d+\.\d+\.\d+-[0-9a-f]{10}$/;
 const CRITICAL_PRECACHE_ASSETS = [
   "./",
   "./index.html",
-  "./assets/index-B2nG74ap.js",
+  "./assets/index-DI2KwSM9.js",
   "./assets/rolldown-runtime-WkwZ5CU-.js",
   "./assets/vendor-icons-CHNzTspg.js",
   "./assets/vendor-react-DOQsQZOd.js",
   "./assets/vendor-supabase-D_8df79H.js",
   "./assets/useRealtimeTable-TO5ZyGtC.js",
   "./assets/focusEngine-BXGJBxpm.js",
-  "./assets/index-F64C0jVY.css"
+  "./assets/index-CnAw48or.css"
 ];
 
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
-  "./assets/index-B2nG74ap.js",
+  "./assets/index-DI2KwSM9.js",
   "./assets/rolldown-runtime-WkwZ5CU-.js",
   "./assets/vendor-icons-CHNzTspg.js",
   "./assets/vendor-react-DOQsQZOd.js",
   "./assets/vendor-supabase-D_8df79H.js",
   "./assets/useRealtimeTable-TO5ZyGtC.js",
   "./assets/focusEngine-BXGJBxpm.js",
-  "./assets/index-F64C0jVY.css",
+  "./assets/index-CnAw48or.css",
   "./manifest.json",
   "./favicon.svg",
   "./logo.png",

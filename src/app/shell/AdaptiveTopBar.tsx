@@ -79,7 +79,7 @@ export function AdaptiveTopBar({
   return (
     <header
       data-testid="adaptive_topbar_header"
-      className="shrink-0 bg-[#F4F7F9]/95 dark:bg-[var(--md-bg)]/95 liquid-glass-header border-b border-[var(--md-border)]/80 pl-[max(0.375rem,env(safe-area-inset-left))] pr-[max(0.375rem,env(safe-area-inset-right))] md:pl-[max(1rem,env(safe-area-inset-left))] md:pr-[max(1rem,env(safe-area-inset-right))] py-1.5 flex items-center min-h-[64px] max-h-[72px]"
+      className="shrink-0 bg-[#F4F7F9]/95 dark:bg-[var(--md-bg)]/95 liquid-glass-header border-b border-[var(--md-border)]/80 pl-[max(0.375rem,env(safe-area-inset-left))] pr-[max(0.375rem,env(safe-area-inset-right))] md:pl-[max(1rem,env(safe-area-inset-left))] md:pr-[max(1rem,env(safe-area-inset-right))] py-1.5 flex items-center min-h-[64px] sm:max-h-[72px]"
       style={{ zIndex: 'var(--z-sticky-header, 20)' }}
     >
       <div className="adaptive-shell-container w-full">
@@ -115,7 +115,7 @@ export function AdaptiveTopBar({
               <div className="flex items-center gap-1.5 min-w-0">
                 <h1
                   data-testid="topbar_clinic_title"
-                  className="text-[clamp(0.8125rem,3.4vw,1.0625rem)] font-black leading-tight text-[var(--md-ink)] whitespace-nowrap truncate"
+                  className="text-[clamp(0.8125rem,3.4vw,1.0625rem)] font-black leading-tight text-[var(--md-ink)] whitespace-nowrap"
                 >
                   <span className="md:hidden">{titleText}</span>
                   <span className="hidden md:inline">{section.label}</span>
@@ -138,12 +138,12 @@ export function AdaptiveTopBar({
                   else onGoHome();
                 }}
                 data-testid="topbar_branch_subtitle"
-                aria-label={`تقویم کلینیک: ${toJalaliFullLabel(todayIso)}، ساعت ${nowTime}`}
+                aria-label={`${toJalaliShortStr(todayIso)} • ${nowTime}`}
                 title="باز کردن تقویم و نوبت‌ها"
-                className="text-[11px] sm:text-xs font-semibold text-[var(--md-ink-secondary)] leading-tight truncate mt-0.5 text-right hover:text-[var(--md-primary)] transition-colors cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring-color,#065A56)] rounded"
+                className="text-[11px] sm:text-xs font-semibold text-[var(--md-ink-secondary)] leading-tight mt-0.5 text-right hover:text-[var(--md-primary)] transition-colors cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring-color,#065A56)] rounded"
               >
                 <span>{toJalaliShortStr(todayIso)}</span>
-                <span className="opacity-50">•</span>
+                <span className="opacity-50" aria-hidden="true">•</span>
                 <span>{nowTime}</span>
               </button>
             </div>

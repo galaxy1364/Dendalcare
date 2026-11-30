@@ -867,7 +867,10 @@ test.describe('MinaDental V6 Release Gate E2E', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
     await page.getByTestId('branch_switch_north').click();
-    await expect(page.locator('header')).toContainText('شعبه تخصصی ایمپلنت');
+    // UI-003: Verify active branch in its authorized context interface (Settings branch control & Accessibility status)
+    await expect(page.getByTestId('branch_switch_north')).toHaveAttribute('data-active-branch', 'true');
+    await expect(page.getByTestId('branch_switch_north')).toContainText('شعبه تخصصی ایمپلنت');
+    await expect(page.locator('[data-testid="shell_accessibility_bar"]')).toContainText('شعبه تخصصی ایمپلنت');
 
     await page.getByTestId('topbar_notifications_button').click();
     const drawer = page.getByTestId('slide_over_notification_drawer');

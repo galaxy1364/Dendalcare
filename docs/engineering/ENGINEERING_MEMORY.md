@@ -1,10 +1,10 @@
 # MINADENTAL — PERMANENT ENGINEERING MEMORY (`ENGINEERING_MEMORY.md`)
 
-> **Document Version:** `061` (Supersedes `060`, `059` & `055` · Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE** & Phase **`GE-0036C — PIXEL-LEVEL COMPACT ADAPTIVE SHELL`**)  
+> **Document Version:** `062` (Supersedes `061`, `060`, `059` & `055` · Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE** & Phase **`GE-0036D — GLOBAL ENTERPRISE COMPONENT ARCHITECTURE`**)  
 > **Date:** `2026-11-30`  
 > **Canonical Repository:** `https://github.com/galaxy1364/Dendalcare`  
 > **Coordination Record:** `https://github.com/galaxy1364/Dendalcare/issues/4`  
-> **Active Phase:** `GE-0036C — PIXEL-LEVEL COMPACT ADAPTIVE SHELL (ENT-001..ENT-018)`  
+> **Active Phase:** `GE-0036D — GLOBAL ENTERPRISE COMPONENT ARCHITECTURE (UI-001..UI-004 & REG-028..REG-031)`  
 > **Mandatory Policy:** **READ BEFORE EVERY TASK · ZERO REGRESSION · ZERO CONTEXT LOSS · PATIENT SAFETY FIRST**
 
 ---
@@ -98,3 +98,10 @@ This document is the canonical repository-resident engineering memory for **Mina
 - Expanded desktop `NavigationRail` (`lg:w-72`) with decoupled brand row so `'مینادنتال'` never truncates, and vertical collapsed header (`80px`) with zero overlap (`GE36-003`, `GE36-012`).
 - Minimum `48px x 48px` touch targets, `>= 11px` clinical typography floor, keyboard-accessible interactive row semantics (`role="button"`, `tabIndex={0}`, `Enter`/`Space`), gender-neutral clinical avatar tokens, verified notification dispatch status, modularized `<= 500`-line files (`OverlayManager.tsx`, `Reminders.tsx`, `Appointments.tsx`, `Patients.tsx`), and `AdaptiveSplitView` desktop multi-pane workspaces (`GE36-004`..`GE36-020`).
 - **GE-0036C Compact Adaptive Top Dock & Viewport Hierarchy:** Target header height `64–72px` with live Persian Jalali date and Tehran time (`onOpenCalendar`); single-row layout without separate action rows; mobile hierarchy prioritizing 8 favorite modules (4+4) and quick actions in the initial viewport; compact `SmartBrief` (`96–128px`); sanitized error presentation; and zero unauthorized automatic identity mutations in `SettingsSection`.
+- **GE-0036D Universal Control Architecture & Zero-Omission UI Recovery (`REG-028` .. `REG-031`):**
+  - **UI-001 (REG-028):** Flexible top dock header (`min-h-[64px] sm:max-h-[72px]`) with zero unsafe title truncation and narrow-screen (`<= 359px`) wrapping that preserves full `250px+` client width for brand identity and all 48px action controls.
+  - **UI-002 (REG-029):** Strict WCAG 2.5.3 (Label in Name) parity; native semantic buttons for all 8 `QBankTile` favorites; `aria-labelledby` linking title; dynamic count metrics separated into `aria-describedby` with `aria-hidden="true"` on inner metric spans; live calendar button accessible name aligned with visual text.
+  - **UI-003 (REG-030):** Verified active branch selection and data isolation in authorized context interface (`SettingsSection` branch switcher `data-active-branch="true"` and `shell_accessibility_bar`) without redundant header text clutter.
+  - **UI-004 (REG-031):** Documented narrow `0.001px` tolerance for Blink/WebKit subpixel layout floating-point precision noise (`47.99993896484375px`) strictly preserving the 48px touch target design contract.
+  - **Exhaustive UI Control Inventory:** Complete registration of all 58 interactive controls, risk levels, and 30 clinic submodules in `docs/engineering/UI_CONTROL_REGISTRY.md`.
+

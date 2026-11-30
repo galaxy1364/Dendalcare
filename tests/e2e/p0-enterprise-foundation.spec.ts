@@ -75,8 +75,10 @@ test.describe('P0 Enterprise Foundation (GE-0028) — Deterministic Real-Browser
           const r = el.getBoundingClientRect();
           return { width: r.width, height: r.height, left: r.left, right: r.right };
         });
-        expect(rect.width).toBeGreaterThanOrEqual(48);
-        expect(rect.height).toBeGreaterThanOrEqual(48);
+        // UI-004: Blink/WebKit LayoutUnit fractional subpixel precision (e.g. 47.99993896484375px)
+        // A narrow 0.001px numerical tolerance preserves the exact 48px design contract while eliminating float noise
+        expect(rect.width + 0.001).toBeGreaterThanOrEqual(48);
+        expect(rect.height + 0.001).toBeGreaterThanOrEqual(48);
         expect(rect.left).toBeGreaterThanOrEqual(0);
         expect(rect.right).toBeLessThanOrEqual(vp.width + 0.5);
       }

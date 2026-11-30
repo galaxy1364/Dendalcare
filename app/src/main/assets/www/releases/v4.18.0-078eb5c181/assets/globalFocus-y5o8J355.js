@@ -1,1 +1,0 @@
-import{Ot as e,kt as t}from"./index-B2nG74ap.js";function n(t){e(t)}function r(e,n){return t(e,e=>{n({...e,section:e.section})})}export{r as n,n as t};

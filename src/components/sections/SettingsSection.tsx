@@ -1289,6 +1289,8 @@ function ClinicSettingsTab({
                   key={br.id}
                   type="button"
                   data-testid={`branch_switch_${br.id}`}
+                  data-active-branch={activeBr ? 'true' : 'false'}
+                  aria-pressed={activeBr}
                   onClick={() => {
                     HapticEngine.selection();
                     switchBranch(br.id);

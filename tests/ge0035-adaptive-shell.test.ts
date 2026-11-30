@@ -511,6 +511,38 @@ export async function runAllGe0035AdaptiveShellTests(): Promise<TestCaseResult[]
     }
   );
 
+  await runCase(
+    'GE-0036D #9: Universal UI Control Architecture, UI-001..UI-004 Recovery & REG-028..REG-031 Compliance',
+    () => {
+      // 1. UI-001: AdaptiveTopBar non-truncation and responsive height
+      const topBarSrc = readSource('src/app/shell/AdaptiveTopBar.tsx');
+      assert(!topBarSrc.includes('whitespace-nowrap truncate'), 'UI-001: AdaptiveTopBar clinic title must not use truncate class');
+      assert(topBarSrc.includes('sm:max-h-[72px]'), 'UI-001: AdaptiveTopBar must use flexible responsive height');
+
+      // 2. UI-002: QBankTile semantic button with aria-labelledby and aria-describedby
+      const tileSrc = readSource('src/components/ui/QBankTile.tsx');
+      assert(tileSrc.includes('aria-labelledby=') && tileSrc.includes('titleId'), 'UI-002: QBankTile must link visible label via aria-labelledby');
+      assert(tileSrc.includes('aria-describedby={hasDesc ? descId : undefined}'), 'UI-002: QBankTile must separate dynamic count into aria-describedby');
+      assert(tileSrc.includes('<button'), 'UI-002: QBankTile must use native semantic button');
+
+      // 3. UI-003: Branch synchronization in authorized context interface
+      const releaseGateSrc = readSource('tests/e2e/release-gate.spec.ts');
+      assert(releaseGateSrc.includes("data-active-branch', 'true'"), 'UI-003: release-gate test must assert active branch on authorized switcher');
+
+      // 4. UI-004: Floating point LayoutUnit precision tolerance
+      const p0Src = readSource('tests/e2e/p0-enterprise-foundation.spec.ts');
+      assert(p0Src.includes('rect.width + 0.001'), 'UI-004: Touch target assertion must apply documented 0.001px numerical tolerance');
+
+      // 5. REG-028..REG-031 in REGRESSION_REGISTRY.md
+      const regSrc = readSource('docs/engineering/REGRESSION_REGISTRY.md');
+      assert(regSrc.includes('REG-028') && regSrc.includes('REG-029') && regSrc.includes('REG-030') && regSrc.includes('REG-031'), 'REGRESSION_REGISTRY.md must document REG-028..REG-031');
+
+      // 6. UI_CONTROL_REGISTRY.md exists and documents modules
+      const controlRegistry = readSource('docs/engineering/UI_CONTROL_REGISTRY.md');
+      assert(controlRegistry.includes('UI_CONTROL_REGISTRY.md') && controlRegistry.includes('Dashboard') && controlRegistry.includes('topbar_branch_subtitle'), 'UI_CONTROL_REGISTRY.md must document full inventory');
+    }
+  );
+
   return results;
 }
 

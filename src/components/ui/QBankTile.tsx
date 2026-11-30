@@ -113,7 +113,9 @@ export function QBankTile({
 }: QBankTileProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const gradId = `qbt-${uid}`;
-  const cardRef = useRef<HTMLDivElement>(null);
+  const titleId = `${testId || 'qbt'}-title-${uid}`;
+  const descId = `${testId || 'qbt'}-desc-${uid}`;
+  const cardRef = useRef<HTMLButtonElement>(null);
   const [boxSize, setBoxSize] = useState<{ w: number; h: number }>({
     w: 184,
     h: compact ? 96 : 108,
@@ -141,6 +143,7 @@ export function QBankTile({
   const tileMinHeight = compact ? 96 : 108;
   const isMiniTile = boxSize.w > 0 && boxSize.w < 130;
   const pathD = buildQBankNotchPath(boxSize.w, Math.max(boxSize.h, tileMinHeight), 22, 46, 38, 14);
+  const hasDesc = (value !== undefined) || !!sub;
 
   const handleClick = () => {
     playTactileFeedback('tap');
@@ -148,20 +151,14 @@ export function QBankTile({
   };
 
   return (
-    <div
+    <button
+      type="button"
       ref={cardRef}
-      role="button"
-      tabIndex={0}
-      aria-label={label}
+      aria-labelledby={hasDesc ? `${titleId} ${descId}` : titleId}
+      aria-describedby={hasDesc ? descId : undefined}
       data-testid={testId}
       onClick={handleClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleClick();
-        }
-      }}
-      className="qbank-notch-card group relative w-full select-none cursor-pointer rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76] focus-visible:ring-offset-2"
+      className="qbank-notch-card group relative w-full text-right select-none cursor-pointer rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76] focus-visible:ring-offset-2 border-0 p-0 bg-transparent appearance-none"
       style={{
         minHeight: `${tileMinHeight}px`,
         ['--qbt-start' as string]: surfaceBg,
@@ -219,17 +216,23 @@ export function QBankTile({
           {/* Title & Subtitle */}
           <div className="min-w-0 w-full flex-1 text-right pt-0.5">
             <p
+              id={titleId}
               title={label}
               className={`${isMiniTile ? 'text-[11.5px] leading-tight' : 'text-[14px] sm:text-[15px] leading-snug'} font-black text-[#14283B] dark:text-[#F1F5F9] line-clamp-2`}
             >
               {label}
             </p>
+            {' '}
             {!isMiniTile && sub ? (
-              <p className="text-[13px] sm:text-[13.5px] font-semibold text-[#526779] dark:text-[#9FB1C1] leading-snug line-clamp-1 mt-0.5">
+              <p
+                id={descId}
+                className="text-[13px] sm:text-[13.5px] font-semibold text-[#526779] dark:text-[#9FB1C1] leading-snug line-clamp-1 mt-0.5"
+              >
                 {sub}
               </p>
             ) : value !== undefined ? (
               <p
+                id={descId}
                 className={`${isMiniTile ? 'text-[11px]' : 'text-[13px] sm:text-[13.5px]'} font-bold tabular-nums leading-snug line-clamp-1 mt-0.5 dark:text-[#CBD5E1]`}
                 style={{ color: effectiveDark }}
               >
@@ -240,7 +243,10 @@ export function QBankTile({
         </div>
 
         {/* Bottom-Right Shelf (Opposite the bottom-left cutout): live count pill or badge */}
-        <div className={`flex items-center justify-start gap-1 ${isMiniTile ? 'pl-[28px] min-h-[18px]' : 'pl-[48px] min-h-[22px]'}`}>
+        <div
+          aria-hidden="true"
+          className={`flex items-center justify-start gap-1 ${isMiniTile ? 'pl-[28px] min-h-[18px]' : 'pl-[48px] min-h-[22px]'}`}
+        >
           {value !== undefined && sub && (
             <span
               className={`${isMiniTile ? 'text-[10.5px] px-1.5 py-0' : 'text-[12px] px-2 py-0.5'} font-black rounded-full tabular-nums bg-white dark:bg-[#16283B] dark:text-[#F1F5F9]`}
@@ -278,6 +284,6 @@ export function QBankTile({
       >
         <ChevronLeft size={isMiniTile ? 13 : 17} strokeWidth={2.5} className="qbank-spring-arrow dark:text-[#E2E8F0]" />
       </div>
-    </div>
+    </button>
   );
 }

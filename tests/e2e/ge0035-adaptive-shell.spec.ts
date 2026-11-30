@@ -76,8 +76,9 @@ test.describe('GE-0035 Global Premium Adaptive Shell — Deterministic Real-Brow
         const r = el.getBoundingClientRect();
         return { w: r.width, h: r.height };
       });
-      expect(box.w).toBeGreaterThanOrEqual(48);
-      expect(box.h).toBeGreaterThanOrEqual(48);
+      // UI-004: Documented 0.001px numerical tolerance for Blink/WebKit subpixel layout float precision
+      expect(box.w + 0.001).toBeGreaterThanOrEqual(48);
+      expect(box.h + 0.001).toBeGreaterThanOrEqual(48);
     }
 
     // 4. FloatingDock outer pill MUST NOT clip focus rings via overflow-hidden (UX-011)
@@ -107,8 +108,9 @@ test.describe('GE-0035 Global Premium Adaptive Shell — Deterministic Real-Brow
         const r = el.getBoundingClientRect();
         return { w: r.width, h: r.height };
       });
-      expect(rect.w).toBeGreaterThanOrEqual(48);
-      expect(rect.h).toBeGreaterThanOrEqual(48);
+      // UI-004: Documented 0.001px numerical tolerance for Blink/WebKit subpixel layout float precision
+      expect(rect.w + 0.001).toBeGreaterThanOrEqual(48);
+      expect(rect.h + 0.001).toBeGreaterThanOrEqual(48);
     }
 
     // Move first item ('patients') down via non-drag button and verify persistence
@@ -182,10 +184,11 @@ test.describe('GE-0035 Global Premium Adaptive Shell — Deterministic Real-Brow
         toggle: { top: toggle.top, bottom: toggle.bottom, left: toggle.left, right: toggle.right, w: toggle.width, h: toggle.height },
       };
     });
-    expect(collapsedHeaderRects.brand.w).toBeGreaterThanOrEqual(48);
-    expect(collapsedHeaderRects.brand.h).toBeGreaterThanOrEqual(48);
-    expect(collapsedHeaderRects.toggle.w).toBeGreaterThanOrEqual(48);
-    expect(collapsedHeaderRects.toggle.h).toBeGreaterThanOrEqual(48);
+    // UI-004: Documented 0.001px numerical tolerance for Blink/WebKit subpixel layout float precision
+    expect(collapsedHeaderRects.brand.w + 0.001).toBeGreaterThanOrEqual(48);
+    expect(collapsedHeaderRects.brand.h + 0.001).toBeGreaterThanOrEqual(48);
+    expect(collapsedHeaderRects.toggle.w + 0.001).toBeGreaterThanOrEqual(48);
+    expect(collapsedHeaderRects.toggle.h + 0.001).toBeGreaterThanOrEqual(48);
     expect(
       collapsedHeaderRects.brand.bottom <= collapsedHeaderRects.toggle.top + 0.5 ||
         collapsedHeaderRects.toggle.bottom <= collapsedHeaderRects.brand.top + 0.5,
