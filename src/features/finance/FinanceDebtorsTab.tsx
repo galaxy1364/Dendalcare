@@ -35,6 +35,14 @@ import { parseExactTomanAmount } from './monetaryPrecision';
 import { fmtToman } from './financeConstants';
 import { FinanceDebtorsOverview } from './FinanceDebtorsSummaryCard';
 import { FinanceQuickPaySheet } from './FinanceQuickPaySheet';
+import type { TableDataStatus } from '@/lib/useRealtimeTable';
+import {
+  getNonAccessibleStateCopyFa,
+  isDataAccessibleForMetrics,
+  shouldRenderTrueEmptyState,
+  UNAVAILABLE_METRIC_SYMBOL,
+} from '@/lib/dataStateContract';
+import { matchesNormalizedPhoneSearch } from '@/features/patients/patientIdentityContract';
 
 export function FinanceDebtorsTab({
   patients,
@@ -46,6 +54,8 @@ export function FinanceDebtorsTab({
   reminders,
   searchQuery,
   focusedPatientId,
+  dataStatus = 'ready',
+  isStale = false,
   onRefreshAll,
 }: {
   patients: Patient[];
@@ -57,8 +67,14 @@ export function FinanceDebtorsTab({
   reminders: Reminder[];
   searchQuery: string;
   focusedPatientId?: string | null;
+  dataStatus?: TableDataStatus;
+  isStale?: boolean;
   onRefreshAll: () => void;
 }) {
+  const dataAccessible = isDataAccessibleForMetrics(dataStatus, isStale);
+  const nonAccessibleCopy = !dataAccessible
+    ? getNonAccessibleStateCopyFa(dataStatus, 'حساب‌های مالی و مطالبات', isStale)
+    : null;
   const today = todayGregorian();
   const [filterMode, setFilterMode] = useState<'all_debtors' | 'overdue' | 'uncovered' | 'checks_due' | 'installments_due'>('all_debtors');
   const [expandedPatientId, setExpandedPatientId] = useState<string | null>(focusedPatientId ?? null);
@@ -120,7 +136,7 @@ export function FinanceDebtorsTab({
         (l) =>
           l.patient.id.toLowerCase() === q ||
           `${l.patient.first_name} ${l.patient.last_name}`.toLowerCase().includes(q) ||
-          l.patient.phone?.includes(q) ||
+          matchesNormalizedPhoneSearch(l.patient.phone, searchQuery) ||
           l.treatments.some((t) => t.tooth_numbers?.includes(q) || t.diagnosis?.toLowerCase().includes(q))
       );
     }
@@ -288,6 +304,7 @@ export function FinanceDebtorsTab({
     <div className="space-y-3 animate-fade-in">
       <FinanceDebtorsOverview
         summary={summary}
+        dataAccessible={dataAccessible}
         arPriorities={arPriorities}
         anomalies={anomalies}
         showAuditDrawer={showAuditDrawer}
@@ -301,8 +318,14 @@ export function FinanceDebtorsTab({
 
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         {[
-          { id: 'all_debtors' as const, label: `همه حساب‌ها (${patientLedgers.length.toLocaleString('fa-IR')})` },
-          { id: 'overdue' as const, label: `معوق و نزدیک سررسید (${summary.overduePatientsCount.toLocaleString('fa-IR')})` },
+          {
+            id: 'all_debtors' as const,
+            label: `همه حساب‌ها (${dataAccessible ? patientLedgers.length.toLocaleString('fa-IR') : UNAVAILABLE_METRIC_SYMBOL})`,
+          },
+          {
+            id: 'overdue' as const,
+            label: `معوق و نزدیک سررسید (${dataAccessible ? summary.overduePatientsCount.toLocaleString('fa-IR') : UNAVAILABLE_METRIC_SYMBOL})`,
+          },
           { id: 'uncovered' as const, label: 'بدهی باز بدون چک/قسط' },
           { id: 'checks_due' as const, label: 'دارای چک' },
           { id: 'installments_due' as const, label: 'دارای قسط فعال' },
@@ -321,8 +344,13 @@ export function FinanceDebtorsTab({
         <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">{quickPayStatusMsg}</div>
       )}
 
-      {filteredLedgers.length === 0 ? (
+      {shouldRenderTrueEmptyState(dataStatus, filteredLedgers.length, isStale) ? (
         <EmptyState icon={<CheckCircle2 size={28} />} title="موردی یافت نشد" subtitle="تمامی حساب‌های این بخش تسویه شده‌اند" color="#10B981" />
+      ) : filteredLedgers.length === 0 && nonAccessibleCopy ? (
+        <div data-testid={`finance_${nonAccessibleCopy.testId}`} className="glass-card p-5 text-center space-y-1.5">
+          <p className="text-sm font-black text-slate-800 dark:text-slate-100">{nonAccessibleCopy.titleFa}</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{nonAccessibleCopy.subtitleFa}</p>
+        </div>
       ) : (
         <div className="space-y-2.5 stagger">
           {filteredLedgers.map((item) => {

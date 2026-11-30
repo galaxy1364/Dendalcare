@@ -89,18 +89,18 @@ export function AppearanceProvider({
     setDeviceNotifOn(enabled);
     if (enabled) {
       await sendRealDeviceNotification({
-        title: 'مینادنتال متصل شد',
-        body: 'یادآوری‌های کلینیک روی نوتیفیکیشن گوشی نمایش داده می‌شوند.',
+        category: 'system',
+        systemEvent: 'connected',
         tag: 'minadental-connected',
       });
     }
     return enabled;
   }, [requestPermissionFn]);
 
-  const testDeviceNotif = useCallback(async (notifCount: number): Promise<boolean> => {
+  const testDeviceNotif = useCallback(async (_notifCount: number): Promise<boolean> => {
     return sendRealDeviceNotification({
-      title: 'مینادنتال • تست اعلان گوشی',
-      body: `${notifCount.toLocaleString('fa-IR')} یادآوری فعال در کلینیک ثبت شده است.`,
+      category: 'system',
+      systemEvent: 'test',
       tag: `minadental-test-${Date.now()}`,
     });
   }, []);

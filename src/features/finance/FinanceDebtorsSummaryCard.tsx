@@ -13,9 +13,11 @@ import type {
   FinancialAnomalyItem,
 } from './financialLedgerTypes';
 import { fmtToman } from './financeConstants';
+import { UNAVAILABLE_METRIC_LABEL_FA, UNAVAILABLE_METRIC_SYMBOL } from '@/lib/dataStateContract';
 
 export function FinanceDebtorsOverview({
   summary,
+  dataAccessible = true,
   arPriorities,
   anomalies,
   showAuditDrawer,
@@ -27,6 +29,7 @@ export function FinanceDebtorsOverview({
   onSyncReminders,
 }: {
   summary: ClinicReceivablesSummary;
+  dataAccessible?: boolean;
   arPriorities: AccountsReceivablePriorityItem[];
   anomalies: FinancialAnomalyItem[];
   showAuditDrawer: boolean;
@@ -54,9 +57,15 @@ export function FinanceDebtorsOverview({
             </div>
             <p className="text-xs font-semibold text-slate-600">کل مطالبات و بدهی‌های تاییدشده بیماران</p>
             <p className="text-2xl font-black text-slate-900 tracking-tight mt-0.5 tabular-nums" data-testid="finance_total_receivables">
-              {fmtToman(summary.totalReceivables)} <span className="text-xs font-bold text-emerald-700">تومان</span>
+              {dataAccessible ? (
+                <>
+                  {fmtToman(summary.totalReceivables)} <span className="text-xs font-bold text-emerald-700">تومان</span>
+                </>
+              ) : (
+                <span className="text-base text-amber-800">{UNAVAILABLE_METRIC_LABEL_FA}</span>
+              )}
             </p>
-            {(summary.totalGuaranteeChecksHeld > 0 || summary.totalPlannedEstimatesExcluded > 0) && (
+            {dataAccessible && (summary.totalGuaranteeChecksHeld > 0 || summary.totalPlannedEstimatesExcluded > 0) && (
               <p className="text-[10px] text-slate-500 mt-1">
                 چک ضمانت نزد مطب (غیرنقدی): <b>{fmtToman(summary.totalGuaranteeChecksHeld)} ت</b>
                 {summary.totalPlannedEstimatesExcluded > 0 && ` • طرح درمان پیشنهادی (خارج از بدهی): ${fmtToman(summary.totalPlannedEstimatesExcluded)} ت`}
@@ -71,23 +80,29 @@ export function FinanceDebtorsOverview({
         <div className="grid grid-cols-3 gap-2 pt-2 border-t border-emerald-200/70">
           <div className="bg-white border border-rose-200 rounded-xl p-2">
             <p className="text-[9px] text-rose-800 font-bold">بدهی باز بدون چک/قسط</p>
-            <p className="text-xs font-black text-slate-900 mt-0.5 tabular-nums">{fmtToman(summary.totalUncovered)} ت</p>
+            <p className="text-xs font-black text-slate-900 mt-0.5 tabular-nums">
+              {dataAccessible ? `${fmtToman(summary.totalUncovered)} ت` : UNAVAILABLE_METRIC_SYMBOL}
+            </p>
           </div>
           <div className="bg-white border border-amber-200 rounded-xl p-2">
             <p className="text-[9px] text-amber-800 font-bold">چک‌های وصولی در جریان</p>
-            <p className="text-xs font-black text-slate-900 mt-0.5 tabular-nums">{fmtToman(summary.totalCollectibleChecksInHand)} ت</p>
+            <p className="text-xs font-black text-slate-900 mt-0.5 tabular-nums">
+              {dataAccessible ? `${fmtToman(summary.totalCollectibleChecksInHand)} ت` : UNAVAILABLE_METRIC_SYMBOL}
+            </p>
           </div>
           <div className="bg-white border border-sky-200 rounded-xl p-2">
             <p className="text-[9px] text-sky-800 font-bold">اقساط در جریان</p>
-            <p className="text-xs font-black text-slate-900 mt-0.5 tabular-nums">{fmtToman(summary.totalInstallmentsActive)} ت</p>
+            <p className="text-xs font-black text-slate-900 mt-0.5 tabular-nums">
+              {dataAccessible ? `${fmtToman(summary.totalInstallmentsActive)} ت` : UNAVAILABLE_METRIC_SYMBOL}
+            </p>
           </div>
         </div>
 
         <div className="mt-2 pt-2 border-t border-emerald-200/60 flex items-center justify-between gap-1 text-[9.5px] overflow-x-auto no-scrollbar">
-          <span className="px-2 py-0.5 rounded-lg bg-white border border-emerald-100 text-slate-700 whitespace-nowrap">جاری: <b>{fmtToman(summary.aging.current)}</b></span>
-          <span className="px-2 py-0.5 rounded-lg bg-white border border-amber-100 text-amber-800 whitespace-nowrap">۱-۳۰ روز: <b>{fmtToman(summary.aging.days_1_30)}</b></span>
-          <span className="px-2 py-0.5 rounded-lg bg-white border border-orange-100 text-orange-800 whitespace-nowrap">۳۱-۶۰ روز: <b>{fmtToman(summary.aging.days_31_60)}</b></span>
-          <span className="px-2 py-0.5 rounded-lg bg-white border border-rose-200 text-rose-800 whitespace-nowrap">+۶۱ روز: <b>{fmtToman(summary.aging.days_61_90 + summary.aging.over_90)}</b></span>
+          <span className="px-2 py-0.5 rounded-lg bg-white border border-emerald-100 text-slate-700 whitespace-nowrap">جاری: <b>{dataAccessible ? fmtToman(summary.aging.current) : UNAVAILABLE_METRIC_SYMBOL}</b></span>
+          <span className="px-2 py-0.5 rounded-lg bg-white border border-amber-100 text-amber-800 whitespace-nowrap">۱-۳۰ روز: <b>{dataAccessible ? fmtToman(summary.aging.days_1_30) : UNAVAILABLE_METRIC_SYMBOL}</b></span>
+          <span className="px-2 py-0.5 rounded-lg bg-white border border-orange-100 text-orange-800 whitespace-nowrap">۳۱-۶۰ روز: <b>{dataAccessible ? fmtToman(summary.aging.days_31_60) : UNAVAILABLE_METRIC_SYMBOL}</b></span>
+          <span className="px-2 py-0.5 rounded-lg bg-white border border-rose-200 text-rose-800 whitespace-nowrap">+۶۱ روز: <b>{dataAccessible ? fmtToman(summary.aging.days_61_90 + summary.aging.over_90) : UNAVAILABLE_METRIC_SYMBOL}</b></span>
         </div>
       </div>
 

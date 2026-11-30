@@ -7,6 +7,9 @@ import { PriorityAction } from './PriorityAction';
 import { QuickActionsRow } from './QuickActionsRow';
 import { FavoriteModules } from './FavoriteModules';
 import { useDashboard } from './useDashboard';
+import { isDataAccessibleForMetrics } from '@/lib/dataStateContract';
+import { isDataAccessibleForMetrics } from '@/lib/dataStateContract';
+import { isDataAccessibleForMetrics } from '@/lib/dataStateContract';
 
 /**
  * GE-0035 / GE-0036B Enterprise Command Center Dashboard (`dashboard`):
@@ -133,6 +136,10 @@ export function DashboardPage() {
             confirmedApptsCount={metrics.confirmedApptsCount}
             monthLabel={metrics.monthLabel}
             financialDataComplete={metrics.financialDataComplete}
+            appointmentsDataAccessible={isDataAccessibleForMetrics(
+              status.sourceStatuses.appointments,
+              status.isStale
+            )}
             isLoading={status.isLoading}
             onRefresh={refreshAll}
             onNavigate={navigate}

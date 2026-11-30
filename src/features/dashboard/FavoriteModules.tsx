@@ -73,7 +73,15 @@ export function FavoriteModules({
       if (!container) return;
       const slide = container.querySelector<HTMLElement>(`[data-favorites-page="${clamped}"]`);
       if (slide && typeof slide.scrollIntoView === 'function') {
-        slide.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+        const reducedMotion =
+          typeof window !== 'undefined' &&
+          (document.documentElement.dataset.reducedMotion === 'true' ||
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+        slide.scrollIntoView({
+          behavior: reducedMotion ? 'auto' : 'smooth',
+          inline: 'start',
+          block: 'nearest',
+        });
       }
       PlatformHapticAdapter.selection();
     },

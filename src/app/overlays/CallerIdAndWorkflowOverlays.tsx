@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { BellRing, CheckCircle2, PhoneCall, PhoneIncoming } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, BellRing, CheckCircle2, PhoneCall, PhoneIncoming, ShieldCheck } from 'lucide-react';
 import { todayGregorian } from '@/lib/jalali';
 import { supabase, type Patient } from '@/lib/supabase';
 import { verifyServerMutation } from '@/lib/supabaseGuardian';
@@ -10,6 +10,11 @@ import { Badge, Button, Field, Input } from '@/components/ui/Form';
 import { Sheet } from '@/components/ui/Sheet';
 import { ModalDialog } from '@/design-system/primitives/ModalDialog';
 import { useClinicShell } from '@/app/AppProviders';
+import {
+  formatIndependentIdentityVerifier,
+  normalizeIranianPhone,
+  resolvePatientPhoneCandidates,
+} from '@/features/patients/patientIdentityContract';
 
 export function CallerIdAndWorkflowOverlays() {
   const {
@@ -25,19 +30,29 @@ export function CallerIdAndWorkflowOverlays() {
 
   const { navigate } = useNavigation();
 
-  const [incomingPhone, setIncomingPhone] = useState('0912');
+  const [incomingPhone, setIncomingPhone] = useState('');
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
+  const [identityConfirmed, setIdentityConfirmed] = useState(false);
   const [callerNewFirstName, setCallerNewFirstName] = useState('');
   const [callerNewLastName, setCallerNewLastName] = useState('');
   const [callerApptTime, setCallerApptTime] = useState('17:00');
   const [callerBookingBusy, setCallerBookingBusy] = useState(false);
 
-  const cleanPhone = incomingPhone.replace(/\s+/g, '').trim();
-  const matchedPatient =
-    cleanPhone.length >= 4
-      ? patients.find((p) => p.phone && p.phone.replace(/\s+/g, '').includes(cleanPhone))
-      : undefined;
-  const pTreatments = matchedPatient
-    ? treatments.filter((t) => t.patient_id === matchedPatient.id)
+  const lookupResult = useMemo(
+    () => resolvePatientPhoneCandidates(incomingPhone, patients),
+    [incomingPhone, patients]
+  );
+
+  useEffect(() => {
+    setSelectedCandidateId(null);
+    setIdentityConfirmed(false);
+  }, [lookupResult.normalizedPhone, lookupResult.status]);
+
+  const selectedPatient =
+    lookupResult.candidates.find((p) => p.id === selectedCandidateId) ?? null;
+  const cleanPhone = lookupResult.normalizedPhone || normalizeIranianPhone(incomingPhone);
+  const pTreatments = selectedPatient
+    ? treatments.filter((t) => t.patient_id === selectedPatient.id)
     : [];
 
   const handleQuickBookExisting = async (pat: Patient) => {
@@ -188,49 +203,155 @@ export function CallerIdAndWorkflowOverlays() {
             </div>
           )}
 
-          {matchedPatient ? (
-            <div className="rounded-[20px] bg-[#176B52] p-4 text-white shadow-md space-y-3">
-              <div className="flex items-center justify-between">
+          {lookupResult.status === 'incomplete' && (
+            <div
+              data-testid="overlay_caller_id_incomplete_notice"
+              className="rounded-[18px] bg-[#F8FAFC] border border-[#CBD5E1] p-3.5 text-xs text-[#334155] flex items-start gap-2.5"
+            >
+              <AlertTriangle size={16} className="text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <p className="font-bold text-[#0F172A]">
+                  شماره ناقص است — انتخاب خودکار بیمار مجاز نیست
+                </p>
+                <p className="mt-0.5 leading-relaxed">
+                  شماره کامل ({lookupResult.minDigitsRequired.toLocaleString('fa-IR')} رقم) را به فارسی، عربی یا انگلیسی وارد کنید تا تطبیق دقیق انجام شود.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {(lookupResult.status === 'single_exact_requires_confirmation' ||
+            lookupResult.status === 'ambiguous_shared_phone') && (
+            <div
+              data-testid={
+                lookupResult.status === 'ambiguous_shared_phone'
+                  ? 'overlay_caller_id_shared_phone'
+                  : 'overlay_caller_id_exact_match'
+              }
+              className={`rounded-[20px] p-4 shadow-md space-y-3 border ${
+                lookupResult.status === 'ambiguous_shared_phone'
+                  ? 'bg-[#FFFBEB] border-[#F59E0B] text-[#78350F]'
+                  : 'bg-[#176B52] border-[#176B52] text-white'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">
-                    دارای پرونده فعال در مینادنتال
+                  <span
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                      lookupResult.status === 'ambiguous_shared_phone'
+                        ? 'bg-[#FEF3C7] text-[#92400E]'
+                        : 'bg-white/20 text-white'
+                    }`}
+                  >
+                    {lookupResult.status === 'ambiguous_shared_phone'
+                      ? `شماره مشترک (${lookupResult.candidates.length.toLocaleString('fa-IR')} پرونده) — انتخاب دستی الزامی`
+                      : 'تطبیق دقیق شماره — نیازمند تأیید هویت مستقل'}
                   </span>
-                  <h3 className="text-base font-bold mt-1.5">
-                    {matchedPatient.first_name} {matchedPatient.last_name}
-                  </h3>
-                  <p className="text-xs text-emerald-100 mt-0.5">
-                    {matchedPatient.phone} • {pTreatments.length.toLocaleString('fa-IR')} سابقه درمان
+                  <p
+                    className={`text-xs mt-1.5 ${
+                      lookupResult.status === 'ambiguous_shared_phone'
+                        ? 'text-[#92400E]'
+                        : 'text-emerald-100'
+                    }`}
+                  >
+                    پیش از ثبت نوبت یا باز کردن پرونده، نام کامل و کد ملی / شماره پرونده بیمار را تطبیق و تأیید کنید.
                   </p>
                 </div>
-                <Badge color="#0F4B39" bg="#DFF5EA">شناسایی شد</Badge>
+                {lookupResult.status === 'ambiguous_shared_phone' ? (
+                  <AlertTriangle size={20} className="text-[#D97706] shrink-0" />
+                ) : (
+                  <ShieldCheck size={22} className="text-emerald-200 shrink-0" />
+                )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/15">
+              <div className="space-y-2">
+                {lookupResult.candidates.map((cand) => {
+                  const isPicked = selectedCandidateId === cand.id;
+                  return (
+                    <button
+                      key={cand.id}
+                      type="button"
+                      data-testid={`overlay_caller_candidate_${cand.id}`}
+                      onClick={() => {
+                        setSelectedCandidateId(cand.id);
+                        setIdentityConfirmed(false);
+                      }}
+                      className={`w-full min-h-[var(--md-touch-min,48px)] text-right p-3 rounded-[14px] border-2 transition-all ${
+                        isPicked
+                          ? 'bg-white text-[#0F4B39] border-[#10B981]'
+                          : 'bg-white/90 text-[#14283B] border-transparent hover:border-[#A7F3D0]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-bold">
+                            {cand.first_name} {cand.last_name}
+                          </p>
+                          <p className="text-[11px] text-[#526779] mt-0.5">
+                            {formatIndependentIdentityVerifier(cand)}
+                          </p>
+                        </div>
+                        <Badge color={isPicked ? '#FFFFFF' : '#0F4B39'} bg={isPicked ? '#176B52' : '#DFF5EA'}>
+                          {isPicked ? 'انتخاب‌شده' : 'انتخاب'}
+                        </Badge>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedPatient && (
+                <label
+                  data-testid="overlay_caller_identity_confirm_label"
+                  className="flex items-start gap-2.5 p-2.5 rounded-[12px] bg-white text-[#14283B] cursor-pointer min-h-[48px]"
+                >
+                  <input
+                    type="checkbox"
+                    data-testid="overlay_caller_identity_confirm_checkbox"
+                    checked={identityConfirmed}
+                    onChange={(e) => setIdentityConfirmed(e.target.checked)}
+                    className="mt-1 w-4 h-4 accent-[#176B52] shrink-0"
+                  />
+                  <span className="text-xs font-bold leading-relaxed">
+                    تأیید می‌کنم هویت مستقل {selectedPatient.first_name} {selectedPatient.last_name} ({pTreatments.length.toLocaleString('fa-IR')} سابقه درمان) تطبیق داده شد.
+                  </span>
+                </label>
+              )}
+
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/10">
                 <button
                   type="button"
-                  disabled={callerBookingBusy}
-                  onClick={() => handleQuickBookExisting(matchedPatient)}
-                  className="min-h-[var(--md-touch-min,48px)] py-2 px-3 rounded-[12px] bg-white text-[#0F4B39] font-bold text-xs"
+                  disabled={callerBookingBusy || !selectedPatient || !identityConfirmed}
+                  onClick={() => {
+                    if (selectedPatient && identityConfirmed) {
+                      handleQuickBookExisting(selectedPatient);
+                    }
+                  }}
+                  className="min-h-[var(--md-touch-min,48px)] py-2 px-3 rounded-[12px] bg-white text-[#0F4B39] font-bold text-xs disabled:opacity-50"
                 >
                   {callerBookingBusy ? 'در حال ثبت...' : `ثبت نوبت فوری (${callerApptTime})`}
                 </button>
                 <button
                   type="button"
+                  disabled={!selectedPatient || !identityConfirmed}
                   onClick={() => {
+                    if (!selectedPatient || !identityConfirmed) return;
                     setCallerIdOpen(false);
-                    navigate('patients', { recordId: matchedPatient.id });
+                    navigate('patients', { recordId: selectedPatient.id });
                   }}
-                  className="min-h-[var(--md-touch-min,48px)] py-2 px-3 rounded-[12px] bg-white/20 text-white font-bold text-xs"
+                  className="min-h-[var(--md-touch-min,48px)] py-2 px-3 rounded-[12px] bg-[#0F4B39] text-white font-bold text-xs disabled:opacity-50"
                 >
                   مشاهده پرونده کامل
                 </button>
               </div>
             </div>
-          ) : (
+          )}
+
+          {lookupResult.status === 'no_match' && (
             <div className="rounded-[20px] bg-[#FFFBEB] border border-[#FDE0A6] p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#92510C]">
-                  پرونده‌ای با این شماره یافت نشد — تشکیل فوری پرونده:
+                  پرونده‌ای با شماره <span dir="ltr" className="font-mono">{lookupResult.normalizedPhone}</span> یافت نشد — تشکیل فوری پرونده:
                 </span>
                 <Badge color="#92510C" bg="#FEF3C7">بیمار جدید</Badge>
               </div>

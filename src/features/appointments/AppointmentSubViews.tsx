@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import {
-  BadgeCheck, CalendarDays, CheckCircle2, Clock, Layers,
+  AlertTriangle, BadgeCheck, CalendarDays, CheckCircle2, Clock, Layers,
   PhoneIncoming, Play, ShieldCheck, Sparkles, UserPlus, UserX, XCircle,
 } from 'lucide-react';
 import { type Appointment, type Patient } from '@/lib/supabase';
@@ -7,6 +8,10 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Badge, Button, Field, Input } from '@/components/ui/Form';
 import { jalaliToFa, toJalaliStr } from '@/lib/jalali';
 import { CLINIC_UNITS, minutesToTime, timeToMinutes, type SuggestedSlot } from '@/lib/appointments';
+import {
+  formatIndependentIdentityVerifier,
+  type PatientPhoneLookupResult,
+} from '@/features/patients/patientIdentityContract';
 
 export type ApptTabMode = 'daily' | 'units' | 'caller_id' | 'free_slots';
 
@@ -42,39 +47,55 @@ export function AppointmentCallerIdPanel({
   incomingPhone,
   onChangeIncomingPhone,
   patients,
-  matchedCallerPatient,
+  lookupResult,
   onBookExisting,
   onOpenQuickNewPatient,
 }: {
   incomingPhone: string;
   onChangeIncomingPhone: (val: string) => void;
   patients: Patient[];
-  matchedCallerPatient: Patient | null;
+  lookupResult: PatientPhoneLookupResult<Patient>;
   onBookExisting: (patientId: string) => void;
   onOpenQuickNewPatient: () => void;
 }) {
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
+  const [identityConfirmed, setIdentityConfirmed] = useState(false);
+
+  // Reset explicit selection & confirmation whenever the normalized phone changes
+  useEffect(() => {
+    setSelectedCandidateId(null);
+    setIdentityConfirmed(false);
+  }, [lookupResult.normalizedPhone, lookupResult.status]);
+
+  const selectedCandidate =
+    lookupResult.candidates.find((c) => c.id === selectedCandidateId) ?? null;
+
   return (
-    <div className="glass-card p-4 space-y-3 border-2 border-amber-300/80 animate-fade-in">
+    <div
+      data-testid="appointments_caller_id_panel"
+      className="glass-card p-4 space-y-3 border-2 border-amber-300/80 animate-fade-in"
+    >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md">
             <PhoneIncoming size={20} />
           </div>
           <div>
-            <h3 className="text-sm font-extrabold text-gray-800">تشخیص هوشمند تماس بیمار (Caller ID)</h3>
+            <h3 className="text-sm font-extrabold text-gray-800">تشخیص ایمن تماس بیمار (Caller ID)</h3>
             <p className="text-xs text-gray-500">
-              هنگام تماس بیمار شماره را وارد کنید تا پرونده بالا بیاید یا نوبت فوری پیشنهاد شود
+              شماره کامل را به فارسی، عربی یا انگلیسی وارد کنید؛ انتخاب خودکار بدون تأیید هویت مستقل غیرفعال است.
             </p>
           </div>
         </div>
       </div>
 
-      <Field label="شماره تماس ورودی بیمار">
+      <Field label="شماره تماس کامل ورودی بیمار (۱۱ رقمی موبایل یا شماره ثابت کامل)">
         <Input
           dir="ltr"
+          data-testid="appointments_caller_id_input"
           value={incomingPhone}
           onChange={(e) => onChangeIncomingPhone(e.target.value)}
-          placeholder="0912..."
+          placeholder="مثلاً 09123456789 یا ۰۹۱۲۳۴۵۶۷۸۹"
           className="text-center font-mono font-bold text-base tracking-wider"
         />
       </Field>
@@ -98,60 +119,164 @@ export function AppointmentCallerIdPanel({
         </div>
       )}
 
-      {incomingPhone.replace(/\D/g, '').length >= 4 && (
-        <div className="pt-2">
-          {matchedCallerPatient ? (
-            <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-200/70 px-2 py-0.5 rounded-full">
-                    پرونده بیمار شناسایی شد
-                  </span>
-                  <h4 className="text-base font-black text-gray-900 mt-1">
-                    {matchedCallerPatient.first_name} {matchedCallerPatient.last_name}
-                  </h4>
-                  <p className="text-xs text-gray-600">
-                    تلفن: {matchedCallerPatient.phone || '—'} • کد ملی:{' '}
-                    {matchedCallerPatient.national_id || 'ثبت‌نشده'}
-                  </p>
-                </div>
-                <CheckCircle2 size={28} className="text-emerald-600 shrink-0" />
-              </div>
-              <Button
-                color="#10B981"
-                onClick={() => onBookExisting(matchedCallerPatient.id)}
-                className="w-full"
-                icon={<CalendarDays size={16} />}
+      {lookupResult.status === 'incomplete' && (
+        <div
+          data-testid="caller_id_incomplete_notice"
+          className="rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 flex items-start gap-2"
+        >
+          <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+          <div>
+            <p className="font-extrabold text-slate-900">شماره تماس ناقص است — انتخاب خودکار بیمار مجاز نیست</p>
+            <p className="mt-0.5 text-slate-600">
+              شماره استانداردشده فعلی: <span dir="ltr" className="font-mono font-bold">{lookupResult.normalizedPhone}</span>{' '}
+              ({jalaliToFa(lookupResult.normalizedPhone.length)} رقم از {jalaliToFa(lookupResult.minDigitsRequired)} رقم). برای تطبیق دقیق، شماره کامل بیمار را وارد کنید.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {(lookupResult.status === 'single_exact_requires_confirmation' ||
+        lookupResult.status === 'ambiguous_shared_phone') && (
+        <div
+          data-testid={
+            lookupResult.status === 'ambiguous_shared_phone'
+              ? 'caller_id_shared_phone_panel'
+              : 'caller_id_single_match_panel'
+          }
+          className={`rounded-2xl p-3.5 space-y-3 border-2 ${
+            lookupResult.status === 'ambiguous_shared_phone'
+              ? 'bg-amber-50/90 border-amber-400'
+              : 'bg-emerald-50 border-emerald-300'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span
+                className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
+                  lookupResult.status === 'ambiguous_shared_phone'
+                    ? 'text-amber-900 bg-amber-200'
+                    : 'text-emerald-800 bg-emerald-200/80'
+                }`}
               >
-                پیشنهاد و ثبت نوبت فوری برای {matchedCallerPatient.first_name} {matchedCallerPatient.last_name}
-              </Button>
+                {lookupResult.status === 'ambiguous_shared_phone'
+                  ? `شماره مشترک بین ${jalaliToFa(lookupResult.candidates.length)} پرونده — انتخاب دستی و تأیید هویت الزامی است`
+                  : 'تطبیق دقیق شماره یافت شد — نیازمند تأیید هویت مستقل'}
+              </span>
+              <p className="text-xs text-gray-700 mt-1">
+                پیش از ثبت نوبت، پرونده صحیح را انتخاب کرده و نام کامل و کد ملی / شماره پرونده را با مراجعه‌کننده تطبیق دهید.
+              </p>
             </div>
-          ) : (
-            <div className="rounded-2xl bg-amber-50 border-2 border-amber-300 p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-extrabold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-full">
-                    بیمار جدید (فاقد پرونده قبلی)
-                  </span>
-                  <h4 className="text-sm font-black text-gray-900 mt-1">
-                    شماره {incomingPhone} در سیستم پرونده ندارد
-                  </h4>
-                  <p className="text-xs text-gray-600">
-                    با یک کلیک پرونده سریع تشکیل دهید و همزمان نوبت بدون تداخل ثبت کنید.
-                  </p>
-                </div>
-                <UserPlus size={26} className="text-amber-600 shrink-0" />
-              </div>
-              <Button
-                color="#F59E0B"
-                onClick={onOpenQuickNewPatient}
-                className="w-full"
-                icon={<UserPlus size={16} />}
-              >
-                تشکیل پرونده سریع و تعیین نوبت اتوماتیک (فول‌اسکرین)
-              </Button>
-            </div>
+            {lookupResult.status === 'ambiguous_shared_phone' ? (
+              <AlertTriangle size={22} className="text-amber-700 shrink-0" />
+            ) : (
+              <ShieldCheck size={24} className="text-emerald-700 shrink-0" />
+            )}
+          </div>
+
+          <div className="space-y-2">
+            {lookupResult.candidates.map((candidate) => {
+              const isSelected = selectedCandidateId === candidate.id;
+              return (
+                <button
+                  key={candidate.id}
+                  type="button"
+                  data-testid={`caller_id_candidate_${candidate.id}`}
+                  onClick={() => {
+                    setSelectedCandidateId(candidate.id);
+                    setIdentityConfirmed(false);
+                  }}
+                  className={`w-full min-h-[var(--md-touch-min,48px)] text-right p-3 rounded-xl border-2 transition-all ${
+                    isSelected
+                      ? 'bg-white border-emerald-600 shadow-sm'
+                      : 'bg-white/80 border-slate-200 hover:border-emerald-400'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-black text-slate-900">
+                        {candidate.first_name} {candidate.last_name}
+                      </p>
+                      <p className="text-[11px] text-slate-600 mt-0.5">
+                        {formatIndependentIdentityVerifier(candidate)}
+                      </p>
+                    </div>
+                    <span
+                      className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
+                        isSelected ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {isSelected ? 'انتخاب‌شده' : 'انتخاب پرونده'}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedCandidate && (
+            <label
+              data-testid="caller_id_identity_confirm_label"
+              className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-emerald-200 cursor-pointer min-h-[48px]"
+            >
+              <input
+                type="checkbox"
+                data-testid="caller_id_identity_confirm_checkbox"
+                checked={identityConfirmed}
+                onChange={(e) => setIdentityConfirmed(e.target.checked)}
+                className="mt-1 w-4 h-4 accent-emerald-600 shrink-0"
+              />
+              <span className="text-xs font-bold text-slate-800 leading-relaxed">
+                هویت مستقل بیمار ({selectedCandidate.first_name} {selectedCandidate.last_name}) با{' '}
+                {formatIndependentIdentityVerifier(selectedCandidate)} بررسی و تأیید شد.
+              </span>
+            </label>
           )}
+
+          <Button
+            color="#10B981"
+            disabled={!selectedCandidate || !identityConfirmed}
+            onClick={() => {
+              if (selectedCandidate && identityConfirmed) {
+                onBookExisting(selectedCandidate.id);
+              }
+            }}
+            className="w-full"
+            icon={<CalendarDays size={16} />}
+          >
+            {selectedCandidate && identityConfirmed
+              ? `ثبت نوبت فوری برای ${selectedCandidate.first_name} ${selectedCandidate.last_name}`
+              : 'ابتدا پرونده را انتخاب و هویت مستقل را تأیید کنید'}
+          </Button>
+        </div>
+      )}
+
+      {lookupResult.status === 'no_match' && (
+        <div
+          data-testid="caller_id_no_match_panel"
+          className="rounded-2xl bg-amber-50 border-2 border-amber-300 p-3.5 space-y-2.5"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="text-[11px] font-extrabold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-full">
+                بیمار جدید (فاقد پرونده قبلی)
+              </span>
+              <h4 className="text-sm font-black text-gray-900 mt-1">
+                شماره <span dir="ltr" className="font-mono">{lookupResult.normalizedPhone}</span> در سیستم پرونده ندارد
+              </h4>
+              <p className="text-xs text-gray-600">
+                با یک کلیک پرونده سریع تشکیل دهید و همزمان نوبت بدون تداخل ثبت کنید.
+              </p>
+            </div>
+            <UserPlus size={26} className="text-amber-600 shrink-0" />
+          </div>
+          <Button
+            color="#F59E0B"
+            onClick={onOpenQuickNewPatient}
+            className="w-full"
+            icon={<UserPlus size={16} />}
+          >
+            تشکیل پرونده سریع و تعیین نوبت اتوماتیک (فول‌اسکرین)
+          </Button>
         </div>
       )}
     </div>

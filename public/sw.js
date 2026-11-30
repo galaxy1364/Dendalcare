@@ -469,6 +469,29 @@ self.addEventListener('sync', (event) => {
   }
 });
 
+// GE-0036F.01 TASK 01: Privacy-safe notification click handler (focuses app without leaking payload PHI)
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients
+      .matchAll({ includeUncontrolled: true, type: 'window' })
+      .then((clients) => {
+        for (const client of clients) {
+          if (client.url && new URL(client.url).origin === self.location.origin) {
+            if (typeof client.focus === 'function') {
+              return client.focus();
+            }
+          }
+        }
+        if (typeof self.clients.openWindow === 'function') {
+          return self.clients.openWindow('./');
+        }
+        return undefined;
+      })
+      .catch(() => undefined)
+  );
+});
+
 async function isVerifiedHtmlResponse(cache, key, hit) {
   if (!hit || hit.status !== 200) return false;
   const ct = hit.headers.get('content-type') || '';

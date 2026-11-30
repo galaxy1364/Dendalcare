@@ -15,6 +15,7 @@ interface SmartBriefProps {
   confirmedApptsCount: number;
   monthLabel: string;
   financialDataComplete: boolean;
+  appointmentsDataAccessible?: boolean;
   isLoading?: boolean;
   /** Rendered inline when the standalone PriorityAction card is hidden on compact viewports */
   hiddenUrgentAction?: DashboardPriorityAction | null;
@@ -42,6 +43,7 @@ export function SmartBrief({
   confirmedApptsCount,
   monthLabel,
   financialDataComplete,
+  appointmentsDataAccessible = true,
   isLoading = false,
   hiddenUrgentAction = null,
   onRefresh,
@@ -176,10 +178,16 @@ export function SmartBrief({
             <span>نوبت امروز</span>
           </span>
           <p className="text-[13.5px] font-black text-[#12283B] dark:text-[#F8FAFC] tabular-nums leading-tight mt-0.5">
-            {fmt(todayApptsCount)}{' '}
-            <span className="text-[11.5px] font-bold text-[#065A56] dark:text-[#2DD4BF]">
-              ({fmt(confirmedApptsCount)})
-            </span>
+            {appointmentsDataAccessible ? (
+              <>
+                {fmt(todayApptsCount)}{' '}
+                <span className="text-[11.5px] font-bold text-[#065A56] dark:text-[#2DD4BF]">
+                  ({fmt(confirmedApptsCount)})
+                </span>
+              </>
+            ) : (
+              UNAVAILABLE_METRIC_FA
+            )}
           </p>
         </button>
 

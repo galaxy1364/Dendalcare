@@ -35,6 +35,8 @@ import {
   FinanceSaftehTab,
 } from '@/features/finance/FinanceInstrumentsTabs';
 import { FinanceTransactionsAndCloseTab } from '@/features/finance/FinanceTransactionsAndCloseTab';
+import { SectionStatusBanner } from '@/components/shared/SectionStatusBanner';
+import { combineTableStatuses, isDataAccessibleForMetrics } from '@/lib/dataStateContract';
 
 type FinanceTab =
   | 'debtors'
@@ -46,15 +48,61 @@ type FinanceTab =
   | 'transactions';
 
 export function Finance() {
-  const { data: transactions, refresh: rt } = useRealtimeTable<FinanceTransaction>('finance_transactions');
-  const { data: patients } = useRealtimeTable<Patient>('patients');
-  const { data: installments, refresh: ri } = useRealtimeTable<Installment>('installments');
-  const { data: checks, refresh: rc } = useRealtimeTable<Check>('checks');
-  const { data: safteh, refresh: rs } = useRealtimeTable<Safteh>('safteh');
-  const { data: treatments } = useRealtimeTable<Treatment>('treatments');
-  const { data: payments, refresh: rpay } = useRealtimeTable<Payment>('payments');
-  const { data: staff } = useRealtimeTable<Staff>('staff');
-  const { data: reminders, refresh: rrem } = useRealtimeTable<Reminder>('reminders');
+  const { data: transactions, status: transactionsStatus, isStale: transactionsStale, error: transactionsError, refresh: rt } = useRealtimeTable<FinanceTransaction>('finance_transactions');
+  const { data: patients, status: patientsStatus, isStale: patientsStale, error: patientsError } = useRealtimeTable<Patient>('patients');
+  const { data: installments, status: installmentsStatus, isStale: installmentsStale, error: installmentsError, refresh: ri } = useRealtimeTable<Installment>('installments');
+  const { data: checks, status: checksStatus, isStale: checksStale, error: checksError, refresh: rc } = useRealtimeTable<Check>('checks');
+  const { data: safteh, status: saftehStatus, isStale: saftehStale, error: saftehError, refresh: rs } = useRealtimeTable<Safteh>('safteh');
+  const { data: treatments, status: treatmentsStatus, isStale: treatmentsStale, error: treatmentsError } = useRealtimeTable<Treatment>('treatments');
+  const { data: payments, status: paymentsStatus, isStale: paymentsStale, error: paymentsError, refresh: rpay } = useRealtimeTable<Payment>('payments');
+  const { data: staff, status: staffStatus, isStale: staffStale } = useRealtimeTable<Staff>('staff');
+  const { data: reminders, status: remindersStatus, isStale: remindersStale, refresh: rrem } = useRealtimeTable<Reminder>('reminders');
+
+  const financeStatus = combineTableStatuses([
+    transactionsStatus,
+    patientsStatus,
+    installmentsStatus,
+    checksStatus,
+    saftehStatus,
+    treatmentsStatus,
+    paymentsStatus,
+    staffStatus,
+    remindersStatus,
+  ]);
+  const financeStale =
+    transactionsStale ||
+    patientsStale ||
+    installmentsStale ||
+    checksStale ||
+    saftehStale ||
+    treatmentsStale ||
+    paymentsStale ||
+    staffStale ||
+    remindersStale;
+  const financeError =
+    transactionsError ||
+    patientsError ||
+    installmentsError ||
+    checksError ||
+    saftehError ||
+    treatmentsError ||
+    paymentsError;
+
+  const debtorsStatus = combineTableStatuses([
+    patientsStatus,
+    treatmentsStatus,
+    paymentsStatus,
+    installmentsStatus,
+    checksStatus,
+    saftehStatus,
+  ]);
+  const debtorsStale =
+    patientsStale ||
+    treatmentsStale ||
+    paymentsStale ||
+    installmentsStale ||
+    checksStale ||
+    saftehStale;
 
   const [tab, setTab] = useState<FinanceTab>('debtors');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -83,19 +131,25 @@ export function Finance() {
       v: 'installments',
       l: 'اقساط',
       i: <CreditCard size={13} />,
-      badge: installments.filter((i) => i.status === 'active').length,
+      badge: isDataAccessibleForMetrics(installmentsStatus, installmentsStale)
+        ? installments.filter((i) => i.status === 'active').length
+        : undefined,
     },
     {
       v: 'checks',
       l: 'چک‌های صیادی',
       i: <FileCheck size={13} />,
-      badge: checks.filter((c) => c.status === 'pending').length,
+      badge: isDataAccessibleForMetrics(checksStatus, checksStale)
+        ? checks.filter((c) => c.status === 'pending').length
+        : undefined,
     },
     {
       v: 'safteh',
       l: 'سفته و ضمانت',
       i: <ScrollText size={13} />,
-      badge: safteh.filter((s) => s.status === 'pending').length,
+      badge: isDataAccessibleForMetrics(saftehStatus, saftehStale)
+        ? safteh.filter((s) => s.status === 'pending').length
+        : undefined,
     },
     { v: 'transactions', l: 'خزانه و تراکنش‌ها', i: <Wallet size={13} /> },
   ];
@@ -120,6 +174,12 @@ export function Finance() {
 
   return (
     <div className="space-y-2.5 pb-36 animate-fade-in-up">
+      <SectionStatusBanner
+        status={financeStatus}
+        isStale={financeStale}
+        errorMessage={financeError}
+        onRetry={() => refreshAll()}
+      />
       <div className="glass-card p-2.5">
         <div className="flex items-center gap-2">
           <button
@@ -204,6 +264,8 @@ export function Finance() {
           reminders={reminders}
           searchQuery={globalSearch}
           focusedPatientId={focusedPatientId}
+          dataStatus={debtorsStatus}
+          isStale={debtorsStale}
           onRefreshAll={refreshAll}
         />
       )}

@@ -379,8 +379,7 @@ export function Reminders() {
                 window.dispatchEvent(new Event('minadental-trigger-ios-reminder-popup'));
                 const topAlert = liveAlerts[0];
                 sendRealDeviceNotification({
-                  title: topAlert ? `مینادنتال — ${topAlert.title}` : 'مینادنتال — رادار یادآوری',
-                  body: topAlert ? topAlert.subtitle : `${radarCounts.total.toLocaleString('fa-IR')} یادآوری فعال آماده بررسی است.`,
+                  domain: topAlert?.domain || 'reminder',
                   tag: 'minadental-reminders-radar-push',
                   urgent: topAlert?.urgency === 'critical',
                 });

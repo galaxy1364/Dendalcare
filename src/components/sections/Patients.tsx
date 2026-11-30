@@ -11,7 +11,7 @@ import { SectionStatusBanner } from '@/components/shared/SectionStatusBanner';
 import { PatientGalleryModal } from '@/components/ui/PatientGalleryModal';
 import { PrintInvoiceModal } from '@/components/ui/PrintInvoiceModal';
 import { ConsentModal } from '@/components/ui/ConsentModal';
-import { exportToCsv } from '@/lib/exportUtils';
+import { exportPatientsDirectoryCsv } from '@/features/patients/patientCsvExport';
 import { subscribeGlobalFocus, emitGlobalFocus } from '@/lib/globalFocus';
 import { getMutationOutcome } from '@/lib/supabaseGuardian';
 import { HapticEngine } from '@/lib/hapticsAudio';
@@ -26,6 +26,36 @@ import { PatientForm } from '@/features/patients/PatientClinicalTabs';
 import { LAB_STATUS, IMPLANT_STAGES } from '@/features/patients/PatientFinanceAndSpecialtyTabs';
 import { PatientDetail } from '@/features/patients/PatientDetailHub';
 import { AdaptiveSplitView } from '@/design-system/primitives/AdaptiveLayout';
+import {
+  getNonAccessibleStateCopyFa,
+  isDataAccessibleForMetrics,
+  shouldRenderTrueEmptyState,
+  UNAVAILABLE_METRIC_SYMBOL,
+} from '@/lib/dataStateContract';
+import {
+  matchesNormalizedPhoneSearch,
+  normalizeDigitsToAscii,
+} from '@/features/patients/patientIdentityContract';
+import {
+  getNonAccessibleStateCopyFa,
+  isDataAccessibleForMetrics,
+  shouldRenderTrueEmptyState,
+  UNAVAILABLE_METRIC_SYMBOL,
+} from '@/lib/dataStateContract';
+import {
+  matchesNormalizedPhoneSearch,
+  normalizeDigitsToAscii,
+} from '@/features/patients/patientIdentityContract';
+import {
+  getNonAccessibleStateCopyFa,
+  isDataAccessibleForMetrics,
+  shouldRenderTrueEmptyState,
+  UNAVAILABLE_METRIC_SYMBOL,
+} from '@/lib/dataStateContract';
+import {
+  matchesNormalizedPhoneSearch,
+  normalizeDigitsToAscii,
+} from '@/features/patients/patientIdentityContract';
 
 export function Patients() {
   const { data: patients, status: patientsStatus, isStale: patientsStale, error: patientsError, refresh } = useRealtimeTable<Patient>('patients');
@@ -90,12 +120,13 @@ export function Patients() {
       });
     }
     const q = search.trim().toLowerCase();
+    const qAscii = normalizeDigitsToAscii(search).trim().toLowerCase();
     if (!q) return list;
     return list.filter((p, idx) =>
       `${p.first_name} ${p.last_name}`.toLowerCase().includes(q) ||
-      p.phone?.includes(q) ||
-      p.national_id?.includes(q) ||
-      getPatientFileNo(p, idx).toLowerCase().includes(q)
+      matchesNormalizedPhoneSearch(p.phone, search) ||
+      normalizeDigitsToAscii(p.national_id).includes(qAscii) ||
+      normalizeDigitsToAscii(getPatientFileNo(p, idx)).toLowerCase().includes(qAscii)
     );
   }, [patients, treatments, labOrders, implants, installments, checks, payments, search, chipFilter]);
 
@@ -151,40 +182,8 @@ export function Patients() {
     refresh();
   };
 
-  const handleExportCsv = () => {
-    const rows = patients.map((p, idx) => {
-      const pTreatments = treatments.filter((t) => t.patient_id === p.id);
-      const pPayments = payments.filter((pay) => pay.patient_id === p.id);
-      const totalPaid = pPayments.reduce((s, pay) => s + Number(pay.amount), 0);
-      const totalCost = pTreatments.reduce((s, t) => s + Number(t.total_cost), 0);
-      return {
-        file_no: getPatientFileNo(p, idx),
-        first_name: p.first_name,
-        last_name: p.last_name,
-        national_id: p.national_id || '',
-        phone: p.phone || '',
-        gender: p.gender === 'female' ? 'زن' : p.gender === 'male' ? 'مرد' : 'نامشخص',
-        insurance: p.insurance_provider || 'آزاد',
-        total_cost: totalCost,
-        total_paid: totalPaid,
-        balance: totalCost - totalPaid,
-        status: p.status === 'active' ? 'فعال' : 'آرشیوشده',
-      };
-    });
-    exportToCsv(`MinaDental_Patients_${new Date().toISOString().slice(0, 10)}`, rows, [
-      { key: 'file_no', label: 'شماره پرونده' },
-      { key: 'first_name', label: 'نام' },
-      { key: 'last_name', label: 'نام خانوادگی' },
-      { key: 'national_id', label: 'کد ملی' },
-      { key: 'phone', label: 'شماره تماس' },
-      { key: 'gender', label: 'جنسیت' },
-      { key: 'insurance', label: 'بیمه' },
-      { key: 'total_cost', label: 'هزینه کل (تومان)' },
-      { key: 'total_paid', label: 'پرداخت شده (تومان)' },
-      { key: 'balance', label: 'مانده حساب (تومان)' },
-      { key: 'status', label: 'وضعیت پرونده' },
-    ]);
-  };
+  const handleExportCsv = () =>
+    exportPatientsDirectoryCsv({ patients, treatments, payments, getPatientFileNo });
 
   const previewPatient = useMemo(
     () => filtered.find((p) => p.id === expandedCardId) || detailPatient || filtered[0] || null,
@@ -230,7 +229,9 @@ export function Patients() {
                 >
                   <span>{ch.label}</span>
                   <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/25 text-white' : 'bg-white text-gray-500'}`}>
-                    {ch.count.toLocaleString('fa-IR')}
+                    {isDataAccessibleForMetrics(patientsStatus, patientsStale)
+                      ? ch.count.toLocaleString('fa-IR')
+                      : UNAVAILABLE_METRIC_SYMBOL}
                   </span>
                 </button>
               );
@@ -263,9 +264,17 @@ export function Patients() {
       {actionError && <p className="text-xs text-red-600 bg-red-50 rounded-xl p-2.5 border border-red-200">{actionError}</p>}
       {actionSuccess && <p className="text-xs text-emerald-700 bg-emerald-50 rounded-xl p-2.5 border border-emerald-200">{actionSuccess}</p>}
 
-      {filtered.length === 0 ? (
+      {shouldRenderTrueEmptyState(patientsStatus, filtered.length, patientsStale) ? (
         <EmptyState icon={<Users size={28} />} title="پرونده‌ای یافت نشد" subtitle="برای تشکیل پرونده جدید روی دکمه + بزنید" color="#10B981" />
-      ) : (
+      ) : filtered.length === 0 ? (() => {
+        const stateCopy = getNonAccessibleStateCopyFa(patientsStatus, 'پرونده بیماران', patientsStale);
+        return (
+          <div data-testid={`patients_${stateCopy.testId}`} className="glass-card p-5 text-center space-y-1.5">
+            <p className="text-sm font-black text-slate-800 dark:text-slate-100">{stateCopy.titleFa}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{stateCopy.subtitleFa}</p>
+          </div>
+        );
+      })() : (
         <AdaptiveSplitView
           testId="patients_adaptive_split_view"
           hasDetail={Boolean(previewPatient)}

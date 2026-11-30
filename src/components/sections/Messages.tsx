@@ -12,6 +12,8 @@ import { Field, Input, Textarea, Select, Button, Badge, EmptyState } from '@/com
 import { toJalaliStr } from '@/lib/jalali';
 import { getMutationOutcome } from '@/lib/supabaseGuardian';
 import { HapticEngine } from '@/lib/hapticsAudio';
+import { matchesNormalizedPhoneSearch } from '@/features/patients/patientIdentityContract';
+import { matchesNormalizedPhoneSearch } from '@/features/patients/patientIdentityContract';
 
 const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   low: { label: 'کم', color: '#9CA3AF', bg: '#F3F4F6' },
@@ -83,7 +85,7 @@ export function Messages() {
     if (!q) return patients;
     return patients.filter(p =>
       `${p.first_name} ${p.last_name}`.toLowerCase().includes(q) ||
-      p.phone?.includes(q)
+      matchesNormalizedPhoneSearch(p.phone, search)
     );
   }, [patients, search]);
 

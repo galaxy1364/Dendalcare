@@ -1,9 +1,9 @@
 # MINADENTAL — SESSION CONTINUITY & HANDOFF LEDGER (`SESSION_CONTINUITY.md`)
 
-> **Continuity Version:** `064` (Supersedes `063`)  
+> **Continuity Version:** `065` (Supersedes `064` and `063`)  
 > **Date:** `2026-11-30`  
-> **Current Checkpoint:** **`BUILD 408 VERIFIED LIVE (CI #176 + DEPLOY #98)` + `GE-0036F LIVE AUDIT & 48PX GEOMETRY POLISH IN SANDBOX`**  
-> **Active Phase:** `GE-0036F — FINAL LIVE FOUNDATION ACCEPTANCE (preserving GE-0036E UI-019..UI-023 / REG-032..REG-036)`  
+> **Current Checkpoint:** **`BUILD 408 VERIFIED LIVE (CI #176 + DEPLOY #98)` + `GE-0036F.01 LOCAL SAFETY, PRIVACY, IDENTITY, DATA-STATE & PREFLIGHT COMPLETE (NO PUSH / NO RELEASE)`**  
+> **Active Phase:** `GE-0036F.01 — MINADENTAL NEXT SAFETY & MODULAR PREFLIGHT (preserving GE-0036E UI-019..UI-023 / REG-032..REG-036 and GE-0036F 48px polish)`  
 > **Canonical Coordination Issue:** `https://github.com/galaxy1364/Dendalcare/issues/4`
 
 ---
@@ -74,3 +74,15 @@ Based on live 19-route Build `#408` geometry inspection (`390px`, `320px+200%`, 
 7. `AllServicesScreen.tsx`: Upgraded `services_search_input` height from `16px` to `min-h-[48px]` with explicit `aria-label`.
 8. `JalaliDatePicker.tsx`: Upgraded date trigger (`42px`) & footer buttons to `min-h-[48px]` and added explicit `type="button"` / `aria-label` to calendar controls.
 9. `Inventory.tsx`: Upgraded horizontal filter chips (`30px`) and clear-search control to `>= 48px`.
+
+---
+
+## 6. `GE-0036F.01` Local Execution Summary (NO PUSH / NO MERGE / NO RELEASE / NO LIVE DB MUTATION)
+
+- **Remote GitHub HEAD Inspected:** `db80132a55dbcfb3277d7d944e0fa8dafe17bd8f` (`2026-11-30T20:55:13Z`, `build: deploy application update v4.18.0-75d7ec3c05`), ahead of requested base `877900f45d1231e1a478d4736424a90ad274abfe`.
+- **TASK 01 — Notification Privacy (`REG-037`):** Hardened `src/lib/deviceNotifications.ts` (`NOTIFICATION_PRIVACY_CONTRACT_VERSION = '2.0.0'`), `public/sw.js` (`notificationclick`), `Reminders.tsx`, and `AppearanceProvider.tsx`. Public OS/lock-screen notifications ALWAYS emit strictly generic PHI-free Persian templates (`privacyMode: 'generic_no_phi'`), `redactPhi: false` bypass removed, tags hashed opaquely, and legacy `minadental_zero_loss_notif_ledger_v1` entries migrate non-destructively in-place (`v1 -> v2`) preserving all `acknowledged`/`snoozed`/`unacknowledged` history & timestamps.
+- **TASK 02 — Patient Identity Integrity (`REG-038`):** Created `src/features/patients/patientIdentityContract.ts` (`v1.0.0`) and wired into `Appointments.tsx`, `AppointmentSubViews.tsx`, `CallerIdAndWorkflowOverlays.tsx` (removed `'0912'` prefill), `Patients.tsx`, `AppointmentForm.tsx`, `Messages.tsx`, and `FinanceDebtorsTab.tsx`. Standardized Persian/Arabic/English digits + `+98`/`0098` prefixes; strictly prohibited automatic patient selection on incomplete or shared phone numbers; required explicit candidate choice + independent identity confirmation (National ID / File No.).
+- **TASK 03 — Data State Integrity (`REG-039`):** Created `src/lib/dataStateContract.ts` (`v1.0.0`) strictly separating `loading`, `empty`, `ready`, `partial`, `unauthorized`, `offline`, and `error`. Wired fail-closed banners, metric guards (`—` / `داده ناکافی`), and truthful empty-state guards across `Appointments.tsx`, `Patients.tsx`, `Finance.tsx`, `FinanceDebtorsTab.tsx`, `FinanceDebtorsSummaryCard.tsx`, `DashboardPage.tsx`, and `SmartBrief.tsx`.
+- **TASK 04 — Modular Architecture Preflight (`REG-040`):** Authored `docs/architecture/GE0036F_MODULAR_MONOLITH_PREFLIGHT.md` covering all 14 domain modules, 4 navigation files, all 26 direct UI-to-Supabase callers, versioned public contracts, phased extraction roadmap, and zero-downtime rollback plan; respected `prefers-reduced-motion` in `FavoriteModules.tsx`.
+- **TASK 05 — Evidence & Strict Gate Honesty:** All local unit/production tests, TypeScript check, Vite production build, asset verification, Android `compile_applet`, Chromium Playwright E2E (`44/44`), security audit, and real UI screenshots executed locally; **WebKit E2E = `NOT RUN / BLOCKED IN SANDBOX`** (missing GTK-4/GStreamer system libraries; runs on GitHub Actions `ubuntu-24.04`). **NO PUSH, NO MERGE, NO RELEASE, NO LIVE DB MUTATION performed.**
+

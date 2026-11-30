@@ -14,6 +14,14 @@ import {
 } from '@/lib/appointments';
 import { jalaliToFa } from '@/lib/jalali';
 import { loadDentalUnits } from '@/lib/clinicDefinitions';
+import {
+  matchesNormalizedPhoneSearch,
+  normalizeDigitsToAscii,
+} from '@/features/patients/patientIdentityContract';
+import {
+  matchesNormalizedPhoneSearch,
+  normalizeDigitsToAscii,
+} from '@/features/patients/patientIdentityContract';
 
 export type AppointmentPayload = {
   patient_id: string;
@@ -58,12 +66,13 @@ export function AppointmentForm({
 
   const filteredPatients = useMemo(() => {
     const q = patientSearch.trim().toLowerCase();
+    const qAscii = normalizeDigitsToAscii(patientSearch).trim().toLowerCase();
     if (!q) return patients;
     return patients.filter(
       (p) =>
         `${p.first_name} ${p.last_name}`.toLowerCase().includes(q) ||
-        p.phone?.includes(q) ||
-        p.national_id?.includes(q)
+        matchesNormalizedPhoneSearch(p.phone, patientSearch) ||
+        normalizeDigitsToAscii(p.national_id).includes(qAscii)
     );
   }, [patients, patientSearch]);
 
