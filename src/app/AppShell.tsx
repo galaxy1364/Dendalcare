@@ -168,6 +168,7 @@ export function AppShell() {
             onOpenNotifications={() => setNotifOpen(true)}
             onOpenUserModal={() => setUserModalOpen(true)}
             onOpenProjectFolder={() => setProjectFolderOpen(true)}
+            onOpenCalendar={() => navigate('calendar')}
           />
 
           <main

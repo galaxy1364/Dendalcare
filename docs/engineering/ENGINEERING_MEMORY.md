@@ -1,10 +1,10 @@
 # MINADENTAL — PERMANENT ENGINEERING MEMORY (`ENGINEERING_MEMORY.md`)
 
-> **Document Version:** `060` (Supersedes `059` & `055` · Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE** & Phase **`GE-0036 — GLOBAL ENTERPRISE TRIPLE VERIFICATION`**)  
+> **Document Version:** `061` (Supersedes `060`, `059` & `055` · Synchronized with Checkpoint **BUILD 401 VERIFIED LIVE** & Phase **`GE-0036C — PIXEL-LEVEL COMPACT ADAPTIVE SHELL`**)  
 > **Date:** `2026-11-30`  
 > **Canonical Repository:** `https://github.com/galaxy1364/Dendalcare`  
 > **Coordination Record:** `https://github.com/galaxy1364/Dendalcare/issues/4`  
-> **Active Phase:** `GE-0036 — TRIPLE VERIFICATION, ZERO FEATURE LOSS & COMPLETE MODULE DEVELOPMENT (ENT-001..ENT-018)`  
+> **Active Phase:** `GE-0036C — PIXEL-LEVEL COMPACT ADAPTIVE SHELL (ENT-001..ENT-018)`  
 > **Mandatory Policy:** **READ BEFORE EVERY TASK · ZERO REGRESSION · ZERO CONTEXT LOSS · PATIENT SAFETY FIRST**
 
 ---
@@ -97,3 +97,4 @@ This document is the canonical repository-resident engineering memory for **Mina
 - 8 favorite modules (`4+4` layout, `'تنظیم ۸ خدمت برگزیده'`) with 4 compact QBank tiles per row on standard mobile viewports (`>= 360px`) and automatic `2x2` accessible fallback under `< 360px` or `200%` text scaling (`GE36-001`, `GE36-002`).
 - Expanded desktop `NavigationRail` (`lg:w-72`) with decoupled brand row so `'مینادنتال'` never truncates, and vertical collapsed header (`80px`) with zero overlap (`GE36-003`, `GE36-012`).
 - Minimum `48px x 48px` touch targets, `>= 11px` clinical typography floor, keyboard-accessible interactive row semantics (`role="button"`, `tabIndex={0}`, `Enter`/`Space`), gender-neutral clinical avatar tokens, verified notification dispatch status, modularized `<= 500`-line files (`OverlayManager.tsx`, `Reminders.tsx`, `Appointments.tsx`, `Patients.tsx`), and `AdaptiveSplitView` desktop multi-pane workspaces (`GE36-004`..`GE36-020`).
+- **GE-0036C Compact Adaptive Top Dock & Viewport Hierarchy:** Target header height `64–72px` with live Persian Jalali date and Tehran time (`onOpenCalendar`); single-row layout without separate action rows; mobile hierarchy prioritizing 8 favorite modules (4+4) and quick actions in the initial viewport; compact `SmartBrief` (`96–128px`); sanitized error presentation; and zero unauthorized automatic identity mutations in `SettingsSection`.

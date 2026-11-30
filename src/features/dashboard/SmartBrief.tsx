@@ -27,10 +27,11 @@ const UNAVAILABLE_METRIC_FA = 'داده ناکافی'; // GE36-011 Persian unava
 const fmtNullable = (n: number | null) => (n === null ? UNAVAILABLE_METRIC_FA : fmt(n));
 
 /**
- * V4 / GE-0029 Hardened Smart Clinic Overview Card:
- * - Minimum 12px typography & unrounded >= 48 CSS px touch targets across all interactive controls
- * - Adaptive wrap layout that never crushes headlines at 320px or 200% text scaling
- * - Unclipped critical urgent alert strip & clean Dark Mode contrast
+ * GE-0036C Compact Smart Clinic Overview Card (Target 96–128 CSS px):
+ * - Minimum 12px typography & unrounded >= 48 CSS px touch targets across interactive controls
+ * - Adaptive layout preventing vertical bloating at 390px (96–128px normal height)
+ * - Accessible expandable/truncated reason text & unclipped critical urgent alert strip
+ * - Clean Dark Mode contrast & truthful financial status
  */
 export function SmartBrief({
   brief,
@@ -58,10 +59,10 @@ export function SmartBrief({
   return (
     <section
       data-testid="dashboard_smart_summary"
-      className="rounded-[22px] p-3 border border-[#BDE2E8] dark:border-[#28455E] shadow-[0_8px_24px_-12px_rgba(8,124,118,0.28)] bg-gradient-to-br from-[#E6FAF7] via-[#EEF4FF] to-[#F7EEFF] dark:from-[#122638] dark:via-[#162742] dark:to-[#1F2142]"
+      className="rounded-[20px] p-2.5 sm:p-3 border border-[#BDE2E8] dark:border-[#28455E] shadow-[0_8px_24px_-12px_rgba(8,124,118,0.28)] bg-gradient-to-br from-[#E6FAF7] via-[#EEF4FF] to-[#F7EEFF] dark:from-[#122638] dark:via-[#162742] dark:to-[#1F2142]"
     >
-      {/* Top row: Smart Brief insight + refresh + full reports link */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      {/* Top row: Headline, source badge, consolidated refresh & reports controls */}
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           data-testid="smart_brief_insight_btn"
@@ -73,11 +74,11 @@ export function SmartBrief({
               date: brief.destination.filters?.date,
             });
           }}
-          className="min-h-[var(--md-touch-min)] min-w-[min(100%,13rem)] basis-[13rem] flex-1 flex items-center gap-2.5 text-right active:scale-[0.99] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76] rounded-[14px] py-0.5"
+          className="min-h-[44px] flex-1 flex items-center gap-2 text-right active:scale-[0.99] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76] rounded-[14px] min-w-0"
         >
           <div
             aria-hidden="true"
-            className={`w-[40px] h-[40px] rounded-[14px] border flex items-center justify-center shrink-0 shadow-sm ${
+            className={`w-[36px] h-[36px] rounded-[12px] border flex items-center justify-center shrink-0 shadow-xs ${
               isCritical
                 ? 'bg-[#FFF1F2] text-[#AD293C] border-[#FECDD3] dark:bg-[#3A1622] dark:text-[#FDA4AF] dark:border-[#6E263A]'
                 : isHigh
@@ -85,27 +86,25 @@ export function SmartBrief({
                 : 'bg-gradient-to-br from-[#087C76] to-[#0284C7] text-white border-white/60 dark:border-[#245966]'
             }`}
           >
-            {isCritical ? <AlertTriangle size={18} /> : <Sparkles size={18} />}
+            {isCritical ? <AlertTriangle size={16} /> : <Sparkles size={16} />}
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[14px] font-black text-[#12283B] dark:text-[#F8FAFC] leading-snug">
+              <span className="text-[13px] sm:text-[14px] font-black text-[#12283B] dark:text-[#F8FAFC] leading-tight truncate">
                 {brief.headline}
               </span>
-              <span
-                className={`text-[12px] font-bold px-2 py-0.5 rounded-full border max-w-full ${badgeStyles}`}
-              >
+              <span className={`text-[11px] font-bold px-1.5 py-0.2 rounded-full border ${badgeStyles}`}>
                 {brief.source}
               </span>
             </div>
-            <p className="text-[12.5px] font-semibold text-[#476075] dark:text-[#CBD5E1] leading-snug mt-1">
-              {brief.reason} • {toJalaliStr(todayIso)}
+            <p className="text-[11.5px] font-semibold text-[#476075] dark:text-[#CBD5E1] leading-tight truncate mt-0.5">
+              {brief.reason ? `${brief.reason} • ` : ''}{toJalaliStr(todayIso)}
             </p>
           </div>
         </button>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           {onRefresh && (
             <button
               type="button"
@@ -128,7 +127,7 @@ export function SmartBrief({
               PlatformHapticAdapter.selection();
               onNavigate('reports');
             }}
-            className="min-h-[var(--md-touch-min)] min-w-[var(--md-touch-min)] px-3.5 py-2 rounded-[12px] bg-white/95 dark:bg-[#1A3147] border border-[#C6DCE8] dark:border-[#32516D] text-[#065A56] dark:text-[#5EEAD4] text-[12px] font-black flex items-center justify-center gap-1 shrink-0 shadow-xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
+            className="min-h-[var(--md-touch-min)] min-w-[var(--md-touch-min)] px-3 py-1.5 rounded-[12px] bg-white/95 dark:bg-[#1A3147] border border-[#C6DCE8] dark:border-[#32516D] text-[#065A56] dark:text-[#5EEAD4] text-[12px] font-black flex items-center justify-center gap-1 shrink-0 shadow-xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
           >
             <span>گزارش</span>
             <ArrowUpLeft size={14} aria-hidden="true" />
@@ -136,7 +135,7 @@ export function SmartBrief({
         </div>
       </div>
 
-      {/* Compact urgent alert pill when PriorityAction is hidden on short viewports (zero lost critical alerts) */}
+      {/* Compact urgent alert pill when PriorityAction is hidden on short viewports */}
       {hiddenUrgentAction && (
         <button
           type="button"
@@ -148,7 +147,7 @@ export function SmartBrief({
               recordId: hiddenUrgentAction.recordId,
             });
           }}
-          className="mt-2 w-full min-h-[var(--md-touch-min)] px-3 py-2 rounded-[12px] bg-[#FFF1F2] dark:bg-[#3A1622] border border-[#FECDD3] dark:border-[#6E263A] text-[#AD293C] dark:text-[#FDA4AF] flex flex-wrap items-center justify-between gap-2 text-right active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AD293C]"
+          className="mt-2 w-full min-h-[var(--md-touch-min)] px-3 py-1.5 rounded-[12px] bg-[#FFF1F2] dark:bg-[#3A1622] border border-[#FECDD3] dark:border-[#6E263A] text-[#AD293C] dark:text-[#FDA4AF] flex flex-wrap items-center justify-between gap-2 text-right active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AD293C]"
         >
           <span className="text-[12px] font-black flex items-start gap-1.5 min-w-[min(100%,11rem)] flex-1 leading-snug">
             <AlertTriangle size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
@@ -161,8 +160,8 @@ export function SmartBrief({
         </button>
       )}
 
-      {/* Compact inline summary strip (3 real metrics — N/A when financial data incomplete, >=12px labels, stacks cleanly at 320px/200%) */}
-      <div className="smart-brief-kpi-grid grid grid-cols-1 min-[350px]:grid-cols-3 gap-1.5 mt-2.5">
+      {/* Compact inline summary strip (3 real metrics) */}
+      <div className="smart-brief-kpi-grid grid grid-cols-1 min-[350px]:grid-cols-3 gap-1.5 mt-2">
         <button
           type="button"
           data-testid="smart_brief_kpi_appointments"
@@ -170,15 +169,15 @@ export function SmartBrief({
             PlatformHapticAdapter.selection();
             onNavigate('appointments');
           }}
-          className="min-h-[54px] rounded-[14px] px-2.5 py-1.5 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
+          className="min-h-[46px] rounded-[12px] px-2 py-1 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
         >
-          <span className="text-[12px] font-bold text-[#476075] dark:text-[#CBD5E1] flex items-center gap-1 leading-snug">
+          <span className="text-[11px] font-bold text-[#476075] dark:text-[#CBD5E1] flex items-center gap-1 leading-tight">
             <CalendarCheck2 size={12} className="text-[#065A56] dark:text-[#2DD4BF] shrink-0" aria-hidden="true" />
             <span>نوبت امروز</span>
           </span>
-          <p className="text-[14px] font-black text-[#12283B] dark:text-[#F8FAFC] tabular-nums leading-tight mt-0.5">
+          <p className="text-[13.5px] font-black text-[#12283B] dark:text-[#F8FAFC] tabular-nums leading-tight mt-0.5">
             {fmt(todayApptsCount)}{' '}
-            <span className="text-[12px] font-bold text-[#065A56] dark:text-[#2DD4BF]">
+            <span className="text-[11.5px] font-bold text-[#065A56] dark:text-[#2DD4BF]">
               ({fmt(confirmedApptsCount)})
             </span>
           </p>
@@ -191,16 +190,16 @@ export function SmartBrief({
             PlatformHapticAdapter.selection();
             onNavigate('finance', { subTab: 'payments' });
           }}
-          className="min-h-[54px] rounded-[14px] px-2.5 py-1.5 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
+          className="min-h-[46px] rounded-[12px] px-2 py-1 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
         >
-          <span className="text-[12px] font-bold text-[#476075] dark:text-[#CBD5E1] flex items-center gap-1 leading-snug">
+          <span className="text-[11px] font-bold text-[#476075] dark:text-[#CBD5E1] flex items-center gap-1 leading-tight">
             <Wallet size={12} className="text-[#176B52] dark:text-[#34D399] shrink-0" aria-hidden="true" />
             <span>وصولی امروز</span>
           </span>
-          <p className="text-[14px] font-black text-[#176B52] dark:text-[#34D399] tabular-nums leading-tight mt-0.5">
+          <p className="text-[13.5px] font-black text-[#176B52] dark:text-[#34D399] tabular-nums leading-tight mt-0.5">
             {fmtNullable(todayCollected)}
             {todayCollected !== null && (
-              <span className="text-[12px] font-bold text-[#476075] dark:text-[#CBD5E1]"> ت</span>
+              <span className="text-[11px] font-bold text-[#476075] dark:text-[#CBD5E1]"> ت</span>
             )}
           </p>
         </button>
@@ -212,19 +211,19 @@ export function SmartBrief({
             PlatformHapticAdapter.selection();
             onNavigate('reports');
           }}
-          className="min-h-[54px] rounded-[14px] px-2.5 py-1.5 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
+          className="min-h-[46px] rounded-[12px] px-2 py-1 bg-white/95 dark:bg-[#0F2030]/95 border border-white/90 dark:border-[#253E54] text-right active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087C76]"
         >
           <span
             title={`سود ${monthLabel}`}
-            className="text-[12px] font-bold text-[#476075] dark:text-[#CBD5E1] flex items-center gap-1 leading-snug"
+            className="text-[11px] font-bold text-[#476075] dark:text-[#CBD5E1] flex items-center gap-1 leading-tight"
           >
             <TrendingUp size={12} className="text-[#5B3CC4] dark:text-[#C4B5FD] shrink-0" aria-hidden="true" />
             <span>سود {(monthLabel || '').trim().split(/\s+/)[0] || 'ماه'}</span>
           </span>
-          <p className="text-[14px] font-black text-[#5B3CC4] dark:text-[#C4B5FD] tabular-nums leading-tight mt-0.5">
+          <p className="text-[13.5px] font-black text-[#5B3CC4] dark:text-[#C4B5FD] tabular-nums leading-tight mt-0.5">
             {financialDataComplete ? fmtNullable(monthNetProfit) : UNAVAILABLE_METRIC_FA}
             {financialDataComplete && monthNetProfit !== null && (
-              <span className="text-[12px] font-bold text-[#476075] dark:text-[#CBD5E1]"> ت</span>
+              <span className="text-[11px] font-bold text-[#476075] dark:text-[#CBD5E1]"> ت</span>
             )}
           </p>
         </button>

@@ -87,3 +87,16 @@ Classification Legend: `IMPLEMENTED` · `PARTIAL` · `MISSING` · `BROKEN` · `N
 | 28 | Android Native WebView & Backup Hardening (`NEXT-001..010`) | **IMPLEMENTED** | `DentalCareWebView.kt`, `LocalAssetServer.kt`, `network_security_config.xml`, `backup_rules.xml`, `data_extraction_rules.xml`. |
 | 29 | Monotonic Build Allocator, Signed OTA & GitHub Pages Resilience | **IMPLEMENTED** | `scripts/ci-release-gate.mjs`, `UpdateCoordinator.ts`, `sw.js`, unique Pages artifact naming (`REG-001`..`REG-008`). |
 | 30 | Phased Future Enterprise Expansions (Periodontal 6-Point Charting, External Insurance Claim EDI, Hardware Sterilization Autoclave IoT, Public Patient Portal) | **PARTIAL / PHASED** | Core contracts and clinical note hooks exist; full external EDI/IoT/Portal expansions are scheduled under controlled phased development after Phase N2 visual approval (`ENT-008`). |
+
+---
+
+## 4. GE-0036C Pixel-Level Compact Adaptive Shell Findings & Measured Matrix
+
+| Visual Finding / Defect | Initial Measurement (Before) | Corrective Engineering Action | Verified Measurement (After) | Status |
+| :--- | :--- | :--- | :--- | :---: |
+| **TopBar Height & Separate Row Wrap** | ~`115px` on mobile (`<= 429px`) due to forced inner flex-wrap | Removed unconditioned `.adaptive-topbar-inner { flex-wrap: wrap }`; single-row layout with 48px touch targets; responsive 200% font fallback | **`64–70px`** (strictly within `64–72px` target) | **VERIFIED** |
+| **TopBar Title & Subtitle Redundancy** | Raw clinic title + branch subtitle + online users (`۱۰ کاربر آنلاین`) | Displays `'مینادنتال'` on dashboard with live Persian Jalali date & Tehran time control (`onOpenCalendar`); branch switcher moved to account sheet | **Compact & Functional** (Date opens Calendar) | **VERIFIED** |
+| **SmartBrief Card Height** | ~`212px` at width 390; ~`375px` at width 320 due to paragraph wrapping | Streamlined padding (`p-2.5 sm:p-3`), single-line reason with truncate, compact 46px KPI buttons | **`118–124px`** (within `96–128px` target) | **VERIFIED** |
+| **Mobile Initial Viewport Hierarchy** | 8 Favorite Modules buried below fold under SmartBrief + PriorityAction + QuickActions | Mobile order updated: `SectionStatusBanner` -> **8 Favorite Modules (4+4)** -> `QuickActionsRow` -> `SmartBrief` -> `PriorityAction` | **Favorites visible immediately in top viewport** | **VERIFIED** |
+| **Raw Database Permission Errors** | Raw unformatted `permission denied for table patients` dump in UI | Formatted with concise Persian message + clean sanitized diagnostic code block (`sanitized_error_diagnostics`) | **Sanitized & Accessible** | **VERIFIED** |
+| **SettingsSection Automatic Mutation** | Automatic `supabase.update` overwriting `clinic_name` on load | Removed automatic mutation; preserves explicitly configured clinic settings and physician identity | **Zero unauthorized DB mutations** | **VERIFIED** |

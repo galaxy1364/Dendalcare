@@ -347,19 +347,11 @@ function ClinicSettingsTab({
 
   useEffect(() => {
     const map: Record<string, string> = {};
-    settings.forEach(s => {
-      let val = s.value ?? '';
-      if (s.key === 'clinic_name' && val.includes('مینا مازندرانی')) {
-        val = 'کلینیک دندانپزشکی مینادنتال (دکتر مهدی امیری)';
-        void supabase
-          .from('clinic_settings')
-          .update({ value: val })
-          .eq('id', s.id);
-      }
-      map[s.key] = val;
+    settings.forEach((s) => {
+      map[s.key] = s.value ?? '';
     });
     if (!map.clinic_name) {
-      map.clinic_name = 'کلینیک دندانپزشکی مینادنتال (دکتر مهدی امیری)';
+      map.clinic_name = 'کلینیک دندانپزشکی مینادنتال';
     }
     setValues(map);
   }, [settings]);

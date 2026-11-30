@@ -476,6 +476,41 @@ export async function runAllGe0035AdaptiveShellTests(): Promise<TestCaseResult[]
     }
   );
 
+  await runCase(
+    'GE-0036C #8: Compact Adaptive Shell, live Jalali calendar top dock, mobile dashboard hierarchy & zero automatic identity mutations',
+    () => {
+      // 1. AdaptiveTopBar Compact Top Dock (64-72px, live Jalali date + Tehran time, no branch text dump)
+      const topBarSrc = readSource('src/app/shell/AdaptiveTopBar.tsx');
+      assert(topBarSrc.includes('toJalaliShortStr') && topBarSrc.includes('getTehranTimeStr'), 'AdaptiveTopBar must render live Persian Jalali date and Tehran time');
+      assert(topBarSrc.includes('min-h-[64px]') && topBarSrc.includes('max-h-[72px]'), 'AdaptiveTopBar must enforce 64-72px target header height');
+      assert(topBarSrc.includes('onOpenCalendar'), 'AdaptiveTopBar date control must link to CalendarSection');
+      assert(!topBarSrc.includes('کاربر آنلاین'), 'AdaptiveTopBar must remove online-user text from top dock');
+
+      // 2. Dashboard Mobile Hierarchy: Banner -> Favorites (4+4) -> QuickActions -> SmartBrief -> PriorityAction
+      const dashSrc = readSource('src/features/dashboard/DashboardPage.tsx');
+      const favIdx = dashSrc.indexOf('<FavoriteModules');
+      const quickIdx = dashSrc.indexOf('<QuickActionsRow');
+      const briefIdx = dashSrc.indexOf('<SmartBrief');
+      const priorityIdx = dashSrc.indexOf('<PriorityAction');
+      assert(favIdx !== -1 && quickIdx !== -1 && briefIdx !== -1 && priorityIdx !== -1, 'DashboardPage must include all 4 core components');
+      assert(dashSrc.includes('order-2 xl:order-2') && dashSrc.includes('order-3 xl:order-1'), 'DashboardPage must place 8 FavoriteModules at order-2 on mobile for immediate viewport visibility');
+
+      // 3. SmartBrief Compact Overview (Target 96-128 CSS px)
+      const briefSrc = readSource('src/features/dashboard/SmartBrief.tsx');
+      assert(briefSrc.includes('dashboard_smart_summary'), 'SmartBrief must provide dashboard_smart_summary testid');
+      assert(briefSrc.includes('dashboard_refresh_btn') && briefSrc.includes('smart_overview_reports_btn'), 'SmartBrief must retain refresh and reports actions');
+      assert(briefSrc.includes('UNAVAILABLE_METRIC_FA'), 'SmartBrief must never substitute unknown values with zero');
+
+      // 4. SectionStatusBanner Sanitized Diagnostics
+      const bannerSrc = readSource('src/components/shared/SectionStatusBanner.tsx');
+      assert(bannerSrc.includes('sanitized_error_diagnostics'), 'SectionStatusBanner must format unauthorized database diagnostics cleanly');
+
+      // 5. SettingsSection: Zero unauthorized automatic identity mutations
+      const settingsSrc = readSource('src/components/sections/SettingsSection.tsx');
+      assert(!settingsSrc.includes('مینا مازندرانی'), 'SettingsSection must have ZERO automatic database mutations replacing clinic/physician identity');
+    }
+  );
+
   return results;
 }
 

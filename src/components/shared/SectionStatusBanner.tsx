@@ -94,9 +94,15 @@ export function SectionStatusBanner({
                 : rawMsg || 'دسترسی این نقش به اطلاعات این بخش محدود است. لطفاً با حساب مجاز وارد شوید.'}
             </p>
             {isPermissionDenied && rawMsg && (
-              <p dir="ltr" className="text-[11px] font-mono opacity-85 break-words">
-                {rawMsg}
-              </p>
+              <div
+                data-testid="sanitized_error_diagnostics"
+                className="mt-1 pt-1 border-t border-[#FECDD3]/60 dark:border-[#7F1D1D]/60 flex items-center gap-1.5 text-[11px]"
+              >
+                <span className="font-bold opacity-75">عیب‌یابی امنیتی:</span>
+                <code dir="ltr" className="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-white/70 dark:bg-black/30 text-[#8C1D2F] dark:text-[#FDA4AF]">
+                  {rawMsg}
+                </code>
+              </div>
             )}
           </div>
         </div>

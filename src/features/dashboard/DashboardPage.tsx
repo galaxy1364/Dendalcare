@@ -91,9 +91,10 @@ export function DashboardPage() {
 
       <div
         data-testid="dashboard_adaptive_bento_grid"
-        className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start"
+        className="flex flex-col xl:grid xl:grid-cols-12 gap-2.5 items-start"
       >
-        <div className="xl:col-span-5 space-y-2.5 min-w-0">
+        {/* 1. Mandatory authentication or critical safety notice when applicable */}
+        <div className="w-full xl:col-span-12 order-1">
           <SectionStatusBanner
             status={status.overall}
             isStale={status.isStale}
@@ -101,8 +102,28 @@ export function DashboardPage() {
             migrationTables={status.migrationRequiredTables}
             onRetry={refreshAll}
           />
+        </div>
 
-          {/* 1. Smart Clinic Overview */}
+        {/* 2. 8 Personalized Favorite Modules (Order 2 on mobile: 4+4 RTL paging visible early!) */}
+        <div className="w-full xl:col-span-7 order-2 xl:order-2 min-w-0">
+          <FavoriteModules
+            selectedServices={selectedServices}
+            metrics={metrics}
+            draggingIndex={draggingIndex}
+            setDraggingIndex={setDraggingIndex}
+            onReorderDrop={handleReorderDrop}
+            onMoveToFirst={handleMoveToFirst}
+            onMoveByStep={handleMoveByStep}
+            onNavigate={(route) => navigate(route)}
+          />
+        </div>
+
+        {/* 3, 4, 5. Compact Quick Actions + Compact SmartBrief + Permanent Priority Action */}
+        <div className="w-full xl:col-span-5 order-3 xl:order-1 space-y-2.5 min-w-0">
+          {/* 3. Role-Filtered Quick Actions Bar */}
+          <QuickActionsRow userRole={userRole} onNavigate={navigate} />
+
+          {/* 4. Smart Clinic Overview (Target 96–128 CSS px) */}
           <SmartBrief
             brief={metrics.smartBrief}
             todayIso={metrics.todayIso}
@@ -117,7 +138,7 @@ export function DashboardPage() {
             onNavigate={navigate}
           />
 
-          {/* 2. Permanent Priority Action / Critical Alert (UX-005: NEVER disappears on short viewports) */}
+          {/* 5. Permanent Priority Action / Critical Alert (UX-005: NEVER disappears on short viewports) */}
           <PriorityAction
             item={metrics.priorityAction}
             onActivate={() =>
@@ -131,23 +152,6 @@ export function DashboardPage() {
                   : undefined
               )
             }
-          />
-
-          {/* 3. Role-Filtered Quick Actions Bar */}
-          <QuickActionsRow userRole={userRole} onNavigate={navigate} />
-        </div>
-
-        {/* 4. 8 Personalized Favorite Modules (2x4 RTL Pager on Mobile, Multi-col Grid on Tablet/Desktop) */}
-        <div className="xl:col-span-7 min-w-0">
-          <FavoriteModules
-            selectedServices={selectedServices}
-            metrics={metrics}
-            draggingIndex={draggingIndex}
-            setDraggingIndex={setDraggingIndex}
-            onReorderDrop={handleReorderDrop}
-            onMoveToFirst={handleMoveToFirst}
-            onMoveByStep={handleMoveByStep}
-            onNavigate={(route) => navigate(route)}
           />
         </div>
       </div>

@@ -1072,20 +1072,19 @@ html[data-text-scale-200="true"] .topbar-btn,
   height: var(--md-touch-min, 48px);
 }
 
-@media (max-width: 429px) {
-  .adaptive-topbar-inner {
-    flex-wrap: wrap;
-    row-gap: 0.35rem;
-    padding-block: 0.35rem;
-  }
-  .adaptive-topbar-brand {
-    flex: 1 1 100%;
-    min-width: 100%;
-  }
-  .adaptive-topbar-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
+.liquid-glass-header {
+  min-height: 64px;
+  max-height: 72px;
+}
+
+html[data-text-scale-200="true"] .liquid-glass-header,
+html[data-large-text="true"] .liquid-glass-header {
+  max-height: none !important;
+  height: auto !important;
+}
+
+.adaptive-topbar-inner {
+  min-height: 56px;
 }
 
 @media (max-width: 639px) {
