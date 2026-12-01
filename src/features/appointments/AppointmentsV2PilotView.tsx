@@ -51,7 +51,11 @@ export function AppointmentsV2PilotView({
   } = viewModel;
 
   return (
-    <section data-testid="appointments_v2_pilot_surface" className="space-y-3 animate-fade-in">
+    <section
+      data-testid="appointments_v2_pilot_surface"
+      data-contract-version={viewModel.contractVersion}
+      className="space-y-3 animate-fade-in"
+    >
       {/* Isolated V2 Pilot Banner — Always Reversible Back to V1 */}
       <div className="glass-card p-3 border border-teal-500/30 bg-teal-50/70 dark:bg-teal-950/30 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -99,7 +103,7 @@ export function AppointmentsV2PilotView({
                 >
                   <span className="text-[11px] opacity-80">{w.dayName.slice(0, 3)}</span>
                   <span className="text-sm font-black">{jalaliToFa(w.day)}</span>
-                  <span className="text-[10px] font-bold">
+                  <span className="text-[11px] font-bold">
                     {metricsAccessible ? jalaliToFa(w.count) : UNAVAILABLE_METRIC_SYMBOL}
                   </span>
                 </button>
@@ -111,7 +115,7 @@ export function AppointmentsV2PilotView({
         <div className="glass-card p-3 grid grid-cols-3 gap-2 items-center text-center">
           <div>
             <p className="text-base font-black text-amber-600" data-testid="appointments_v2_kpi_today">
-              {metricsAccessible ? jalaliToFa(dayAppointments.length) : UNAVAILABLE_METRIC_SYMBOL}
+              {metricsAccessible ? jalaliToFa(weekStats.today) : UNAVAILABLE_METRIC_SYMBOL}
             </p>
             <p className="text-[11px] text-slate-500">امروز</p>
           </div>
@@ -222,7 +226,7 @@ export function AppointmentsV2PilotView({
                           key={a.status}
                           type="button"
                           onClick={() => onStatusChange(apt, a.status)}
-                          className="min-h-[40px] px-3 rounded-xl text-xs font-extrabold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 inline-flex items-center gap-1 hover:border-[#087C76]"
+                          className="min-h-[48px] px-3 rounded-xl text-xs font-extrabold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 inline-flex items-center gap-1 hover:border-[#087C76]"
                         >
                           <CheckCircle2 size={13} aria-hidden="true" />
                           {a.label}
@@ -236,15 +240,16 @@ export function AppointmentsV2PilotView({
           </div>
 
           <aside className="glass-card p-3.5 space-y-2.5 h-fit">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Layers size={15} className="text-[#087C76]" aria-hidden="true" />
                 <h2 className="text-xs font-black text-slate-900 dark:text-slate-100">اسلات‌های آزاد هوشمند</h2>
               </div>
               <button
                 type="button"
+                data-testid="appointments_v2_new_btn"
                 onClick={() => onOpenNew('')}
-                className="min-h-[40px] px-2.5 rounded-xl bg-[#087C76] text-white text-xs font-extrabold inline-flex items-center gap-1"
+                className="min-h-[48px] px-3 rounded-xl bg-[#087C76] text-white text-xs font-extrabold inline-flex items-center gap-1"
               >
                 <Plus size={14} aria-hidden="true" /> نوبت جدید
               </button>
@@ -258,7 +263,7 @@ export function AppointmentsV2PilotView({
                     key={`${slot.time}-${slot.endTime}`}
                     type="button"
                     onClick={() => onOpenNew('')}
-                    className="min-h-[44px] px-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 text-xs font-bold inline-flex items-center justify-center gap-1"
+                    className="min-h-[48px] px-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 text-xs font-bold inline-flex items-center justify-center gap-1"
                   >
                     <Clock size={12} aria-hidden="true" />
                     {slot.time.replace(/\d/g, (d: string) => jalaliToFa(Number(d)))}

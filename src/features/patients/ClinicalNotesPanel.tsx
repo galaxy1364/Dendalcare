@@ -98,9 +98,9 @@ export function ClinicalNotesPanel({
 
   return (
     <div className="rounded-2xl border border-violet-200 bg-violet-50/40 p-3 space-y-2.5 mt-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-black text-violet-900">یادداشت‌های بالینی امضاشده (Draft → Signed → Amended)</span>
-        <span className="text-[10px] font-bold text-violet-700">غیرقابل بازنویسی پس از امضا</span>
+        <span className="text-[11px] font-bold text-violet-700">غیرقابل بازنویسی پس از امضا</span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
         <Input value={noteTooth} onChange={(e) => setNoteTooth(e.target.value)} placeholder="کد FDI (مثلاً 16)" className="text-xs" />
@@ -109,35 +109,35 @@ export function ClinicalNotesPanel({
           <Input value={noteNarrative} onChange={(e) => setNoteNarrative(e.target.value)} placeholder="شرح اقدام درمانی جلسه..." className="text-xs" />
         </div>
       </div>
-      <button type="button" onClick={handleCreateDraftNote} className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-extrabold">
+      <button type="button" onClick={handleCreateDraftNote} className="min-h-[48px] px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold">
         ذخیره پیش‌نویس یادداشت بالینی
       </button>
-      {noteFeedback && <p className="text-[10.5px] font-bold text-violet-800">{noteFeedback}</p>}
+      {noteFeedback && <p className="text-[11px] font-bold text-violet-800">{noteFeedback}</p>}
 
       {notesList.map((n) => (
         <div key={n.id} className="bg-white rounded-xl p-2.5 border border-violet-200 text-xs space-y-1">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="font-extrabold text-slate-800">
               {n.authoredBy} • {n.assessmentDiagnosis} {n.fdiTeethScope ? `• دندان ${n.fdiTeethScope}` : ''}
             </span>
-            <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-violet-100 text-violet-800">
+            <span className="text-[11px] font-black px-2 py-0.5 rounded-lg bg-violet-100 text-violet-800">
               {n.status === 'draft' ? 'پیش‌نویس (Draft)' : n.status === 'signed' ? 'امضاشده و قفل (Signed)' : `اصلاحیه v${n.version} (Amended)`}
             </span>
           </div>
           <p className="text-slate-600 whitespace-pre-wrap">{n.procedureNarrative}</p>
-          <div className="flex items-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             {n.status === 'draft' && (
-              <button type="button" onClick={() => handleSignNote(n)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10.5px] font-bold">
-                <CheckCircle2 size={12} /> امضا و قفل قانونی
+              <button type="button" onClick={() => handleSignNote(n)} className="min-h-[48px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">
+                <CheckCircle2 size={13} /> امضا و قفل قانونی
               </button>
             )}
             {n.status === 'signed' && (
               <>
-                <button type="button" onClick={() => handleAmendNote(n)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10.5px] font-bold">
-                  <FileEdit size={12} /> ثبت اصلاحیه الحاقی
+                <button type="button" onClick={() => handleAmendNote(n)} className="min-h-[48px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold">
+                  <FileEdit size={13} /> ثبت اصلاحیه الحاقی
                 </button>
-                <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-bold">
-                  <Lock size={11} /> قفل در برابر ویرایش درجا
+                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-bold">
+                  <Lock size={12} /> قفل در برابر ویرایش درجا
                 </span>
               </>
             )}

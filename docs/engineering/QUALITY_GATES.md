@@ -92,4 +92,14 @@ Canonical fail-closed command: **`npm run gate:prepush`** (`scripts/prepush-gate
 - **Permanent Pre-Push Contract:** Execute **`npm run gate:prepush -- --clean-install`** before EVERY Push on the exact final source snapshot; preserve all `398` existing test identities and every newly added regression test with ZERO failures, ZERO unresolved flaky tests, ZERO crashes, ZERO unauthorized skips, ZERO test bypass, ZERO feature loss, and ZERO data loss as a verified acceptance objective; return actual logs and exact diff for independent ChatGPT approval.
 - **Active Execution Phase (`GE-0036F — FOUNDATION CLOSURE`):** Preserve Build `415`; complete actual branch protection & mandatory CI enforcement; block production promotion before successful CI for the exact approved SHA; complete mandatory clean-install enforcement; preserve every historical regression test; continue isolated evolutionary modular architecture; complete V1/V2 appointment pilot; complete module capability catalogs & versioned public contracts; continue comprehensive UI/UX & visual foundation auditing; preserve all clinical, financial, and security safeguards.
 
+---
+
+## 5. Continuity 070 — Fail-Closed Promotion Gate, Mandatory Clean Install & Boundary Gate (`408` Test Identities — `2026-12-01`)
+
+- **Exact-SHA CI & Branch Protection Promotion Gate (`REG-049`):** `scripts/verify-ci-promotion-gate.mjs` runs fail-closed inside `.github/workflows/deploy.yml`, `release.yml`, and `android-apk.yml` before Candidate APK signing, Stable Android promotion, and GitHub Pages publication, rejecting failed, pending, missing, cancelled, stale, superseded, wrong-SHA, non-`main`, or unprotected-branch promotion attempts.
+- **Unconditional Clean Lockfile Install:** `scripts/prepush-gate.mjs` (`CLEAN_INSTALL_MANDATORY = true`) and `.githooks/pre-push` unconditionally run clean `npm ci --no-audit --no-fund` before verification.
+- **Automated Module Boundary Gate (`REG-050`):** `npm run verify:boundaries` (`scripts/verify-module-boundaries.mjs`, `48` checks) runs fail-closed in `prepush-gate.mjs`, `ci.yml`, `deploy.yml`, and `release.yml`.
+- **Expanded Non-Regressing Test Matrix (`408` Test Identities):** `11` Catalog + `68` Standalone + `227` Production + `51` Chromium + `51` WebKit (`workers=1`, `retries=0`), preserving all `398` Build `415` test identities.
+
+
 

@@ -133,5 +133,13 @@ This document is the canonical repository-resident engineering memory for **Mina
   9. Continue comprehensive UI/UX and visual foundation auditing.
   10. Preserve all clinical, financial, and security safeguards.
 
+### 4.7 Continuity 070 — `GE-0036F — FOUNDATION CLOSURE` (`REG-049` & `REG-050` — `2026-12-01`)
+- **Preserved Published Baseline:** Build `415` (`v4.18.0-8d2adfeac7`, HEAD `9bb1949ce868815786bbbe39910a9be6e97b5d1e`, `398/398 PASS` in CI `#183` & Deploy `#105`).
+- **Fail-Closed Release Governance (`REG-049`):** `scripts/verify-ci-promotion-gate.mjs` blocks Candidate APK signing, Stable Android release, and GitHub Pages promotion unless `ci.yml` and required check `Typecheck, Deterministic Build, Font/Asset Graph & Playwright E2E` succeeded on the EXACT `refs/heads/main` SHA (failing closed on failed, pending, missing, cancelled, stale, superseded, or wrong-SHA runs) AND `main` reports real branch protection (`--require-branch-protection`). `docs/engineering/github-branch-protection.json` provides the exact Owner API payload; clean `npm ci` is mandatory unconditionally in `scripts/prepush-gate.mjs` and `.githooks/pre-push`.
+- **Modular Architecture & Appointments V1/V2 Closure (`REG-050` / `MOD-004`):** `Appointments.tsx` & `AppointmentsV2PilotView.tsx` have zero runtime `supabase` or `useRealtimeTable` imports, strictly layered across UI -> `appointmentsApplicationPort.ts` (`2.0.0`, backward-compatible with `1.0.0`, unified KPIs & safe reversible V1/V2 preference) -> `useAppointmentsModuleData.ts` (`1.0.0`) & `patientQuickCreatePort.ts` (`1.0.0`), enforced by `scripts/verify-module-boundaries.mjs` (`48` checks) in CI, Deploy, Release, and Pre-Push.
+- **Expanded Non-Regressing Inventory (`408` Test Identities):** `11` Catalog + `68` Standalone + `227` Production + `51` Chromium + `51` WebKit (`workers=1`, `retries=0`).
+- **Explicitly Open External Boundaries:** Remote `main` branch protection application (Owner action), Ubuntu 24.04 CI WebKit E2E (`51/51`), live Supabase migrations `20261204000000`/`20261205000000` (NOT applied live), and physical Android device upgrade verification remain explicitly `OPEN` / `BLOCKED`. **NO AUTOMATIC PUSH · NO MERGE · NO RELEASE · NO LIVE DB MUTATION.**
+
+
 
 

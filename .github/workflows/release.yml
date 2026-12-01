@@ -31,6 +31,7 @@ permissions:
   pages: write
   id-token: write
   actions: read
+  checks: read
 
 jobs:
   build-verify-and-package:
@@ -78,6 +79,13 @@ jobs:
             --github-repo "${{ github.repository }}" \
             --require-remote-pointer \
             --allow-legacy-root-migration
+
+      - name: Verify repository hygiene, version parity, catalog & module boundaries
+        run: |
+          npm run verify:hygiene
+          npm run sync:version:check
+          npm run verify:catalog
+          npm run verify:boundaries
 
       - name: Typecheck
         run: npm run typecheck
@@ -154,8 +162,8 @@ jobs:
       - name: Install Playwright browsers (Chromium & WebKit on Ubuntu 24.04)
         run: npx playwright install --with-deps chromium webkit
 
-      - name: Run release gate E2E (Chromium + WebKit)
-        run: npm run test:e2e
+      - name: Run release gate E2E (Chromium + WebKit, workers=1 retries=0 fail-closed)
+        run: npm run test:e2e -- --workers=1 --retries=0
 
       - name: Upload verified immutable release bundle
         uses: actions/upload-artifact@v4
@@ -215,6 +223,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Fail-Closed Exact-SHA Mandatory CI & Branch Protection Gate (Before Stable Pages Preparation)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/verify-ci-promotion-gate.mjs \
+            --repo "${{ github.repository }}" \
+            --sha "${{ github.sha }}" \
+            --ref "${{ github.ref }}" \
+            --workflow ci.yml \
+            --required-check "Typecheck, Deterministic Build, Font/Asset Graph & Playwright E2E" \
+            --require-branch-protection \
+            --wait-seconds 0
 
       - name: Download verified release bundle
         uses: actions/download-artifact@v4
@@ -280,6 +301,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Fail-Closed Exact-SHA Mandatory CI & Branch Protection Gate (Before Production Promotion)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/verify-ci-promotion-gate.mjs \
+            --repo "${{ github.repository }}" \
+            --sha "${{ github.sha }}" \
+            --ref "${{ github.ref }}" \
+            --workflow ci.yml \
+            --required-check "Typecheck, Deterministic Build, Font/Asset Graph & Playwright E2E" \
+            --require-branch-protection \
+            --wait-seconds 0
 
       - name: Pre-Deploy Stale Release & Unique Pages Artifact Propagation Gate
         env:

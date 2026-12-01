@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react';
 import {
-  Cloud,
   CloudOff,
   Loader2,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
-  UploadCloud,
 } from 'lucide-react';
 import { MascotTooth, type MascotMood } from '@/components/ui/MascotTooth';
 import { useRovingTabIndex } from '@/platform/focusEngine';
@@ -160,27 +157,20 @@ export interface ContextualActionItem {
 
 export interface ContextualToolbarProps {
   sectionLabel: string;
-  isOnline: boolean;
-  syncPulse: boolean;
-  offlineQueueCount: number;
   actions: ContextualActionItem[];
-  onOpenSyncStatus?: () => void;
 }
 
 /**
- * GE-0003 Smart Contextual Toolbar + Unified Online/Offline/Sync Status Strip
+ * GE-0003 Smart Contextual Toolbar
  * - RTL roving arrow-key navigation
  * - Zero clipping or horizontal overflow across 360px mobile to 1440px desktop
+ * - Duplicate cloud/sync pill removed (already present in the top dock)
  */
 export function ContextualToolbar({
   sectionLabel,
-  isOnline,
-  syncPulse,
-  offlineQueueCount,
   actions,
-  onOpenSyncStatus,
 }: ContextualToolbarProps) {
-  const roving = useRovingTabIndex(actions.length + 1, 0);
+  const roving = useRovingTabIndex(actions.length, 0);
   if (actions.length === 0) return null;
 
   return (
@@ -189,9 +179,9 @@ export function ContextualToolbar({
       aria-label={`ابزارهای سریع ${sectionLabel}`}
       data-testid="smart_contextual_toolbar"
       onKeyDown={(e) => roving.onContainerKeyDown(e)}
-      className="rounded-[var(--radius-card,18px)] bg-white/95 dark:bg-[#11202E]/95 border border-[#D8E2EA] dark:border-[#25394D] px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-xs"
+      className="rounded-[var(--radius-card,18px)] bg-white/95 dark:bg-[#11202E]/95 border border-[#D8E2EA] dark:border-[#25394D] px-2.5 py-1.5 flex items-center gap-2 shadow-xs"
     >
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 py-0.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 py-0.5 flex-1">
         {actions.map((action, idx) => (
           <button
             key={action.id}
@@ -218,52 +208,6 @@ export function ContextualToolbar({
           </button>
         ))}
       </div>
-
-      <button
-        type="button"
-        tabIndex={roving.getTabIndex(actions.length)}
-        onClick={() => {
-          roving.setActiveIndex(actions.length);
-          onOpenSyncStatus?.();
-        }}
-        data-testid="unified_sync_status_pill"
-        aria-label={
-          !isOnline
-            ? 'وضعیت آفلاین'
-            : offlineQueueCount > 0
-            ? `${offlineQueueCount} مورد در صف همگام‌سازی`
-            : 'همگام‌سازی ابری متصل'
-        }
-        className={`min-h-[48px] min-w-[48px] px-3 py-1.5 rounded-full text-xs font-black inline-flex items-center justify-center gap-1 shrink-0 border transition-colors ${
-          !isOnline
-            ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300'
-            : offlineQueueCount > 0
-            ? 'bg-[#E2F5F3] dark:bg-[#0E2A2B] border-[#B8E5E1] dark:border-[#1D4E4F] text-[#065A56] dark:text-[#5EEAD4]'
-            : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
-        }`}
-      >
-        {!isOnline ? (
-          <>
-            <CloudOff size={14} aria-hidden="true" />
-            <span className="hidden sm:inline">آفلاین</span>
-          </>
-        ) : offlineQueueCount > 0 ? (
-          <>
-            <UploadCloud size={14} aria-hidden="true" />
-            <span className="tabular-nums">{offlineQueueCount.toLocaleString('fa-IR')}</span>
-          </>
-        ) : syncPulse ? (
-          <>
-            <Sparkles size={14} className="animate-pulse" aria-hidden="true" />
-            <span className="hidden sm:inline">در حال همگام‌سازی</span>
-          </>
-        ) : (
-          <>
-            <Cloud size={14} aria-hidden="true" />
-            <span className="hidden sm:inline">متصل</span>
-          </>
-        )}
-      </button>
     </div>
   );
 }

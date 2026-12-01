@@ -25,7 +25,9 @@ import { spawnSync } from 'node:child_process';
 
 const ROOT = process.cwd();
 const cliArgs = new Set(process.argv.slice(2));
-const RUN_CLEAN_INSTALL = cliArgs.has('--clean-install');
+// Clean lockfile install (`npm ci`) is MANDATORY unconditionally under Continuity 070 / GE-0036F.
+const CLEAN_INSTALL_MANDATORY = true;
+const CLEAN_INSTALL_FLAG_EXPLICIT = cliArgs.has('--clean-install');
 const EVIDENCE_PATH = process.env.MINA_PREPUSH_EVIDENCE_PATH || '/tmp/minadental-prepush-evidence.json';
 const RAW_LOG_DIR = process.env.MINA_PREPUSH_LOG_DIR || '/tmp/minadental-prepush-logs';
 const BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH || '/tmp/minadental-pw-browsers';
@@ -33,9 +35,9 @@ const BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH || '/tmp/minadental-p
 const MIN_INVENTORY = {
   catalog: 11,
   standalone: 68,
-  production: 212,
-  chromiumE2E: 48,
-  webkitE2E: 48,
+  production: 221,
+  chromiumE2E: 49,
+  webkitE2E: 49,
 };
 
 const SKIP_DIRS = new Set([
@@ -288,7 +290,7 @@ function main() {
     return step;
   };
 
-  // [01] Mandatory lockfile + clean npm ci / dependency integrity check (FAIL-CLOSED)
+  // [01] Mandatory lockfile + clean npm ci install (FAIL-CLOSED — NEVER SKIPPED)
   if (!lockfileSha256) {
     recordAndCheck({
       id: '01',
@@ -299,18 +301,15 @@ function main() {
       durationMs: 0,
       rawLogPath: writeRawLog('01', 'verify package-lock.json', '', 'FATAL: package-lock.json missing', 1),
     });
-  } else if (RUN_CLEAN_INSTALL || !nodeModulesPresent) {
-    recordAndCheck(runStep('01', 'Clean lockfile dependency install (npm ci)', 'npm ci --no-audit --no-fund'));
   } else {
-    steps.push({
-      id: '01',
-      label: 'Dependency lockfile & node_modules presence check (pass --clean-install for fresh npm ci)',
-      command: 'verify package-lock.json + node_modules present',
-      status: 'PASS',
-      exitCode: 0,
-      durationMs: 0,
-      rawLogPath: writeRawLog('01', 'verify package-lock.json + node_modules', `lockfileSha256=${lockfileSha256}`, '', 0),
-    });
+    void nodeModulesPresent;
+    recordAndCheck(
+      runStep(
+        '01',
+        `Mandatory clean lockfile dependency install (npm ci; explicitFlag=${CLEAN_INSTALL_FLAG_EXPLICIT})`,
+        'npm ci --no-audit --no-fund'
+      )
+    );
   }
 
   recordAndCheck(runStep('02', 'Repository hygiene guard', 'node scripts/verify-repo-hygiene.mjs'));
@@ -337,6 +336,15 @@ function main() {
   }
   recordAndCheck(catalogStep);
 
+  // [08b] Independent module boundary & versioned public contract enforcement
+  recordAndCheck(
+    runStep(
+      '08b',
+      'Independent module boundaries & versioned contract enforcement',
+      'node scripts/verify-module-boundaries.mjs'
+    )
+  );
+
   // [09] Deterministic double-build & parity
   recordAndCheck(
     runStep(
@@ -357,8 +365,8 @@ function main() {
   // [10] Asset & font graph
   recordAndCheck(runStep('10', 'Font & asset graph verification', 'npm run verify:assets'));
 
-  // [11] Standalone (>=68) & Production-import (>=212) tests
-  const unitStep = runStep('11', 'Full standalone (>=68) & production-import (>=212) tests', 'npm test');
+  // [11] Standalone (>=68) & Production-import (>=221) tests
+  const unitStep = runStep('11', 'Full standalone (>=68) & production-import (>=221) tests', 'npm test');
   const unitCounts = parseNpmTestSummary(`${unitStep.stdout}\n${unitStep.stderr}`);
   inventory.unitSuites = unitCounts;
   if (
@@ -500,6 +508,10 @@ function main() {
 function writeReport(steps, snapshotBefore, snapshotAfter, lockfileSha256, gitHead, inventory, verdict) {
   const report = {
     protocol: 'REG-PREPUSH-001',
+    continuity: '070',
+    cleanInstallMandatory: CLEAN_INSTALL_MANDATORY,
+    cleanInstallFlagExplicit: CLEAN_INSTALL_FLAG_EXPLICIT,
+    minimumNonRegressingInventory: MIN_INVENTORY,
     generatedAt: new Date().toISOString(),
     nodeVersion: process.version,
     gitHead,

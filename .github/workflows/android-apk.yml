@@ -16,6 +16,7 @@ on:
 permissions:
   contents: write
   actions: read
+  checks: read
 
 concurrency:
   group: "minadental-monotonic-release"
@@ -288,6 +289,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Fail-Closed Exact-SHA Mandatory CI & Branch Protection Gate (Stable Android Promotion)
+        if: (inputs.channel || 'stable') == 'stable'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/verify-ci-promotion-gate.mjs \
+            --repo "${{ github.repository }}" \
+            --sha "${{ github.sha }}" \
+            --ref "${{ github.ref }}" \
+            --workflow ci.yml \
+            --required-check "Typecheck, Deterministic Build, Font/Asset Graph & Playwright E2E" \
+            --require-branch-protection \
+            --wait-seconds 0
 
       - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4

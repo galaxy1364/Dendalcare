@@ -79,6 +79,22 @@ export function SectionStatusBanner({
   if (status === 'unauthorized') {
     const rawMsg = errorMessage || '';
     const isPermissionDenied = /permission denied|42501|not authorized|rls/i.test(rawMsg);
+    const resolveUnauthorizedMessage = (): string => {
+      if (!isPermissionDenied) {
+        return rawMsg || 'دسترسی این نقش به اطلاعات این بخش محدود است. لطفاً با حساب مجاز وارد شوید.';
+      }
+      if (/appointments/i.test(rawMsg)) {
+        return 'دسترسی به نوبت‌های کلینیک نیازمند ورود با حساب کاربری مجاز است.';
+      }
+      if (/finance_transactions|payments|installments|checks|safteh/i.test(rawMsg)) {
+        return 'دسترسی به اطلاعات مالی کلینیک نیازمند ورود با حساب کاربری مجاز است.';
+      }
+      if (/patients/i.test(rawMsg)) {
+        return 'دسترسی ناشناس به پرونده بیماران برای امنیت داده‌ها مسدود است. لطفاً با حساب کاربری مجاز کلینیک وارد شوید.';
+      }
+      return 'دسترسی ناشناس به پرونده بیماران و اطلاعات کلینیک مسدود است. لطفاً با حساب کاربری مجاز کلینیک وارد شوید.';
+    };
+
     return (
       <div
         role="alert"
@@ -87,21 +103,15 @@ export function SectionStatusBanner({
       >
         <div className={BANNER_TEXT_COL}>
           <Lock size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="min-w-0 space-y-0.5 flex-1">
-            <p className="leading-relaxed">
-              {isPermissionDenied
-                ? 'دسترسی ناشناس به پرونده بیماران برای امنیت داده‌ها مسدود است. لطفاً با حساب کاربری مجاز کلینیک وارد شوید.'
-                : rawMsg || 'دسترسی این نقش به اطلاعات این بخش محدود است. لطفاً با حساب مجاز وارد شوید.'}
-            </p>
+          <div className="min-w-0 space-y-1 flex-1">
+            <p className="leading-relaxed">{resolveUnauthorizedMessage()}</p>
             {isPermissionDenied && rawMsg && (
               <div
                 data-testid="sanitized_error_diagnostics"
-                className="mt-1 pt-1 border-t border-[#FECDD3]/60 dark:border-[#7F1D1D]/60 flex items-center gap-1.5 text-[11px]"
+                className="text-[11px] font-medium opacity-75 break-words"
+                dir="ltr"
               >
-                <span className="font-bold opacity-75">عیب‌یابی امنیتی:</span>
-                <code dir="ltr" className="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-white/70 dark:bg-black/30 text-[#8C1D2F] dark:text-[#FDA4AF]">
-                  {rawMsg}
-                </code>
+                {rawMsg}
               </div>
             )}
           </div>
@@ -123,7 +133,12 @@ export function SectionStatusBanner({
           {onRetry && (
             <button
               type="button"
-              onClick={onRetry}
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('minadental-retry-auth-verification'));
+                }
+                onRetry();
+              }}
               data-testid="section_status_unauthorized_retry"
               className={`${BANNER_BTN_BASE} bg-white dark:bg-[#11202E] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF]`}
             >

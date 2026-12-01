@@ -24,7 +24,7 @@ export function AppointmentDayCardList({
   onRequestDelete: (id: string) => void;
 }) {
   return (
-    <div className="space-y-2 stagger">
+    <div className="space-y-2 stagger" data-testid="appointments_v1_list">
       {dayAppts.map((apt) => {
         const patient = getPatient(apt.patient_id);
         const status = APPOINTMENT_STATUS[apt.status] ?? APPOINTMENT_STATUS.scheduled;
@@ -49,7 +49,12 @@ export function AppointmentDayCardList({
               ...(canPerformAction(effectiveRole, 'delete_critical_records') ? [{ id: 'delete_apt', label: 'حذف / لغو نوبت', destructive: true, icon: <XCircle size={15} />, onSelect: () => onRequestDelete(apt.id) }] : []),
             ]}
           >
-            <div className="glass-card p-3" style={{ borderRight: `3px solid ${hasConflict ? '#EF4444' : status.color}` }}>
+            <div
+              className="glass-card p-3"
+              data-testid={`appointments_v1_record_${apt.id}`}
+              data-record-id={apt.id}
+              style={{ borderRight: `3px solid ${hasConflict ? '#EF4444' : status.color}` }}
+            >
               <button onClick={() => onOpenEdit(apt)} className="w-full text-right">
                 <div className="flex items-center gap-3">
                   <div className="flex flex-col items-center justify-center w-14 shrink-0">

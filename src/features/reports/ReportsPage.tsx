@@ -190,7 +190,7 @@ export function ReportsPage() {
             <span className="text-[#526779] dark:text-[#9FB1C1] block">نوبت‌های روز</span>
             <strong className="text-sm font-black text-[#14283B] dark:text-[#F1F5F9] tabular-nums">
               {fmt(huddleSummary.totalAppts)}{' '}
-              <span className="text-[10px] font-semibold text-[#176B52] dark:text-[#34D399]">
+              <span className="text-[11px] font-semibold text-[#176B52] dark:text-[#34D399]">
                 ({fmt(huddleSummary.confirmedCount)} قطعی)
               </span>
             </strong>
@@ -224,7 +224,7 @@ export function ReportsPage() {
               <TrendingUp size={15} />
               سود خالص تعهدی ({metrics.monthLabel})
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#ECFDF5] dark:bg-[#162738] text-[#176B52] dark:text-[#34D399] border border-[#B7E4CE] dark:border-[#25394D]">
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#ECFDF5] dark:bg-[#162738] text-[#176B52] dark:text-[#34D399] border border-[#B7E4CE] dark:border-[#25394D]">
               فقط درمان انجام‌شده
             </span>
           </div>
@@ -234,7 +234,7 @@ export function ReportsPage() {
               <span className="text-xs font-bold text-[#526779] dark:text-[#9FB1C1]">تومان</span>
             )}
           </p>
-          <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-[#E6EDF2] dark:border-[#25394D] text-[10.5px]">
+          <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-[#E6EDF2] dark:border-[#25394D] text-[11px]">
             <div>
               <span className="text-[#526779] dark:text-[#9FB1C1] block">کارکرد تحقق‌یافته</span>
               <strong className="text-[#14283B] dark:text-[#F1F5F9] tabular-nums">
@@ -276,7 +276,7 @@ export function ReportsPage() {
               <Wallet size={15} />
               جریان نقد واقعی ({metrics.monthLabel})
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[#162738] text-[#0369A1] dark:text-[#38BDF8] border border-[#BFDBFE] dark:border-[#25394D]">
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[#162738] text-[#0369A1] dark:text-[#38BDF8] border border-[#BFDBFE] dark:border-[#25394D]">
               خزانه نقدی
             </span>
           </div>
@@ -286,7 +286,7 @@ export function ReportsPage() {
               <span className="text-xs font-bold text-[#526779] dark:text-[#9FB1C1]">تومان</span>
             )}
           </p>
-          <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-[#E6EDF2] dark:border-[#25394D] text-[10.5px]">
+          <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-[#E6EDF2] dark:border-[#25394D] text-[11px]">
             <div>
               <span className="text-[#526779] dark:text-[#9FB1C1] block">وصولی درمان</span>
               <strong className="text-[#176B52] dark:text-[#34D399] tabular-nums">
@@ -329,7 +329,7 @@ export function ReportsPage() {
             <button
               type="button"
               onClick={() => navigate('finance', { subTab: 'checks' })}
-              className="text-[11px] font-bold text-[#087C76] dark:text-[#2DD4BF] flex items-center gap-1"
+              className="min-h-[48px] px-2 text-[11px] font-bold text-[#087C76] dark:text-[#2DD4BF] flex items-center gap-1"
             >
               <span>مدیریت چک‌ها</span>
               <ArrowUpLeft size={13} />
@@ -353,7 +353,7 @@ export function ReportsPage() {
             <strong className="text-base font-black text-[#176B52] dark:text-[#34D399] tabular-nums mt-1 block">
               {fmtOrNA(revenue.collectionChecksPendingAmount, ' ت')}
             </strong>
-            <span className="text-[10px] font-semibold text-[#526779] dark:text-[#9FB1C1]">
+            <span className="text-[11px] font-semibold text-[#526779] dark:text-[#9FB1C1]">
               {fmt(metrics.overdueChecksCount)} چک سررسید گذشته
             </span>
           </div>
@@ -364,7 +364,7 @@ export function ReportsPage() {
             <strong className="text-base font-black text-[#92510C] dark:text-[#FBBF24] tabular-nums mt-1 block">
               {fmtOrNA(revenue.guaranteeChecksPendingAmount, ' ت')}
             </strong>
-            <span className="text-[10px] font-semibold text-[#526779] dark:text-[#9FB1C1]">
+            <span className="text-[11px] font-semibold text-[#526779] dark:text-[#9FB1C1]">
               وثیقه امانی • {fmt(metrics.overdueGuaranteeChecksCount)} مورد سررسید
             </span>
           </div>

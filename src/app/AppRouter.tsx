@@ -166,7 +166,13 @@ export function AppRouter() {
       case 'dashboard':
         return <DashboardPage />;
       case 'services':
-        return <AllServicesScreen onNavigate={(id) => navigate(id)} />;
+        return (
+          <AllServicesScreen
+            onNavigate={(id) =>
+              navigate(id, undefined, id === 'customize_services' ? undefined : { rootTab: true })
+            }
+          />
+        );
       case 'customize_services':
         return <CustomizeServicesPage />;
       case 'reports':

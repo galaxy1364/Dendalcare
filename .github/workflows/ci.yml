@@ -54,6 +54,9 @@ jobs:
       - name: Verify Module Manifest & Capability Catalog Parity
         run: npm run verify:catalog
 
+      - name: Enforce Independent Module Boundaries & Versioned Contracts
+        run: npm run verify:boundaries
+
       - name: Extract release sequence from version.json
         id: seq
         run: |

@@ -170,6 +170,24 @@ Based on live 19-route Build `#408` geometry inspection (`390px`, `320px+200%`, 
   10. Preserve all clinical, financial, and security safeguards.
 - **Governance & Open Honest Boundaries:** Physical Android device install/upgrade remains `NOT INDEPENDENTLY VERIFIED` unless confirmed on device; live Supabase migrations `20261204000000` & `20261205000000` remain `PREPARED / NOT APPLIED LIVE`; GitHub repository branch protection remains pending owner application in repository settings. **NO AUTOMATIC PUSH · NO UNAUTHORIZED MERGE · NO UNAUTHORIZED RELEASE · NO LIVE DB MUTATION.**
 
+---
+
+## 12. Continuity 070 — `GE-0036F — FOUNDATION CLOSURE` (Local Engineering Execution — `2026-12-01`)
+
+- **Preserved Published Baseline:** Version `4.18.0` · **Build `415`** (`v4.18.0-8d2adfeac7`, HEAD `9bb1949ce868815786bbbe39910a9be6e97b5d1e`, `398/398 PASS` in CI `#183` & Deploy `#105`).
+- **Completed Local Engineering Workstreams:**
+  1. **Release Governance Closure (`REG-049`):** Implemented fail-closed exact-SHA CI & branch protection gate (`scripts/verify-ci-promotion-gate.mjs`), wired into `.github/workflows/deploy.yml`, `release.yml`, and `android-apk.yml`; added executable `docs/engineering/github-branch-protection.json`; made clean `npm ci` unconditionally mandatory in `scripts/prepush-gate.mjs` and `.githooks/pre-push`; raised `MIN_INVENTORY` floor to Build `415` (`11/68/221/49/49`).
+  2. **Modular Architecture Closure (`REG-050` / `MOD-004`):** Completed Appointments V1/V2 3-layer separation (`Appointments.tsx` + `AppointmentsV2PilotView.tsx` UI -> `appointmentsApplicationPort.ts` `v2.0.0` pure domain/view-model & safe reversible preference -> `useAppointmentsModuleData.ts` `v1.0.0` data adapter + `patientQuickCreatePort.ts` `v1.0.0` RBAC command port); added automated `48`-check fail-closed boundary gate (`scripts/verify-module-boundaries.mjs`) across CI, Deploy, Release, and Pre-Push; additively reconciled `MODULE_MANIFEST.json` & `MODULE_CAPABILITY_CATALOG.md`.
+  3. **Global Visual Foundation Audit:** Fixed real `<48px` interactive targets and `<11px` clinical labels across `Appointments.tsx`, `AppointmentsV2PilotView.tsx`, `DashboardHeader.tsx`, `CompactKPIGrid.tsx`, `ClinicalJourneyStepper.tsx`, `ClinicalNotesPanel.tsx`, and `ReportsPage.tsx` without rewriting working components.
+  4. **Expanded Non-Regressing Test Inventory (`408` Test Identities = `398` Preserved + `10` New):** `11` Catalog + `68` Standalone + `227` Production (`+6` in `tests/ge0036f04-governance-and-modular-closure.test.ts`) + `51` Chromium + `51` WebKit (`+2` in `tests/e2e/ge0036f-foundation-closure.spec.ts`, `workers=1`, `retries=0`).
+- **Explicitly Open / Blocked External Findings (Honest Reporting):**
+  - Remote GitHub `main` branch protection (`docs/engineering/github-branch-protection.json`) & Protected Environments: **OPEN — PENDING OWNER APPLICATION**.
+  - WebKit Playwright E2E (`51` tests): **BLOCKED IN LOCAL SANDBOX** (missing OS GTK-4/GStreamer shared libraries; `prepush-gate.mjs` exits fail-closed with code `2` until executed on Ubuntu 24.04 CI).
+  - Live Supabase migrations `20261204000000` & `20261205000000`: **PREPARED / NOT APPLIED LIVE**.
+  - Physical Android device install/upgrade verification: **NOT INDEPENDENTLY VERIFIED**.
+  - **NO AUTOMATIC PUSH · NO MERGE · NO RELEASE · NO LIVE DATABASE MUTATION.**
+
+
 
 
 

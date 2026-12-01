@@ -22,6 +22,7 @@ permissions:
   pages: write
   id-token: write
   actions: read
+  checks: read
 
 concurrency:
   group: "minadental-monotonic-release"
@@ -87,6 +88,9 @@ jobs:
 
       - name: Mandatory Pre-Deploy Module Manifest & Capability Catalog Parity
         run: npm run verify:catalog
+
+      - name: Mandatory Pre-Deploy Module Boundary & Contract Gate
+        run: npm run verify:boundaries
 
       - name: Mandatory Deterministic Double-Build & Signed Release Gate (CI Identity)
         id: build
@@ -171,6 +175,19 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Fail-Closed Exact-SHA Mandatory CI Gate (Blocks Failed/Pending/Missing/Cancelled/Stale/Wrong-SHA CI)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/verify-ci-promotion-gate.mjs \
+            --repo "${{ github.repository }}" \
+            --sha "${{ github.sha }}" \
+            --ref "${{ github.ref }}" \
+            --workflow ci.yml \
+            --required-check "Typecheck, Deterministic Build, Font/Asset Graph & Playwright E2E" \
+            --wait-seconds 420 \
+            --poll-interval-seconds 15
 
       - name: Evaluate Android signing policy (FAIL-CLOSED — debug APK strictly prohibited in stable)
         id: sign_policy
@@ -371,6 +388,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Fail-Closed Exact-SHA Mandatory CI & Branch Protection Gate (Before Stable Android Promotion)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/verify-ci-promotion-gate.mjs \
+            --repo "${{ github.repository }}" \
+            --sha "${{ github.sha }}" \
+            --ref "${{ github.ref }}" \
+            --workflow ci.yml \
+            --required-check "Typecheck, Deterministic Build, Font/Asset Graph & Playwright E2E" \
+            --require-branch-protection \
+            --wait-seconds 0
 
       - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4
@@ -573,6 +603,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Fail-Closed Exact-SHA Mandatory CI & Branch Protection Gate (Before Live Pages Promotion)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/verify-ci-promotion-gate.mjs \
+            --repo "${{ github.repository }}" \
+            --sha "${{ github.sha }}" \
+            --ref "${{ github.ref }}" \
+            --workflow ci.yml \
+            --required-check "Typecheck, Deterministic Build, Font/Asset Graph & Playwright E2E" \
+            --require-branch-protection \
+            --wait-seconds 0
 
       - name: Pre-Deploy Stale Release & Unique Pages Artifact Propagation Gate
         env:

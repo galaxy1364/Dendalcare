@@ -79,14 +79,14 @@ export function ClinicalJourneyStepper({ journey, onContinue }: Props) {
             این تأیید فقط بخش مربوط به مرحله را باز می‌کند؛ به معنای ثبت یا تکمیل درمان نیست. وضعیت از داده‌های موجود محاسبه می‌شود و تأیید مستقل سرور در این نوار انجام نمی‌شود.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setSelection(null)} className="min-h-[44px] flex-1 rounded-xl border border-slate-400 px-3 text-sm font-bold text-slate-700 dark:text-slate-200">انصراف</button>
+            <button type="button" onClick={() => setSelection(null)} className="min-h-[48px] flex-1 rounded-xl border border-slate-400 px-3 text-sm font-bold text-slate-700 dark:text-slate-200">انصراف</button>
             <button type="button" data-testid={review ? 'clinical_stage_confirm' : 'clinical_stage_review'}
               onClick={() => {
                 if (!review) { setSelection({ id: selected.id, evidence: evidence(selected), review: true }); return; }
                 setSelection(null);
                 onContinue(selected);
               }}
-              className="min-h-[44px] flex-1 rounded-xl bg-sky-700 px-3 text-sm font-bold text-white">
+              className="min-h-[48px] flex-1 rounded-xl bg-sky-700 px-3 text-sm font-bold text-white">
               {review ? 'تأیید و باز کردن بخش' : 'ادامه به تأیید'}
             </button>
           </div>

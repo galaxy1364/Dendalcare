@@ -51,8 +51,11 @@
       "anchor": "src/components/sections/Patients.tsx",
       "proposedOwns": ["patients"],
       "readContracts": [],
-      "publicContracts": ["src/features/patients/patientIdentityContract.ts"],
-      "gate": "عدم تطبیق خودکار مبهم؛ شناسه ثابت؛ چهار حالت آلرژی"
+      "publicContracts": [
+        "src/features/patients/patientIdentityContract.ts",
+        "src/features/patients/patientQuickCreatePort.ts"
+      ],
+      "gate": "عدم تطبیق خودکار مبهم؛ شناسه ثابت؛ چهار حالت آلرژی؛ تشکیل پرونده سریع از فرمان مالک"
     },
     {
       "id": "appointments",
@@ -64,15 +67,25 @@
       "readContracts": ["patients", "staff"],
       "publicContracts": [
         "src/features/appointments/appointmentCommandService.ts",
-        "src/features/appointments/appointmentsApplicationPort.ts"
+        "src/features/appointments/appointmentsApplicationPort.ts",
+        "src/features/appointments/useAppointmentsModuleData.ts"
       ],
+      "contractVersions": {
+        "appointmentsApplicationPort": "2.0.0",
+        "supportedPortVersions": ["1.0.0", "2.0.0"],
+        "appointmentsDataAdapter": "1.0.0",
+        "patientQuickCreatePort": "1.0.0"
+      },
       "uiPilot": {
         "v1Anchor": "src/components/sections/Appointments.tsx",
         "v2Anchor": "src/features/appointments/AppointmentsV2PilotView.tsx",
         "defaultVersion": "v1",
-        "sharedPort": "src/features/appointments/appointmentsApplicationPort.ts"
+        "sharedPort": "src/features/appointments/appointmentsApplicationPort.ts",
+        "dataAccessAdapter": "src/features/appointments/useAppointmentsModuleData.ts",
+        "reversibleRollback": true,
+        "boundaryEnforcementGate": "scripts/verify-module-boundaries.mjs"
       },
-      "gate": "تداخل اتمیک؛ idempotency؛ حفظ ID و تاریخچه"
+      "gate": "تداخل اتمیک؛ idempotency؛ حفظ ID و تاریخچه؛ جداسازی سه‌لایه UI/Domain/Data و بازگشت ایمن V2 به V1"
     },
     {
       "id": "calendar",
@@ -307,12 +320,32 @@
     "MOD-001": "CLOSED_LOCAL_CODE_AND_SQL_PREPARED",
     "MOD-002": "CLOSED_LOCAL_CODE_AND_SQL_PREPARED",
     "MOD-003": "CLOSED_LOCAL_CODE",
-    "MOD-004": "PARTIAL_CONTRACT_AND_APPOINTMENTS_PORT_ESTABLISHED",
+    "MOD-004": "CLOSED_APPOINTMENTS_THREE_LAYER_SEPARATION_AND_BOUNDARY_GATE",
     "MOD-005": "DOCUMENTED_FOR_PHASED_CLINICAL_RETENTION_AUDIT",
     "MOD-006": "PARTIAL_REMINDERS_COMMAND_AND_BOUNDARY_CATALOGED",
     "MOD-007": "CLOSED_CHECKED_ROUTE_REGISTRY_WITH_INDEPENDENT_RBAC",
     "MOD-008": "CLOSED_URL_PHI_ALLOWLIST_ENFORCED",
     "MOD-009": "DOCUMENTED_COHESIVE_SPLIT_ROADMAP_WITHOUT_BEHAVIOR_DRIFT",
     "MOD-010": "BLOCKED_ON_LIVE_DB_PARITY_VERIFICATION_NO_AUTO_APPLY"
+  },
+  "continuity070Closure": {
+    "verifiedPublishedBaseline": {
+      "version": "4.18.0",
+      "build": 415,
+      "releaseId": "v4.18.0-8d2adfeac7",
+      "sourceSha": "9bb1949ce868815786bbbe39910a9be6e97b5d1e"
+    },
+    "boundaryEnforcementScript": "scripts/verify-module-boundaries.mjs",
+    "releasePromotionGateScript": "scripts/verify-ci-promotion-gate.mjs",
+    "branchProtectionPayload": "docs/engineering/github-branch-protection.json",
+    "appointmentsThreeLayerPilot": {
+      "presentationV1": "src/components/sections/Appointments.tsx",
+      "presentationV2": "src/features/appointments/AppointmentsV2PilotView.tsx",
+      "domainPort": "src/features/appointments/appointmentsApplicationPort.ts",
+      "dataAccessAdapter": "src/features/appointments/useAppointmentsModuleData.ts",
+      "crossModulePatientPort": "src/features/patients/patientQuickCreatePort.ts",
+      "defaultVersion": "v1",
+      "reversibleRollbackVerified": true
+    }
   }
 }

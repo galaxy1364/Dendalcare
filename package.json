@@ -14,6 +14,8 @@
     "verify:assets": "node tests/verify-asset-graph.mjs",
     "verify:hygiene": "node scripts/verify-repo-hygiene.mjs",
     "verify:catalog": "node --test tests/validate_catalog.test.cjs",
+    "verify:boundaries": "node scripts/verify-module-boundaries.mjs",
+    "verify:ci-gate": "node scripts/verify-ci-promotion-gate.mjs",
     "verify:apk": "node scripts/verify-apk-artifact.mjs",
     "verify:rls": "node scripts/verify-staging-rls.mjs",
     "verify:v12": "node scripts/v12-verify-remote-db.mjs",

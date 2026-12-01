@@ -12,8 +12,8 @@
 | Bounded Area | Routes | Evidence | Anchor | Proposed Owns | Public Contracts / Ports |
 |---|---|---|---|---|---|
 | `dashboard` | `dashboard` | present | `src/features/dashboard/DashboardPage.tsx` | none | `dataStateContract.ts` |
-| `patients` | `patients`, `patient_form` | present | `src/components/sections/Patients.tsx` | `patients` | `patientIdentityContract.ts` |
-| `appointments` | `appointments`, `appointment_form` | present | `src/components/sections/Appointments.tsx` + `AppointmentsV2PilotView.tsx` | `appointments` | `appointmentCommandService.ts`, `appointmentsApplicationPort.ts` |
+| `patients` | `patients`, `patient_form` | present | `src/components/sections/Patients.tsx` | `patients` | `patientIdentityContract.ts`, `patientQuickCreatePort.ts` (`1.0.0`) |
+| `appointments` | `appointments`, `appointment_form` | present | `src/components/sections/Appointments.tsx` + `AppointmentsV2PilotView.tsx` | `appointments` | `appointmentCommandService.ts`, `appointmentsApplicationPort.ts` (`2.0.0`), `useAppointmentsModuleData.ts` (`1.0.0`) |
 | `calendar` | `calendar` | present | `src/components/sections/CalendarSection.tsx` | none | `appointmentCommandService.ts`, `financialOperationalCommands.ts`, `reminderCommandService.ts` |
 | `treatments` | `treatments`, `treatment_form` | present | `src/components/sections/Treatments.tsx` | `treatments`, `treatment_services` | Phased clinical retention command |
 | `lab` | `lab` | partial | `src/components/sections/Lab.tsx` | `lab_orders` | Phased lab command |
@@ -34,14 +34,14 @@
 
 ---
 
-## GE-0036F.02 Audit Findings Disposition (`MOD-001` .. `MOD-010`)
+## GE-0036F.02 / Continuity 070 Audit Findings Disposition (`MOD-001` .. `MOD-010`)
 
 | ID | Priority | Disposition | Verification Evidence |
 |---|---|---|---|
 | **MOD-001** | P0 | **CLOSED (Local Code + Isolated SQL Prepared)** | `StaffSection.tsx` now calls `postStaffSalaryPaymentCommand` (zero split `staff_salaries.update` + `finance_transactions.insert`). Atomic SQL `post_staff_salary_payment_atomic` & `reverse_staff_salary_payment_atomic` prepared in `20261205000000_ge0036f02_atomic_salary_and_ledger_commands.sql` (**NOT applied live**). Absent RPC handled truthfully (`RPC_NOT_DEPLOYED`). |
 | **MOD-002** | P0 | **CLOSED (Local Code + Isolated SQL Prepared)** | `CalendarSection.tsx` quick finance routed through `postGeneralFinanceTransactionCommand` (`post_general_ledger_transaction_atomic`), verifying RBAC, closed periods, balanced double-entry journal, idempotency, offline queue, and preserving draft on `rejected`/`unknown`. |
 | **MOD-003** | P1 | **CLOSED (Local Code)** | `CalendarSection.tsx` quick reminder routed through `createReminderCommand`, explicitly separating `confirmed` / `queued` / `rejected` / `unknown` and preserving `remForm` on `rejected` or `unknown`. |
-| **MOD-004** | P1 | **PARTIAL — Port & Identity Contract Established** | `patientIdentityContract.ts` (explicit disambiguation + independent verification) + `appointmentsApplicationPort.ts` (minimal patient read projection shared by Appointments V1 & V2 Pilot). Legacy table hooks in grandfathered files remain scheduled for phased extraction. |
+| **MOD-004** | P1 | **CLOSED (Appointments 3-Layer Pilot + Automated Boundary Gate)** | `Appointments.tsx` (V1) and `AppointmentsV2PilotView.tsx` (V2) have ZERO direct runtime `supabase` or `useRealtimeTable` imports: data access is isolated in `useAppointmentsModuleData.ts` (`1.0.0`), domain/view-model & safe reversible V1/V2 upgrade/rollback in `appointmentsApplicationPort.ts` (`2.0.0`, backward-compatible with `1.0.0`), and caller-ID patient intake routed via `patientQuickCreatePort.ts` (`1.0.0`). Enforced fail-closed by `scripts/verify-module-boundaries.mjs` in `prepush-gate.mjs`, `ci.yml`, `deploy.yml`, and `release.yml`. |
 | **MOD-005** | P1 | **DOCUMENTED FOR PHASED RETENTION AUDIT** | `Treatments.tsx`, `Lab.tsx`, `Implants.tsx`, `Inventory.tsx` direct mutations cataloged in `GE0036F_MODULAR_MONOLITH_PREFLIGHT.md`; clinical archive/reversal migration requires domain owner review per entity. |
 | **MOD-006** | P1 | **PARTIAL** | `reminderCommandService.ts` created for `Reminders`; `Messages.tsx` & `SettingsSection.tsx` cross-module boundaries remain cataloged for phased extraction. |
 | **MOD-007** | P1 | **CLOSED** | `src/app/navigation/routeRegistry.ts` unifies all 19 routes with automated parity checks while keeping `accessControl.ts` strictly independent as authorization policy. |

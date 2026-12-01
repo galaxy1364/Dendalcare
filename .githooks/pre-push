@@ -10,5 +10,5 @@ set -euo pipefail
 # Repository Rulesets, required PR reviews, required CI status checks, and protected
 # release environments (see docs/engineering/GITHUB_BRANCH_PROTECTION_POLICY.md).
 
-echo "[MinaDental Pre-Push Hook] Executing canonical fail-closed gate (REG-PREPUSH-001)..."
-npm run gate:prepush
+echo "[MinaDental Pre-Push Hook] Executing canonical fail-closed gate with mandatory clean install (REG-PREPUSH-001)..."
+npm run gate:prepush -- --clean-install

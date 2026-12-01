@@ -58,7 +58,7 @@ export function CompactKPIGrid({ metrics, onNavigate }: CompactKPIGridProps) {
             />
           </div>
         ) : (
-          <p className="text-[10px] font-medium text-[#526779] dark:text-[#9FB1C1] mt-1.5 truncate">
+          <p className="text-[11px] font-medium text-[#526779] dark:text-[#9FB1C1] mt-1.5 truncate">
             داده ناکافی (کارکرد ماه ۰)
           </p>
         )}
@@ -88,7 +88,7 @@ export function CompactKPIGrid({ metrics, onNavigate }: CompactKPIGridProps) {
             {caseLabel}
           </span>
         </div>
-        <p className="text-[10px] font-semibold text-[#526779] dark:text-[#9FB1C1] mt-1.5 truncate tabular-nums">
+        <p className="text-[11px] font-semibold text-[#526779] dark:text-[#9FB1C1] mt-1.5 truncate tabular-nums">
           {metrics.caseAcceptancePct === null
             ? 'داده ناکافی'
             : metrics.plannedTreatCount > 0
@@ -121,7 +121,7 @@ export function CompactKPIGrid({ metrics, onNavigate }: CompactKPIGridProps) {
             {chairLabel}
           </span>
         </div>
-        <p className="text-[10px] font-semibold text-[#526779] dark:text-[#9FB1C1] mt-1.5 truncate tabular-nums">
+        <p className="text-[11px] font-semibold text-[#526779] dark:text-[#9FB1C1] mt-1.5 truncate tabular-nums">
           {capacity.dailyChairCapacity === null
             ? 'نیازمند تعریف یونیت/شیفت'
             : `${fmt(capacity.activeTodaySlots)} از ${fmt(capacity.dailyChairCapacity)} نوبت (${fmt(capacity.activeUnitsCount)} یونیت)`}
@@ -160,7 +160,7 @@ export function CompactKPIGrid({ metrics, onNavigate }: CompactKPIGridProps) {
               : `${fmt(revenue.totalReceivables)} ت`}
           </span>
         </div>
-        <p className="text-[10px] font-semibold text-[#526779] dark:text-[#9FB1C1] mt-1.5 truncate tabular-nums">
+        <p className="text-[11px] font-semibold text-[#526779] dark:text-[#9FB1C1] mt-1.5 truncate tabular-nums">
           {!revenue.financialDataComplete
             ? 'داده مالی ناقص (نیاز به همگام‌سازی/دسترسی)'
             : metrics.totalOverdueFinCount > 0

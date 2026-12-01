@@ -46,7 +46,7 @@ export function DashboardHeader({
         disabled={isLoading}
         aria-label="به‌روزرسانی داده‌های داشبورد"
         data-testid="dashboard_refresh_btn"
-        className="min-h-[38px] min-w-[38px] px-2.5 rounded-[12px] bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] text-[11px] font-bold text-[#142E43] dark:text-[#F1F5F9] flex items-center gap-1.5 shrink-0 transition-colors active:scale-95 disabled:opacity-60"
+        className="min-h-[48px] min-w-[48px] px-3 rounded-[12px] bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] text-[11px] font-bold text-[#142E43] dark:text-[#F1F5F9] flex items-center gap-1.5 shrink-0 transition-colors active:scale-95 disabled:opacity-60"
       >
         <RefreshCw size={13} className={isLoading ? 'animate-spin text-[#087C76]' : 'text-[#087C76]'} />
         <span>{isLoading ? 'همگام‌سازی...' : isStale ? 'به‌روزرسانی مجدد' : 'تازه‌سازی'}</span>

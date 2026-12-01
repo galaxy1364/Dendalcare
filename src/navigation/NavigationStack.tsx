@@ -77,7 +77,6 @@ export const SUB_FLOW_ROUTES: ReadonlySet<AppRouteId> = new Set<AppRouteId>([
   'appointment_form',
   'treatment_form',
   'customize_services',
-  'reports',
 ]);
 
 export interface NavigateOptions {

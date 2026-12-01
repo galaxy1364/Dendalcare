@@ -865,6 +865,14 @@ test.describe('MinaDental V6 Release Gate E2E', () => {
     await expect(page.getByTestId('all_services_screen')).toBeVisible();
     await expect(page.getByTestId('topbar_back_button')).toHaveCount(0);
 
+    // Opening a top-level module from More/Services must NOT show topbar_back_button
+    await page.getByTestId('services_tile_treatments').click();
+    await expect(page.getByTestId('contextual_module_title')).toBeVisible();
+    await expect(page.getByTestId('topbar_back_button')).toHaveCount(0);
+
+    await page.getByTestId('dock_more_button').click();
+    await expect(page.getByTestId('all_services_screen')).toBeVisible();
+
     await page.getByTestId('services_open_customizer_btn').click();
     await expect(page.getByTestId('topbar_back_button')).toBeVisible();
     await page.getByTestId('topbar_back_button').click();
@@ -907,9 +915,10 @@ test.describe('MinaDental V6 Release Gate E2E', () => {
     const headerMascot = page.locator('[data-testid="topbar_brand_logo_button"] [data-testid="minadental_mascot_tooth"]');
     await expect(headerMascot).toBeVisible();
 
-    // 2. Smart Contextual Toolbar + Unified Sync Status Pill render on operational screen without overflow
+    // 2. Smart Contextual Toolbar renders without the duplicate cloud menu button (already in top dock)
     await expect(page.getByTestId('smart_contextual_toolbar')).toBeVisible();
-    await expect(page.getByTestId('unified_sync_status_pill')).toBeVisible();
+    await expect(page.getByTestId('unified_sync_status_pill')).toHaveCount(0);
+    await expect(page.getByTestId('topbar_project_folder_button')).toBeVisible();
 
     // 3. Global Command Center opens with Ctrl+K, exposes ARIA dialog modal, and closes cleanly with Escape
     await expect(page.getByTestId('contextual_module_title')).toBeVisible();

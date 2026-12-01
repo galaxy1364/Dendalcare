@@ -219,11 +219,7 @@ export function AppShell() {
               {!notifOpen && activeRoute !== 'dashboard' && contextualActions.length > 0 && (
                 <ContextualToolbar
                   sectionLabel={section.label}
-                  isOnline={isOnline}
-                  syncPulse={syncPulse}
-                  offlineQueueCount={offlineQueueCount}
                   actions={contextualActions}
-                  onOpenSyncStatus={() => setProjectFolderOpen(true)}
                 />
               )}
 

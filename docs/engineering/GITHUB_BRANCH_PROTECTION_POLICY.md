@@ -79,3 +79,15 @@ gh api /repos/galaxy1364/Dendalcare/branches/main --jq '{protected: .protected, 
 gh api /repos/galaxy1364/Dendalcare/branches/main/protection --jq '{strict: .required_status_checks.strict, checks: .required_status_checks.contexts, enforce_admins: .enforce_admins.enabled, force_pushes: .allow_force_pushes.enabled, deletions: .allow_deletions.enabled, approvals: .required_pull_request_reviews.required_approving_review_count}'
 gh api /repos/galaxy1364/Dendalcare/environments --jq '.environments[] | {name, protection_rules}'
 ```
+
+---
+
+## 5. Continuity 070 Automated Fail-Closed Enforcement (`REG-049`)
+
+- **Executable Payload on Disk:** `docs/engineering/github-branch-protection.json` now stores the exact verified JSON payload consumed by the Owner CLI command in Section 1.
+- **Fail-Closed Promotion Gate (`scripts/verify-ci-promotion-gate.mjs`):** Wired into `.github/workflows/deploy.yml`, `.github/workflows/release.yml`, and `.github/workflows/android-apk.yml` (stable channel). Production promotion is **hard-blocked** unless:
+  1. Target ref is strictly `refs/heads/main` and target SHA is a valid 40-char commit hash;
+  2. Latest `ci.yml` workflow run AND mandatory check run (`Typecheck, Deterministic Build, Font/Asset Graph & Playwright E2E`) for that **EXACT SHA** have `status === 'completed'` and `conclusion === 'success'` (rejecting failed, pending, missing, cancelled, stale, superseded, or another-SHA runs);
+  3. GitHub `GET /repos/galaxy1364/Dendalcare/branches/main` reports `protected === true` with the mandatory CI check configured in `required_status_checks.contexts` (`--require-branch-protection`).
+- **Honest External Status:** Applying `docs/engineering/github-branch-protection.json` and configuring GitHub Environments (`candidate-signing`, `production-release`, `github-pages`) requires repository Owner authorization in GitHub and remains **OPEN — PENDING OWNER APPLICATION** until verified via Section 4.
+

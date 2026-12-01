@@ -615,6 +615,9 @@ function ClinicShellProviders({
     };
     const onCloseQBank = () => setQbankMenuOpen(false);
     const onOpenAuthModal = () => setUserModalOpen(true);
+    const onRetryAuthVerification = () => {
+      void verifyAndApplySession();
+    };
     const onResize = () => setPlatformInfo(getCurrentPlatformInfo());
 
     window.addEventListener('minadental-trigger-ios-reminder-popup', onTriggerPopup);
@@ -622,6 +625,7 @@ function ClinicShellProviders({
     window.addEventListener('minadental-open-qbank-menu', onOpenQBank);
     window.addEventListener('minadental-close-qbank-menu', onCloseQBank);
     window.addEventListener('minadental-open-auth-modal', onOpenAuthModal);
+    window.addEventListener('minadental-retry-auth-verification', onRetryAuthVerification);
     window.addEventListener('resize', onResize);
 
     return () => {
@@ -631,9 +635,10 @@ function ClinicShellProviders({
       window.removeEventListener('minadental-open-qbank-menu', onOpenQBank);
       window.removeEventListener('minadental-close-qbank-menu', onCloseQBank);
       window.removeEventListener('minadental-open-auth-modal', onOpenAuthModal);
+      window.removeEventListener('minadental-retry-auth-verification', onRetryAuthVerification);
       window.removeEventListener('resize', onResize);
     };
-  }, []);
+  }, [verifyAndApplySession]);
 
   useEffect(() => {
     if (!appearance.deviceNotifOn || unifiedGlobalAlerts.length === 0) return;

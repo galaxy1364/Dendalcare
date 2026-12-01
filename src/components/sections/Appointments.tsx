@@ -1,46 +1,57 @@
 import { useState, useMemo, useEffect } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Layers, PhoneIncoming, Plus, Search, Sparkles, X } from 'lucide-react';
-import { useRealtimeTable } from '@/lib/useRealtimeTable';
-import { supabase, type Appointment, type Patient } from '@/lib/supabase';
+import type { Appointment } from '@/lib/supabase';
 import { Sheet, ConfirmDialog } from '@/components/ui/Sheet';
 import { Input, EmptyState } from '@/components/ui/Form';
 import { AppointmentForm, type AppointmentPayload } from '@/components/sections/AppointmentForm';
 import { faDayNames, jalaliToFa, toJalaliStr, todayGregorian, shiftGregorianDate } from '@/lib/jalali';
 import { subscribeGlobalFocus } from '@/lib/globalFocus';
-import { getMutationOutcome } from '@/lib/supabaseGuardian';
 import { HapticEngine } from '@/lib/hapticsAudio';
 import { useClinicShell } from '@/app/AppProviders';
 import { AdaptiveSplitView } from '@/design-system/primitives/AdaptiveLayout';
 import { SectionStatusBanner } from '@/components/shared/SectionStatusBanner';
 import { UNAVAILABLE_METRIC_SYMBOL } from '@/lib/dataStateContract';
-import {
-  normalizeIranianPhone,
-  resolvePatientPhoneCandidates,
-} from '@/features/patients/patientIdentityContract';
+import { resolvePatientPhoneCandidates } from '@/features/patients/patientIdentityContract';
+import { quickCreatePatientCommand } from '@/features/patients/patientQuickCreatePort';
 import { deleteAppointmentCommand, saveAppointmentCommand, transitionAppointmentStatusCommand } from '@/features/appointments/appointmentCommandService';
 import { AppointmentCallerIdPanel, AppointmentFreeSlotsPanel, AppointmentUnitsTimelinePanel, QuickNewPatientSheet, type ApptTabMode } from '@/features/appointments/AppointmentSubViews';
 import { AppointmentDayCardList } from '@/features/appointments/AppointmentDayCardList';
-import { buildAppointmentsDayViewModel, type AppointmentsUiVersion } from '@/features/appointments/appointmentsApplicationPort';
+import {
+  buildAppointmentsDayViewModel,
+  readPersistedAppointmentsUiVersion,
+  rollbackAppointmentsUiVersionToV1,
+  writePersistedAppointmentsUiVersion,
+  type AppointmentsUiVersion,
+} from '@/features/appointments/appointmentsApplicationPort';
+import { useAppointmentsModuleData } from '@/features/appointments/useAppointmentsModuleData';
 import { AppointmentsV2PilotView } from '@/features/appointments/AppointmentsV2PilotView';
 
 export function Appointments() {
   const { effectiveRole } = useClinicShell();
   const {
-    data: appointments,
-    status: appointmentsStatus,
-    isStale: appointmentsStale,
-    error: appointmentsError,
-    refresh,
-  } = useRealtimeTable<Appointment>('appointments');
-  const {
-    data: patients,
-    status: patientsStatus,
-    isStale: patientsStale,
-    error: patientsError,
-    refresh: refreshPatients,
-  } = useRealtimeTable<Patient>('patients');
+    appointments,
+    appointmentsStatus,
+    appointmentsStale,
+    appointmentsError,
+    patients,
+    patientsStatus,
+    patientsStale,
+    patientsError,
+    refreshAppointments: refresh,
+    refreshPatients,
+    refreshAll,
+  } = useAppointmentsModuleData();
 
-  const [uiVersion, setUiVersion] = useState<AppointmentsUiVersion>('v1');
+  const [uiVersion, setUiVersion] = useState<AppointmentsUiVersion>(() =>
+    readPersistedAppointmentsUiVersion()
+  );
+  const updateUiVersion = (next: AppointmentsUiVersion) => {
+    setUiVersion(next);
+    writePersistedAppointmentsUiVersion(next);
+  };
+  const handleRollbackToV1 = () => {
+    setUiVersion(rollbackAppointmentsUiVersionToV1());
+  };
   const [tabMode, setTabMode] = useState<ApptTabMode>('daily');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -66,7 +77,7 @@ export function Appointments() {
       if (payload.subTab) setTabMode(payload.subTab as ApptTabMode);
       if (payload.query) { setSearchQuery(payload.query); setSearchOpen(true); }
       if (payload.filters?.uiVersion === 'v2' || payload.filters?.uiVersion === 'v1') {
-        setUiVersion(payload.filters.uiVersion);
+        updateUiVersion(payload.filters.uiVersion);
       }
     });
   }, []);
@@ -87,13 +98,9 @@ export function Appointments() {
     [appointments, patients, appointmentsStatus, patientsStatus, appointmentsStale, patientsStale, currentDate, today, searchQuery]
   );
 
-  const { sectionStatus, isStale: sectionStale, metricsAccessible, weekDays, dayFreeSlots } = viewModel;
+  const { sectionStatus, isStale: sectionStale, metricsAccessible, weekDays, dayFreeSlots, weekStats } = viewModel;
   const sectionError = appointmentsError || patientsError;
   const dayAppts = viewModel.dayAppointments as Appointment[];
-  const weekStats = {
-    ...viewModel.weekStats,
-    today: appointments.filter((a) => a.appointment_date === today).length,
-  };
 
   const callerLookupResult = useMemo(
     () => resolvePatientPhoneCandidates(incomingPhone, patients),
@@ -126,24 +133,32 @@ export function Appointments() {
   const handleQuickCreatePatientAndBook = async () => {
     if (!quickFirstName.trim()) return;
     setSavingQuickPatient(true);
-    const notesWithFileNo = quickFileNo.trim() ? `[شماره پرونده: ${quickFileNo.trim()}]` : null;
-    const normalizedPhone = normalizeIranianPhone(incomingPhone);
-    const res = await supabase.from('patients').insert({
-      first_name: quickFirstName.trim(),
-      last_name: quickLastName.trim() || '—',
-      phone: normalizedPhone || incomingPhone.trim() || null,
-      gender: 'unknown',
-      status: 'active',
-      notes: notesWithFileNo,
-    }).select('id,first_name,last_name,phone,insurance_number,status,notes').single();
+    const cmd = await quickCreatePatientCommand({
+      actorRole: effectiveRole,
+      firstName: quickFirstName,
+      lastName: quickLastName,
+      phone: incomingPhone,
+      manualFileNo: quickFileNo,
+    });
     setSavingQuickPatient(false);
-    const outcome = getMutationOutcome(res);
-    const created = res.data;
-    if (outcome === 'error' || !created) { HapticEngine.error(); return; }
-    if (outcome === 'confirmed') HapticEngine.success(); else HapticEngine.warning();
-    setQuickNewPatientOpen(false); setQuickFirstName(''); setQuickLastName(''); setQuickFileNo('');
+    if (!cmd.ok || !cmd.patient) {
+      HapticEngine.error();
+      setActionError(cmd.errorMessage || 'تشکیل پرونده سریع بیمار انجام نشد. اطلاعات فرم حفظ شد.');
+      return;
+    }
+    if (cmd.resolution === 'confirmed') {
+      HapticEngine.success();
+      setActionError(null);
+    } else {
+      HapticEngine.warning();
+      setActionError('پرونده بیمار در صف آفلاین ذخیره شد و پس از اتصال تایید می‌شود.');
+    }
+    setQuickNewPatientOpen(false);
+    setQuickFirstName('');
+    setQuickLastName('');
+    setQuickFileNo('');
     await refreshPatients();
-    openNew(created.id);
+    openNew(cmd.patient.id);
   };
 
   const handleStatusChange = async (apt: Appointment, nextStatus: string) => {
@@ -182,10 +197,7 @@ export function Appointments() {
         status={sectionStatus}
         isStale={sectionStale}
         errorMessage={sectionError}
-        onRetry={() => {
-          refresh();
-          refreshPatients();
-        }}
+        onRetry={refreshAll}
       />
       <div className="glass-card p-2.5">
         <div className="flex items-center gap-1.5">
@@ -240,7 +252,7 @@ export function Appointments() {
 
           <button
             type="button"
-            onClick={() => setUiVersion((v) => (v === 'v1' ? 'v2' : 'v1'))}
+            onClick={() => updateUiVersion(uiVersion === 'v1' ? 'v2' : 'v1')}
             aria-label={uiVersion === 'v1' ? 'پیش‌نمایش نسخه V2 نوبت‌دهی' : 'بازگشت به نسخه V1 نوبت‌دهی'}
             data-testid="appointments_ui_version_toggle"
             className={`min-h-[var(--md-touch-min,48px)] px-2.5 h-12 rounded-2xl text-xs font-extrabold shrink-0 transition-all border ${
@@ -337,7 +349,7 @@ export function Appointments() {
                 <button
                   key={dBtn.label}
                   onClick={() => setCurrentDate(dBtn.target)}
-                  className={`min-h-[36px] text-xs px-3 py-1 rounded-full transition-all ${dBtn.active ? 'bg-amber-500 text-white font-bold shadow-sm' : 'bg-gray-100 text-gray-600'}`}
+                  className={`min-h-[48px] text-xs px-3.5 py-1.5 rounded-full transition-all ${dBtn.active ? 'bg-amber-500 text-white font-bold shadow-sm' : 'bg-gray-100 text-gray-600'}`}
                 >
                   {dBtn.label}
                 </button>
@@ -396,7 +408,7 @@ export function Appointments() {
           effectiveRole={effectiveRole}
           currentDate={currentDate}
           onSelectDate={setCurrentDate}
-          onSwitchToV1={() => setUiVersion('v1')}
+          onSwitchToV1={handleRollbackToV1}
           onOpenNew={openNew}
           onOpenEdit={openEdit}
           onStatusChange={handleStatusChange}

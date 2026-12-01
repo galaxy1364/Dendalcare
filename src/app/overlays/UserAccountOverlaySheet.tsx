@@ -62,6 +62,84 @@ export function UserAccountOverlaySheet() {
       color="#087C76"
     >
       <div className="space-y-4" data-testid="user_account_modal">
+        {/* Show Supabase Auth sign-in card immediately at top when not authenticated */}
+        {verifiedSession.status !== 'authenticated' && (
+          <div className="rounded-[20px] bg-white dark:bg-[#11202E] border-2 border-[#087C76]/40 dark:border-[#2DD4BF]/40 p-3.5 space-y-2.5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold text-[#14283B] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                <Lock size={14} className="text-[#087C76]" />
+                احراز هویت ابری Supabase Auth
+              </h4>
+              <span className="text-[11px] font-bold text-[#526779] dark:text-[#9FB1C1]">
+                {verifiedSession.status === 'unauthorized'
+                  ? `${verifiedSession.supabaseEmail || 'حساب'} (بدون عضویت فعال)`
+                  : 'بدون نشست سرور'}
+              </span>
+            </div>
+
+            {verifiedSession.status === 'unauthorized' ? (
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={signOutSupabase}
+                className="w-full min-h-[48px] py-2 px-3 rounded-[var(--radius-btn,12px)] bg-[#FFF1F2] dark:bg-[#2A1218] border border-[#FECDD3] dark:border-[#7F1D1D] text-[#AD293C] dark:text-[#FDA4AF] text-xs font-bold flex items-center justify-center gap-1.5"
+              >
+                <LogOut size={15} aria-hidden="true" />
+                خروج از نشست سرور و پاکسازی کش
+              </button>
+            ) : (
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <Field label="ایمیل حساب سرور">
+                    <Input
+                      type="email"
+                      autoComplete="email"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      placeholder="doctor@clinic.ir"
+                      dir="ltr"
+                      className="text-left"
+                    />
+                  </Field>
+                  <Field label="رمز عبور سرور">
+                    <Input
+                      type="password"
+                      autoComplete="current-password"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      placeholder="••••••••"
+                      dir="ltr"
+                      className="text-left"
+                    />
+                  </Field>
+                </div>
+                <button
+                  type="button"
+                  disabled={authBusy || !authEmail.trim() || !authPassword.trim()}
+                  onClick={() => signInSupabase(authEmail.trim(), authPassword)}
+                  className="w-full min-h-[48px] py-2 px-3 rounded-[var(--radius-btn,12px)] bg-[#142E43] text-white text-xs font-bold disabled:opacity-50"
+                >
+                  {authBusy ? 'در حال بررسی...' : 'ورود تاییدشده به نشست سرور'}
+                </button>
+              </div>
+            )}
+
+            {authFeedback && (
+              <p
+                role="alert"
+                aria-live="polite"
+                className={`text-xs font-bold px-3 py-2 rounded-[10px] ${
+                  authFeedback.ok
+                    ? 'bg-[#ECFDF5] dark:bg-[#0D2B22] text-[#176B52] dark:text-[#34D399] border border-[#B7E4CE] dark:border-[#1E5641]'
+                    : 'bg-[#FFF1F2] dark:bg-[#2A1218] text-[#AD293C] dark:text-[#FDA4AF] border border-[#FECDD3] dark:border-[#7F1D1D]'
+                }`}
+              >
+                {authFeedback.text}
+              </p>
+            )}
+          </div>
+        )}
+
         <div
           className="rounded-[20px] p-4 text-white shadow-md"
           style={{ background: 'linear-gradient(135deg, #142E43, #087C76)' }}
@@ -120,23 +198,19 @@ export function UserAccountOverlaySheet() {
           </div>
         </div>
 
-        {/* Real Supabase Auth Session */}
-        <div className="rounded-[20px] bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-[#14283B] dark:text-[#F1F5F9] flex items-center gap-1.5">
-              <Lock size={14} className="text-[#087C76]" />
-              احراز هویت ابری Supabase Auth
-            </h4>
-            <span className="text-[11px] font-bold text-[#526779] dark:text-[#9FB1C1]">
-              {verifiedSession.status === 'authenticated'
-                ? verifiedSession.supabaseEmail || 'نشست فعال'
-                : verifiedSession.status === 'unauthorized'
-                  ? `${verifiedSession.supabaseEmail || 'حساب'} (بدون عضویت فعال)`
-                  : 'بدون نشست سرور'}
-            </span>
-          </div>
+        {/* Verified Supabase Auth Session Controls (when authenticated) */}
+        {verifiedSession.status === 'authenticated' && (
+          <div className="rounded-[20px] bg-white dark:bg-[#11202E] border border-[#D8E2EA] dark:border-[#25394D] p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold text-[#14283B] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                <Lock size={14} className="text-[#087C76]" />
+                احراز هویت ابری Supabase Auth
+              </h4>
+              <span className="text-[11px] font-bold text-[#526779] dark:text-[#9FB1C1]">
+                {verifiedSession.supabaseEmail || 'نشست فعال'}
+              </span>
+            </div>
 
-          {verifiedSession.status === 'authenticated' || verifiedSession.status === 'unauthorized' ? (
             <button
               type="button"
               disabled={authBusy}
@@ -146,57 +220,22 @@ export function UserAccountOverlaySheet() {
               <LogOut size={15} aria-hidden="true" />
               خروج از نشست سرور و پاکسازی کش
             </button>
-          ) : (
-            <div className="space-y-2.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <Field label="ایمیل حساب سرور">
-                  <Input
-                    type="email"
-                    autoComplete="email"
-                    value={authEmail}
-                    onChange={(e) => setAuthEmail(e.target.value)}
-                    placeholder="doctor@clinic.ir"
-                    dir="ltr"
-                    className="text-left"
-                  />
-                </Field>
-                <Field label="رمز عبور سرور">
-                  <Input
-                    type="password"
-                    autoComplete="current-password"
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    placeholder="••••••••"
-                    dir="ltr"
-                    className="text-left"
-                  />
-                </Field>
-              </div>
-              <button
-                type="button"
-                disabled={authBusy || !authEmail.trim() || !authPassword.trim()}
-                onClick={() => signInSupabase(authEmail.trim(), authPassword)}
-                className="w-full min-h-[48px] py-2 px-3 rounded-[var(--radius-btn,12px)] bg-[#142E43] text-white text-xs font-bold disabled:opacity-50"
-              >
-                {authBusy ? 'در حال بررسی...' : 'ورود تاییدشده به نشست سرور'}
-              </button>
-            </div>
-          )}
 
-          {authFeedback && (
-            <p
-              role="alert"
-              aria-live="polite"
-              className={`text-xs font-bold px-3 py-2 rounded-[10px] ${
-                authFeedback.ok
-                  ? 'bg-[#ECFDF5] dark:bg-[#0D2B22] text-[#176B52] dark:text-[#34D399] border border-[#B7E4CE] dark:border-[#1E5641]'
-                  : 'bg-[#FFF1F2] dark:bg-[#2A1218] text-[#AD293C] dark:text-[#FDA4AF] border border-[#FECDD3] dark:border-[#7F1D1D]'
-              }`}
-            >
-              {authFeedback.text}
-            </p>
-          )}
-        </div>
+            {authFeedback && (
+              <p
+                role="alert"
+                aria-live="polite"
+                className={`text-xs font-bold px-3 py-2 rounded-[10px] ${
+                  authFeedback.ok
+                    ? 'bg-[#ECFDF5] dark:bg-[#0D2B22] text-[#176B52] dark:text-[#34D399] border border-[#B7E4CE] dark:border-[#1E5641]'
+                    : 'bg-[#FFF1F2] dark:bg-[#2A1218] text-[#AD293C] dark:text-[#FDA4AF] border border-[#FECDD3] dark:border-[#7F1D1D]'
+                }`}
+              >
+                {authFeedback.text}
+              </p>
+            )}
+          </div>
+        )}
 
         {canAccessRoute(currentUser.role, 'settings') && (
           <button

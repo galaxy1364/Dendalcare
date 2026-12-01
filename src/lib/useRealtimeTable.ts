@@ -572,48 +572,73 @@ export function useRealtimeTable<T extends { id: string }>(
       const activeSelect = select ?? '*';
       const pageSize = queryLimit > 0 ? queryLimit : DEFAULT_QUERY_LIMIT;
 
-      const execRes = await executeRealtimeTableFetch<T>({
-        parentSignal: parentController.signal,
-        pageSize,
-        offset: queryOffset,
-        fetchAllPages,
-        maxPages,
-        maxRetries: MAX_RETRY_ATTEMPTS,
-        timeoutMs: REQUEST_TIMEOUT_MS,
-        baseBackoffMs: BASE_BACKOFF_MS,
-        fetchPage: async ({ from, to, signal }) => {
-          let query = supabase
-            .from(table)
-            .select(activeSelect)
-            .eq('tenant_id', currentScope.tenantId)
-            .eq('branch_id', currentScope.branchId);
+      const runFetch = () =>
+        executeRealtimeTableFetch<T>({
+          parentSignal: parentController.signal,
+          pageSize,
+          offset: queryOffset,
+          fetchAllPages,
+          maxPages,
+          maxRetries: MAX_RETRY_ATTEMPTS,
+          timeoutMs: REQUEST_TIMEOUT_MS,
+          baseBackoffMs: BASE_BACKOFF_MS,
+          fetchPage: async ({ from, to, signal }) => {
+            let query = supabase
+              .from(table)
+              .select(activeSelect)
+              .eq('tenant_id', currentScope.tenantId)
+              .eq('branch_id', currentScope.branchId);
 
-          if (filter && filter.value !== null && filter.value !== undefined) {
-            query = query.eq(filter.column, filter.value);
+            if (filter && filter.value !== null && filter.value !== undefined) {
+              query = query.eq(filter.column, filter.value);
+            }
+            if (typeof (query as any).abortSignal === 'function') {
+              query = (query as any).abortSignal(signal);
+            }
+            let ordered = query.order('created_at', { ascending: false });
+            if (typeof (ordered as any).range === 'function') {
+              ordered = (ordered as any).range(from, to);
+            } else if (typeof (ordered as any).limit === 'function') {
+              ordered = (ordered as any).limit(to - from + 1);
+            }
+            const { data: rows, error: err, status: httpStatus } = await ordered;
+            if (!err && Array.isArray(rows)) {
+              return { rows: rows as unknown as T[], error: null };
+            }
+            return {
+              rows: null,
+              error: {
+                message: err?.message,
+                code: err?.code,
+                status: httpStatus,
+              },
+            };
+          },
+        });
+
+      let execRes = await runFetch();
+
+      // If a real authenticated session hit a stale/expired JWT (401/42501) on mobile resume,
+      // refresh the session token once and retry before surfacing unauthorized.
+      if (
+        !execRes.cancelled &&
+        isActiveGeneration() &&
+        isUnauthorizedResponse(execRes.error) &&
+        typeof supabase.auth?.getSession === 'function' &&
+        typeof supabase.auth?.refreshSession === 'function'
+      ) {
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          if (sessionData?.session?.refresh_token && isActiveGeneration()) {
+            const refreshed = await supabase.auth.refreshSession();
+            if (!refreshed.error && refreshed.data?.session && isActiveGeneration()) {
+              execRes = await runFetch();
+            }
           }
-          if (typeof (query as any).abortSignal === 'function') {
-            query = (query as any).abortSignal(signal);
-          }
-          let ordered = query.order('created_at', { ascending: false });
-          if (typeof (ordered as any).range === 'function') {
-            ordered = (ordered as any).range(from, to);
-          } else if (typeof (ordered as any).limit === 'function') {
-            ordered = (ordered as any).limit(to - from + 1);
-          }
-          const { data: rows, error: err, status: httpStatus } = await ordered;
-          if (!err && Array.isArray(rows)) {
-            return { rows: rows as unknown as T[], error: null };
-          }
-          return {
-            rows: null,
-            error: {
-              message: err?.message,
-              code: err?.code,
-              status: httpStatus,
-            },
-          };
-        },
-      });
+        } catch {
+          // Keep fail-closed unauthorized result
+        }
+      }
 
       if (execRes.cancelled || !isActiveGeneration()) {
         return;
