@@ -56,4 +56,19 @@
 - **Verified Local Evidence (`#310`, `v4.18.0-887ffd13df`):** `npm run sync:version:check` PASS (`#310`), `npm audit --omit=dev --audit-level=high` (`0 vulnerabilities`), `npm run typecheck` (`0 errors`), `npm run build` & `npm run verify:assets` (`51/51` HTTP 200 across `5` targets, `45` SHA-256 assets), `ci-release-gate.mjs --verify-local dist --verify-parity` PASS, `npm test` (`68/68` standalone + `182/182` production-import = `250/250` incl. `V8-12..V8-15`), Playwright Chromium E2E (`44/44` PASS), and `gradle :app:compileReleaseKotlin :app:processReleaseResources` (`BUILD SUCCESSFUL`).
 - **DoD Truth Table (`BLOCKED / NOT RUN`):** **Signed Release APK `#310` (`my-upload-key.jks`, pinned cert `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`), Full WebKit E2E on `ubuntu-24.04`, live GitHub Pages `--verify-remote`, and physical Android device in-place upgrade + data preservation remain `BLOCKED / NOT RUN IN SANDBOX`.**
 
+---
+
+## 5. Continuity 069 — Verified Published Baseline: Build `415` & `GE-0036F — FOUNDATION CLOSURE` (`2026-12-01`)
+
+| Dimension | Verified Canonical Value |
+|---|---|
+| **Published Version & Build** | `4.18.0` — **Build `415`** (`releaseSequence: 415`, `versionCode: 415`) |
+| **Release ID & Commit HEAD** | `v4.18.0-8d2adfeac7` · `9bb1949ce868815786bbbe39910a9be6e97b5d1e` |
+| **CI `#183` & Deploy `#105`** | **SUCCESS** in BOTH workflows — **`398/398 PASS`** (`11` Catalog + `68` Standalone + `221` Production + `49` Chromium + `49` WebKit; `workers=1`, `retries=0`) |
+| **Official Android Signing & Remote Web Assets** | Official Android signing verified (`com.aistudio.auditpro.kxmfzq`, `my-upload-key.jks` alias `upload`, pinned cert `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`); `47` remote web assets SHA-256 verified |
+| **Permanent Pre-Push Contract** | `npm run gate:prepush -- --clean-install` on the exact final source snapshot; preserve all `398` existing test identities + every new regression test (`ZERO` failures, flakes, crashes, unauthorized skips, test bypass, feature loss, or data loss); independent ChatGPT approval required before Push |
+| **Active Next Phase (`GE-0036F — FOUNDATION CLOSURE`)** | (1) Preserve Build `415`; (2) Actual GitHub branch protection & mandatory CI enforcement; (3) Block production promotion before successful CI for exact approved SHA; (4) Mandatory clean-install enforcement; (5) Preserve every historical regression test; (6) Isolated evolutionary modular architecture; (7) Complete V1/V2 appointment pilot; (8) Complete module capability catalogs & versioned public contracts; (9) Comprehensive UI/UX & visual foundation audit; (10) Preserve all clinical, financial, and security safeguards |
+| **Honest Remaining Unverified / External Items** | Physical Android device install/upgrade (`NOT INDEPENDENTLY VERIFIED`); live Supabase migrations `20261204000000` & `20261205000000` (`PREPARED / NOT APPLIED LIVE`); GitHub branch protection ruleset (`PENDING OWNER APPLICATION`) |
+
+
 

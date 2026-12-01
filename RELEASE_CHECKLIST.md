@@ -59,3 +59,16 @@ A release or code change may be marked **`COMPLETED`** ONLY when `npm run gate:p
 
 Any unverified gate (e.g., private keystore absent in sandbox, no physical device/ADB in sandbox, WebKit E2E blocked in local container lacking GTK-4/GStreamer, GitHub branch protection pending owner application per `docs/engineering/GITHUB_BRANCH_PROTECTION_POLICY.md`) MUST be reported explicitly as **`BLOCKED`** or **`NOT RUN`**.
 
+---
+
+## 6. Continuity 069 — Verified Build `415` Baseline & Permanent Pre-Push Contract (`2026-12-01`)
+
+- **Current Verified Published Baseline (Monotonic Ceiling Floor):** Version `4.18.0` · **Build `415`** (`releaseSequence: 415`, `versionCode: 415`) · Release ID `v4.18.0-8d2adfeac7` · HEAD `9bb1949ce868815786bbbe39910a9be6e97b5d1e` · **CI `#183`: SUCCESS** · **Deploy `#105`: SUCCESS** (`398/398 PASS` in BOTH workflows: `11` Catalog + `68` Standalone + `221` Production + `49` Chromium + `49` WebKit, `workers=1`, `retries=0`; official Android signing verified `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`; `47` remote web assets SHA-256 verified). Any future deliverable application build MUST allocate strictly **`>= 416`** above Build `415` and all 6 authoritative sources.
+- **Permanent Pre-Push Contract (Mandatory Before EVERY Push):**
+  - Execute **`npm run gate:prepush -- --clean-install`** on the exact final source snapshot.
+  - Preserve ALL `398` existing test identities and EVERY newly added regression test (`REG-001`..`REG-048`+).
+  - Enforce **ZERO** failures, **ZERO** unresolved flaky tests, **ZERO** crashes, **ZERO** unauthorized skips, **ZERO** test bypass, **ZERO** feature loss, and **ZERO** data loss as a verified acceptance objective.
+  - Return actual raw logs and exact source diff for independent ChatGPT approval and explicit Owner authorization (NO automatic Push, NO unauthorized Merge, NO unauthorized Release, NO live DB mutation).
+- **Next Execution Phase (`GE-0036F — FOUNDATION CLOSURE`):** (1) Preserve Build `415`; (2) Complete actual branch protection & mandatory CI enforcement; (3) Prevent production promotion before successful CI for the exact approved SHA; (4) Complete mandatory clean-install enforcement; (5) Preserve every historical regression test; (6) Continue isolated evolutionary modular architecture; (7) Complete V1/V2 appointment pilot; (8) Complete module capability catalogs & versioned public contracts; (9) Continue comprehensive UI/UX & visual foundation auditing; (10) Preserve all clinical, financial, and security safeguards.
+
+

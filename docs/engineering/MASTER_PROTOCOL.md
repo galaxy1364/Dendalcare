@@ -49,4 +49,22 @@ Before starting any task, every agent MUST read these canonical engineering memo
 - **Mandatory Pre-Push Gate (`REG-PREPUSH-001`):** Every deliverable candidate MUST execute `npm run gate:prepush` (`scripts/prepush-gate.mjs`) on the exact same final source snapshot with zero failed tests, zero unresolved flakes, zero skips, and `--workers=1 --retries=0` browser acceptance across Chromium and WebKit. Any subsequent edit invalidates prior approval. If an applicable mandatory gate (such as WebKit in a restricted sandbox) cannot run locally, it MUST be reported explicitly as `BLOCKED` and executed in an authorized Ubuntu 24.04 environment / CI before Push approval.
 - **Zero-Timer Navigation & Complete History PHI Protection (`REG-046` & `REG-047`):** `NavigationStack.tsx` uses pure deterministic transition resolution (`navigationTransitionEngine.ts`) without arbitrary `setTimeout` guards, preserving `deniedRouteNotice` across unauthorized initial routes, paired/duplicate `popstate`/`hashchange` events in both orders, Back/Forward, Android Back, StrictMode double-mount, and role revocation. Both URL hashes AND `window.history.state` enforce strict per-route allowlists (`urlRouter.ts`) and keep sensitive transient payloads (`query`) exclusively in scoped volatile RAM (`volatileNavigationStore.ts`, auto-purged on logout/tenant/branch/user switch).
 
+## Verified Baseline (2026-12-01 — Continuity 069 / Build 415 Permanent Engineering Lock)
+- **Published Canonical Baseline:** Version `4.18.0` · **Build `415`** (`releaseSequence: 415`, `versionCode: 415`) · Release ID `v4.18.0-8d2adfeac7` · Commit HEAD `9bb1949ce868815786bbbe39910a9be6e97b5d1e` (supersedes Build `409` while preserving Builds `306`..`409` in historical records).
+- **Dual Workflow Certification:** **CI `#183`: SUCCESS** and **Deploy `#105`: SUCCESS** — **`398/398 PASS` in BOTH workflows**: `11` Catalog + `68` Standalone + `221` Production + `49` Chromium + `49` WebKit (`workers=1`, `retries=0`).
+- **Release Artifact Integrity:** Official Android signing verified (`com.aistudio.auditpro.kxmfzq`, `my-upload-key.jks` alias `upload`, pinned cert SHA-256 `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`); `47` remote web assets SHA-256 verified. Physical device installation/upgrade confirmation remains `NOT INDEPENDENTLY VERIFIED` unless explicitly verified on hardware.
+- **Permanent Pre-Push Contract:** Execute `npm run gate:prepush -- --clean-install` on the exact final source snapshot before EVERY Push, preserving all `398` existing test identities and every newly added regression test (`REG-001`..`REG-048`+) with ZERO failures, ZERO unresolved flaky tests, ZERO crashes, ZERO unauthorized skips, ZERO test bypass, ZERO feature loss, and ZERO data loss as a verified acceptance objective. Return actual logs and exact diff for independent ChatGPT approval before Push.
+- **Next Execution Phase (`GE-0036F — FOUNDATION CLOSURE`):**
+  1. Preserve Build `415`.
+  2. Complete actual branch protection and mandatory CI enforcement.
+  3. Prevent production promotion before successful CI for the exact approved SHA.
+  4. Complete mandatory clean-install enforcement.
+  5. Preserve every historical regression test.
+  6. Continue isolated evolutionary modular architecture.
+  7. Complete the V1/V2 appointment pilot.
+  8. Complete module capability catalogs and versioned public contracts.
+  9. Continue comprehensive UI/UX and visual foundation auditing.
+  10. Preserve all clinical, financial, and security safeguards.
+
+
 

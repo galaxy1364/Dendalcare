@@ -99,3 +99,10 @@
   3. Added 8 permanent regression tests in `tests/p0-incident004-runtime-capability-and-purge.test.ts` (`INC004-01..08`) covering missing `window`, partial `window` (`{ localStorage }`), unavailable/throwing `BroadcastChannel`, auth/branch switching, rejected async purge & IndexedDB clear failure, cross-tab revocation, protected draft recovery, and global fixture cleanup.
 - **Regression Gate:** `REG-048` (`INC004-01..08`, wired into `npm test` and `npm run gate:prepush`).
 
+### Verified Recovery Closure — Build `415` (`Continuity 069 — 2026-12-01`)
+- **Published Baseline:** Version `4.18.0` · **Build `415`** (`releaseSequence: 415`, `versionCode: 415`) · Release ID `v4.18.0-8d2adfeac7` · Commit HEAD `9bb1949ce868815786bbbe39910a9be6e97b5d1e`.
+- **Dual Workflow Proof:** **CI `#183`: SUCCESS** and **Deploy `#105`: SUCCESS** — **`398/398 PASS` in BOTH workflows** (`11` Catalog + `68` Standalone + `221` Production + `49` Chromium + `49` WebKit; `workers=1`, `retries=0`), formally closing `INC-004`, `INC-005`, `INC-006`, and `INC-007` while preserving Builds `306`..`409` in historical archives.
+- **Release Verification:** Official Android signing verified (`com.aistudio.auditpro.kxmfzq`, `my-upload-key.jks` alias `upload`, pinned cert SHA-256 `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`); `47` remote web assets SHA-256 verified.
+- **Permanent Post-Incident Contract:** Every future Push MUST execute `npm run gate:prepush -- --clean-install` on the exact final source snapshot, preserving all `398` existing test identities + every newly added regression test (`ZERO` failures, flakes, crashes, unauthorized skips, test bypass, feature loss, or data loss), followed by independent ChatGPT approval. Active next phase: **`GE-0036F — FOUNDATION CLOSURE`**.
+
+

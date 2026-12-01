@@ -77,3 +77,19 @@ Canonical fail-closed command: **`npm run gate:prepush`** (`scripts/prepush-gate
 3. **Zero-Tolerance Acceptance:** `0` failed tests, `0` unresolved flaky tests, `0` unexplained crashes, `0` unauthorized skips, `0` `|| true` or timeout-inflation bypasses. If sandbox OS lacks WebKit native libraries, `prepush-gate.mjs` fails closed with status **`BLOCKED`** (never `PASS`) until verified in Ubuntu 24.04 / CI.
 4. **Remote Boundary:** Local hooks are bypassable; owner-authorized GitHub Branch Protection + required PR review + required CI + protected release environments (`docs/engineering/GITHUB_BRANCH_PROTECTION_POLICY.md`) are mandatory.
 
+---
+
+## 4. Continuity 069 — Verified Build `415` Permanent Engineering Lock (`398/398 PASS` — `2026-12-01`)
+
+- **Verified Published Baseline:** Version `4.18.0` · **Build `415`** (`releaseSequence: 415`, `versionCode: 415`) · Release ID `v4.18.0-8d2adfeac7` · HEAD `9bb1949ce868815786bbbe39910a9be6e97b5d1e` · **CI `#183`: SUCCESS** · **Deploy `#105`: SUCCESS** (`398/398 PASS` in BOTH workflows).
+- **Updated Non-Regressing Test Floor (`398` Verified Test Identities):**
+  - `11` Catalog (`tests/validate_catalog.test.cjs`)
+  - `68` Standalone (`clinic-audit`, `v10-sw-navigation`, `ge0010-version-sync`)
+  - `221` Production (`tests/*.test.ts` including `INC004-01..08` / `REG-048`)
+  - `49` Chromium E2E (`workers=1`, `retries=0`)
+  - `49` WebKit E2E (`workers=1`, `retries=0`)
+- **Artifact Verification:** Official Android signing verified (`com.aistudio.auditpro.kxmfzq`, `my-upload-key.jks` alias `upload`, pinned cert `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`); `47` remote web assets SHA-256 verified.
+- **Permanent Pre-Push Contract:** Execute **`npm run gate:prepush -- --clean-install`** before EVERY Push on the exact final source snapshot; preserve all `398` existing test identities and every newly added regression test with ZERO failures, ZERO unresolved flaky tests, ZERO crashes, ZERO unauthorized skips, ZERO test bypass, ZERO feature loss, and ZERO data loss as a verified acceptance objective; return actual logs and exact diff for independent ChatGPT approval.
+- **Active Execution Phase (`GE-0036F — FOUNDATION CLOSURE`):** Preserve Build `415`; complete actual branch protection & mandatory CI enforcement; block production promotion before successful CI for the exact approved SHA; complete mandatory clean-install enforcement; preserve every historical regression test; continue isolated evolutionary modular architecture; complete V1/V2 appointment pilot; complete module capability catalogs & versioned public contracts; continue comprehensive UI/UX & visual foundation auditing; preserve all clinical, financial, and security safeguards.
+
+

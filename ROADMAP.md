@@ -44,3 +44,21 @@
 - **`GE-0042`:** Smart Inventory, Sterilization Lot Tracking & Supply Chain Radar.
 - **`GE-0043`:** Executive Analytics, Clinical Quality KPIs & Multi-Branch Intelligence.
 - **`GE-0044`:** Multi-Platform Release Certification, Physical Device Upgrade Proof & Offline Resilience.
+
+---
+
+## Continuity 069 — Verified Build `415` Baseline & Active Phase: `GE-0036F — FOUNDATION CLOSURE` (`2026-12-01`)
+- **Verified Published Baseline:** Version `4.18.0` · **Build `415`** (`v4.18.0-8d2adfeac7`, HEAD `9bb1949ce868815786bbbe39910a9be6e97b5d1e`) · **CI `#183`: SUCCESS** · **Deploy `#105`: SUCCESS** — **`398/398 PASS` in BOTH workflows** (`11` Catalog + `68` Standalone + `221` Production + `49` Chromium + `49` WebKit; `workers=1`, `retries=0`; official Android signing verified `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`; `47` remote web assets SHA-256 verified).
+- **Permanent Pre-Push Contract:** `npm run gate:prepush -- --clean-install` on the exact final source snapshot before EVERY Push, preserving all `398` existing test identities and every newly added regression test (`ZERO` failures, flakes, crashes, unauthorized skips, test bypass, feature loss, or data loss) with independent ChatGPT approval.
+- **Active Execution Phase (`GE-0036F — FOUNDATION CLOSURE`):**
+  1. Preserve Build `415`.
+  2. Complete actual branch protection and mandatory CI enforcement.
+  3. Prevent production promotion before successful CI for the exact approved SHA.
+  4. Complete mandatory clean-install enforcement.
+  5. Preserve every historical regression test.
+  6. Continue isolated evolutionary modular architecture.
+  7. Complete the V1/V2 appointment pilot.
+  8. Complete module capability catalogs and versioned public contracts.
+  9. Continue comprehensive UI/UX and visual foundation auditing.
+  10. Preserve all clinical, financial, and security safeguards.
+

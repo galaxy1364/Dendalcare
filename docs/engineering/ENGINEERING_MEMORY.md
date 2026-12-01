@@ -112,4 +112,26 @@ This document is the canonical repository-resident engineering memory for **Mina
 - **Canonical Pre-Push Gate (`scripts/prepush-gate.mjs` / `npm run gate:prepush`):** Mandatory fail-closed preflight executing snapshot & lockfile SHA-256 capture, repository hygiene, secret scan, `sync:version:check`, `npm audit --omit=dev --audit-level=high`, `typecheck`, `verify:catalog`, deterministic double-build & parity check, `verify:assets`, `68+` standalone tests, `212+` production-import tests, and zero-retry `--workers=1 --retries=0` Chromium + WebKit E2E on the exact same final source snapshot. Local hooks (`.githooks/pre-push`) are non-authoritative; GitHub Branch Protection + required PR reviews + protected release environments (`docs/engineering/GITHUB_BRANCH_PROTECTION_POLICY.md`) are required.
 - **Deterministic Timer-Free Navigation & Complete History PHI Privacy (`REG-046` & `REG-047`):** `NavigationStack.tsx` delegates transitions to `navigationTransitionEngine.ts` (zero `setTimeout`, single `[]` mount listener, StrictMode-safe, preserving `deniedRouteNotice` across initial denied routes, both `popstate`/`hashchange` orders, duplicates, Back/Forward, and role revocation); `urlRouter.ts` enforces strict per-route allowlists on BOTH URL hashes and `window.history.state`, and `volatileNavigationStore.ts` + `DeepLinkHandler.ts` isolate transient `query` payloads in scoped RAM auto-purged on logout/tenant/branch/user switch.
 
+### 4.6 Continuity 069 — Verified Build 415 Permanent Engineering Lock & `GE-0036F — FOUNDATION CLOSURE` (`2026-12-01`)
+- **Latest Verified Published Baseline (Supersedes Builds `401`, `408`, and `409` while preserving ALL historical records):**
+  - **Version / Build:** `4.18.0` — **Build `415`** (`releaseSequence: 415`, `versionCode: 415`)
+  - **Release ID:** `v4.18.0-8d2adfeac7`
+  - **Canonical Commit HEAD:** `9bb1949ce868815786bbbe39910a9be6e97b5d1e`
+  - **CI `#183`:** **SUCCESS (`398/398 PASS`)** · **Deploy `#105`:** **SUCCESS (`398/398 PASS`)**
+  - **Verified Test Floor (`398/398 PASS` in BOTH workflows):** `11` Catalog + `68` Standalone + `221` Production + `49` Chromium (`workers=1`, `retries=0`) + `49` WebKit (`workers=1`, `retries=0`).
+  - **Release Verification:** Official Android signing verified (`com.aistudio.auditpro.kxmfzq`, `my-upload-key.jks`, alias `upload`, pinned cert SHA-256 `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`); `47` remote web assets SHA-256 verified. Next deliverable build MUST allocate strictly `>= 416` across all 6 monotonic floor sources.
+- **Permanent Pre-Push Contract (`REG-PREPUSH-001` / `REG-048`):** Before EVERY Push, execute `npm run gate:prepush -- --clean-install` on the exact final source snapshot. Preserve all `398` existing test identities and every newly added regression test with ZERO failures, ZERO unresolved flaky tests, ZERO crashes, ZERO unauthorized skips, ZERO test bypass, ZERO feature loss, and ZERO data loss as a verified acceptance objective. Return actual raw logs and exact source diff for independent ChatGPT approval and Owner authorization before any Push, Merge, Release, or live DB mutation.
+- **Next Execution Phase (`GE-0036F — FOUNDATION CLOSURE`):**
+  1. Preserve Build `415`.
+  2. Complete actual branch protection and mandatory CI enforcement.
+  3. Prevent production promotion before successful CI for the exact approved SHA.
+  4. Complete mandatory clean-install enforcement.
+  5. Preserve every historical regression test.
+  6. Continue isolated evolutionary modular architecture.
+  7. Complete the V1/V2 appointment pilot.
+  8. Complete module capability catalogs and versioned public contracts.
+  9. Continue comprehensive UI/UX and visual foundation auditing.
+  10. Preserve all clinical, financial, and security safeguards.
+
+
 
