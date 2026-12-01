@@ -19,83 +19,54 @@ import type { SectionId } from '@/lib/sections';
 import { OmniRoute } from '@/lib/memPalace';
 import { HapticEngine } from '@/platform/haptics';
 import {
+  clearPendingDeepLink,
   dispatchDeepLink,
   type DeepLinkPayload,
 } from '@/navigation/DeepLinkHandler';
 import {
   buildRouteHashUrl,
-  isValidAppRoute,
-  parseRouteFromUrl,
-  readCurrentBrowserRoute,
+  sanitizeHistoryParamsForRoute,
+  type SanitizedHistoryRouteState,
 } from '@/navigation/urlRouter';
+import {
+  resolveHistoryNavigationEvent,
+  resolveInitialNavigationState,
+  resolveRoleRevocation,
+  type NavigationMachineSnapshot,
+} from '@/navigation/navigationTransitionEngine';
+import {
+  clearAllRouteDrafts,
+  clearAllVolatileNavigationState,
+  clearRouteDraft,
+  consumeTransientNavPayload,
+  getRouteDraft,
+  getRouteDraftCount,
+  getRouteFilters,
+  peekTransientNavPayload,
+  saveRouteDraft,
+  saveRouteFilters,
+  saveTransientNavPayload,
+} from '@/navigation/volatileNavigationStore';
 import { canAccessRoute, type EffectiveClinicRole } from '@/services/permissions/accessControl';
 import type { ClinicUserRole } from '@/lib/cloudSyncEngine';
 import {
   dismissTopOverlayOnSystemBack,
   requestOverlayDismissForNavigation,
 } from '@/platform/overlayStack';
-import { getActiveClinicalDraftSessionScope } from '@/design-system/primitives/FormEngine';
 
-const routeFilterCache = new Map<string, Record<string, string>>();
-const routeDraftCache = new Map<string, Record<string, unknown>>();
-let routeCacheCleanupBound = false;
-
-function buildScopedRouteCacheKey(route: AppRouteId): string {
-  const scope = getActiveClinicalDraftSessionScope();
-  return `t:${scope.tenantId}|b:${scope.branchId}|u:${scope.userId}|r:${route}`;
-}
-
-function bindRouteCacheLifecycleCleanup(): void {
-  if (routeCacheCleanupBound || typeof window === 'undefined') return;
-  routeCacheCleanupBound = true;
-  const purge = () => clearAllRouteDrafts();
-  window.addEventListener('minadental-user-changed', purge);
-  window.addEventListener('minadental-branch-changed', purge);
-  window.addEventListener('minadental-auth-changed', (ev: Event) => {
-    const detail = (ev as CustomEvent<{ status?: string }>).detail;
-    if (detail?.status && detail.status !== 'authenticated') {
-      purge();
-    }
-  });
-  window.addEventListener('pagehide', purge);
-}
-
-bindRouteCacheLifecycleCleanup();
-
-export function saveRouteFilters(route: AppRouteId, filters: Record<string, string>): void {
-  routeFilterCache.set(buildScopedRouteCacheKey(route), { ...filters });
-}
-
-export function getRouteFilters(route: AppRouteId): Record<string, string> | null {
-  const entry = routeFilterCache.get(buildScopedRouteCacheKey(route));
-  return entry ? { ...entry } : null;
-}
-
-/**
- * FIX 08 / GE-0028: Preserve in-progress form draft state across Back/Forward & route transitions
- * strictly isolated per active tenant + branch + user session in volatile RAM (auto-purged on logout/switch).
- */
-export function saveRouteDraft<T extends Record<string, unknown>>(route: AppRouteId, draft: T): void {
-  routeDraftCache.set(buildScopedRouteCacheKey(route), { ...draft });
-}
-
-export function getRouteDraft<T extends Record<string, unknown>>(route: AppRouteId): T | null {
-  const entry = routeDraftCache.get(buildScopedRouteCacheKey(route)) as T | undefined;
-  return entry ? { ...entry } : null;
-}
-
-export function clearRouteDraft(route: AppRouteId): void {
-  routeDraftCache.delete(buildScopedRouteCacheKey(route));
-}
-
-export function clearAllRouteDrafts(): void {
-  routeDraftCache.clear();
-  routeFilterCache.clear();
-}
-
-export function getRouteDraftCount(): number {
-  return routeDraftCache.size;
-}
+export {
+  clearAllRouteDrafts,
+  clearAllVolatileNavigationState,
+  clearRouteDraft,
+  consumeTransientNavPayload,
+  getRouteDraft,
+  getRouteDraftCount,
+  getRouteFilters,
+  peekTransientNavPayload,
+  saveRouteDraft,
+  saveRouteFilters,
+  saveTransientNavPayload,
+};
 
 export const SUB_FLOW_ROUTES: ReadonlySet<AppRouteId> = new Set<AppRouteId>([
   'patient_form',
@@ -127,14 +98,34 @@ export interface NavigationContextValue {
   getSavedScroll: (route: AppRouteId) => number;
 }
 
-interface HistoryRouteState {
-  minadental: true;
-  route: AppRouteId;
-  params?: Omit<DeepLinkPayload, 'section'>;
-  depth: number;
+const NavigationContext = createContext<NavigationContextValue | null>(null);
+
+function safeReplaceHistory(state: SanitizedHistoryRouteState, hashUrl: string): void {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return;
+  try {
+    window.history.replaceState(state, '', hashUrl);
+  } catch {
+    // ignore sandboxed history
+  }
 }
 
-const NavigationContext = createContext<NavigationContextValue | null>(null);
+function safePushHistory(state: SanitizedHistoryRouteState, hashUrl: string): void {
+  if (typeof window === 'undefined' || !window.history?.pushState) return;
+  try {
+    window.history.pushState(state, '', hashUrl);
+  } catch {
+    // ignore sandboxed history
+  }
+}
+
+function readRawBrowserHashOrPath(): string | null {
+  if (typeof window === 'undefined') return null;
+  if (window.location.hash && window.location.hash.length > 1) {
+    return window.location.hash;
+  }
+  const pathCandidate = `${window.location.pathname}${window.location.search}`;
+  return pathCandidate && pathCandidate !== '/' ? pathCandidate : null;
+}
 
 export function NavigationProvider({
   children,
@@ -146,80 +137,83 @@ export function NavigationProvider({
   /** Returns true if an overlay/drawer intercepted Back before changing routes */
   onBeforeOverlayBack?: () => boolean;
 }) {
-  const initialLocation = useMemo(() => {
-    const fromBrowser = readCurrentBrowserRoute();
-    if (fromBrowser && canAccessRoute(userRole, fromBrowser.route)) {
-      return fromBrowser;
-    }
-    const restored = OmniRoute.getCurrentRoute() as AppRouteId;
-    if (restored && isValidAppRoute(restored) && canAccessRoute(userRole, restored)) {
-      return { route: restored, params: {} as Omit<DeepLinkPayload, 'section'> };
-    }
-    return { route: 'dashboard' as AppRouteId, params: {} as Omit<DeepLinkPayload, 'section'> };
-  }, []);
+  const initialResolution = useMemo(
+    () =>
+      resolveInitialNavigationState({
+        userRole,
+        rawBrowserUrlHash: readRawBrowserHashOrPath(),
+        rawBrowserHistoryState: typeof window !== 'undefined' ? window.history?.state : null,
+        restoredRoute: OmniRoute.getCurrentRoute(),
+      }),
+    []
+  );
 
-  const [activeRoute, setActiveRoute] = useState<AppRouteId>(initialLocation.route);
+  const [activeRoute, setActiveRoute] = useState<AppRouteId>(initialResolution.snapshot.activeRoute);
   const [activeParams, setActiveParams] = useState<Omit<DeepLinkPayload, 'section'>>(
-    initialLocation.params
+    initialResolution.snapshot.activeParams
   );
   const [history, setHistory] = useState<AppRouteId[]>([]);
-  const [deniedRouteNotice, setDeniedRouteNotice] = useState<AppRouteId | null>(null);
+  const [deniedRouteNotice, setDeniedRouteNotice] = useState<AppRouteId | null>(
+    initialResolution.snapshot.deniedRouteNotice
+  );
 
-  const activeRef = useRef(activeRoute);
-  const historyDepthRef = useRef(0);
+  // Synchronous refs eliminate stale closures and prevent popstate/hashchange listener teardown races.
+  const userRoleRef = useRef<ClinicUserRole | EffectiveClinicRole>(userRole);
+  const snapshotRef = useRef<NavigationMachineSnapshot>(initialResolution.snapshot);
   const overlayBackRef = useRef(onBeforeOverlayBack);
+  userRoleRef.current = userRole;
   overlayBackRef.current = onBeforeOverlayBack;
-  activeRef.current = activeRoute;
 
-  // Hydrate initial URL and deep-link payload on mount
+  // Hydrate initial sanitized URL, history.state, and optional deep-link on mount (StrictMode-safe)
   useEffect(() => {
-    if (
-      initialLocation.params &&
-      Object.values(initialLocation.params).some((v) => v !== undefined)
-    ) {
-      dispatchDeepLink({ section: initialLocation.route, ...initialLocation.params });
+    const snap = snapshotRef.current;
+    if (initialResolution.shouldDispatchDeepLink && Object.values(snap.activeParams).some((v) => v !== undefined)) {
+      dispatchDeepLink({ section: snap.activeRoute, ...snap.activeParams });
     }
-    if (typeof window !== 'undefined' && window.history?.replaceState) {
-      try {
-        const state: HistoryRouteState = {
+    if (initialResolution.shouldReplaceHistory) {
+      safeReplaceHistory(
+        {
           minadental: true,
-          route: initialLocation.route,
-          params: initialLocation.params,
-          depth: 0,
-        };
-        window.history.replaceState(
-          state,
-          '',
-          buildRouteHashUrl(initialLocation.route, initialLocation.params)
-        );
-      } catch {
-        // ignore sandboxed history
-      }
+          route: snap.activeRoute,
+          params: sanitizeHistoryParamsForRoute(snap.activeRoute, snap.activeParams),
+          depth: snap.depth,
+        },
+        snap.committedHash
+      );
     }
-  }, [initialLocation]);
+  }, [initialResolution]);
 
-  // Re-evaluate active route if role switches to one without access
+  // Re-evaluate active route deterministically on role revocation
   useEffect(() => {
-    if (!canAccessRoute(userRole, activeRoute) && activeRoute !== 'dashboard') {
-      setDeniedRouteNotice(activeRoute);
-      setActiveRoute('dashboard');
-      setActiveParams({});
-      setHistory([]);
-      historyDepthRef.current = 0;
-      OmniRoute.navigate('dashboard');
-      if (typeof window !== 'undefined' && window.history?.replaceState) {
-        try {
-          window.history.replaceState(
-            { minadental: true, route: 'dashboard', params: {}, depth: 0 } satisfies HistoryRouteState,
-            '',
-            buildRouteHashUrl('dashboard')
-          );
-        } catch {
-          // ignore
-        }
-      }
-    }
+    const revocation = resolveRoleRevocation({
+      userRole,
+      current: {
+        ...snapshotRef.current,
+        activeRoute,
+      },
+    });
+    if (!revocation.revoked) return;
+
+    clearAllVolatileNavigationState();
+    snapshotRef.current = revocation.snapshot;
+    setDeniedRouteNotice(revocation.snapshot.deniedRouteNotice);
+    setActiveRoute(revocation.snapshot.activeRoute);
+    setActiveParams({});
+    setHistory([]);
+    OmniRoute.navigate('dashboard');
+    safeReplaceHistory(
+      { minadental: true, route: 'dashboard', params: {}, depth: 0 },
+      revocation.snapshot.committedHash
+    );
   }, [userRole, activeRoute]);
+
+  const clearDeniedNotice = useCallback(() => {
+    snapshotRef.current = {
+      ...snapshotRef.current,
+      deniedRouteNotice: null,
+    };
+    setDeniedRouteNotice(null);
+  }, []);
 
   const navigate = useCallback(
     (
@@ -227,8 +221,12 @@ export function NavigationProvider({
       deepLink?: Omit<DeepLinkPayload, 'section'>,
       options?: NavigateOptions
     ): boolean => {
-      if (!canAccessRoute(userRole, route)) {
+      if (!canAccessRoute(userRoleRef.current, route)) {
         HapticEngine.warning();
+        snapshotRef.current = {
+          ...snapshotRef.current,
+          deniedRouteNotice: route,
+        };
         setDeniedRouteNotice(route);
         return false;
       }
@@ -240,64 +238,58 @@ export function NavigationProvider({
       }
 
       HapticEngine.selection();
-      setDeniedRouteNotice(null);
 
-      const cleanParams = deepLink ? { ...deepLink } : {};
+      // Strictly separate sanitized history/URL params from sensitive transient RAM payload (e.g. `query`).
+      const sanitizedParams = sanitizeHistoryParamsForRoute(route, deepLink);
+      if (deepLink?.query) {
+        saveTransientNavPayload(route, { query: deepLink.query });
+      }
       if (deepLink) {
-        dispatchDeepLink({ section: route, ...cleanParams });
+        dispatchDeepLink({ section: route, ...deepLink });
       }
 
-      const nextHashUrl = buildRouteHashUrl(route, cleanParams);
+      const nextHashUrl = buildRouteHashUrl(route, sanitizedParams);
+      const prevSnap = snapshotRef.current;
       const isRouteOrParamChanged =
-        route !== activeRef.current ||
+        route !== prevSnap.activeRoute ||
         (typeof window !== 'undefined' && window.location.hash !== nextHashUrl);
 
       const isRootSwitch =
         options?.rootTab === true || (route === 'services' && options?.rootTab !== false);
 
+      let nextDepth = prevSnap.depth;
       if (isRootSwitch) {
-        // Primary tab switches on bottom dock / sidebar replace root state without creating fake back history
         setHistory([]);
-        historyDepthRef.current = 0;
-        if (typeof window !== 'undefined' && window.history?.replaceState) {
-          try {
-            const state: HistoryRouteState = {
-              minadental: true,
-              route,
-              params: cleanParams,
-              depth: 0,
-            };
-            window.history.replaceState(state, '', nextHashUrl);
-          } catch {
-            // ignore
-          }
-        }
+        nextDepth = 0;
+        safeReplaceHistory(
+          { minadental: true, route, params: sanitizedParams, depth: 0 },
+          nextHashUrl
+        );
       } else if (isRouteOrParamChanged) {
-        if (route !== activeRef.current) {
-          setHistory((prev) => pushNavRoute(prev, activeRef.current, route));
+        if (route !== prevSnap.activeRoute) {
+          setHistory((prev) => pushNavRoute(prev, prevSnap.activeRoute, route));
         }
-        historyDepthRef.current += 1;
-        if (typeof window !== 'undefined' && window.history?.pushState) {
-          try {
-            const state: HistoryRouteState = {
-              minadental: true,
-              route,
-              params: cleanParams,
-              depth: historyDepthRef.current,
-            };
-            window.history.pushState(state, '', nextHashUrl);
-          } catch {
-            // ignore
-          }
-        }
+        nextDepth = prevSnap.depth + 1;
+        safePushHistory(
+          { minadental: true, route, params: sanitizedParams, depth: nextDepth },
+          nextHashUrl
+        );
       }
 
+      snapshotRef.current = {
+        activeRoute: route,
+        activeParams: sanitizedParams,
+        committedHash: nextHashUrl,
+        deniedRouteNotice: null,
+        depth: nextDepth,
+      };
+      setDeniedRouteNotice(null);
       setActiveRoute(route);
-      setActiveParams(cleanParams);
+      setActiveParams(sanitizedParams);
       OmniRoute.navigate(route as SectionId);
       return true;
     },
-    [userRole]
+    []
   );
 
   const goBack = useCallback(() => {
@@ -308,34 +300,34 @@ export function NavigationProvider({
     }
 
     HapticEngine.selection();
-    setDeniedRouteNotice(null);
 
-    // Unified History Stack: prefer browser history.back() when we pushed entries so Back & Forward stay 100% synced
-    if (typeof window !== 'undefined' && historyDepthRef.current > 0) {
+    if (typeof window !== 'undefined' && snapshotRef.current.depth > 0) {
       window.history.back();
       return;
     }
 
     setHistory((prev) => {
       const { target, nextHistory } = popNavRoute(prev);
-      const safeTarget = canAccessRoute(userRole, target) ? target : 'dashboard';
+      const permitted = canAccessRoute(userRoleRef.current, target);
+      const safeTarget: AppRouteId = permitted ? target : 'dashboard';
+      const nextNotice: AppRouteId | null = permitted ? null : target;
+      const nextHash = buildRouteHashUrl(safeTarget);
+
+      snapshotRef.current = {
+        activeRoute: safeTarget,
+        activeParams: {},
+        committedHash: nextHash,
+        deniedRouteNotice: nextNotice,
+        depth: 0,
+      };
+      setDeniedRouteNotice(nextNotice);
       setActiveRoute(safeTarget);
       setActiveParams({});
       OmniRoute.navigate(safeTarget as SectionId);
-      if (typeof window !== 'undefined' && window.history?.replaceState) {
-        try {
-          window.history.replaceState(
-            { minadental: true, route: safeTarget, params: {}, depth: 0 } satisfies HistoryRouteState,
-            '',
-            buildRouteHashUrl(safeTarget)
-          );
-        } catch {
-          // ignore
-        }
-      }
+      safeReplaceHistory({ minadental: true, route: safeTarget, params: {}, depth: 0 }, nextHash);
       return nextHistory;
     });
-  }, [userRole]);
+  }, []);
 
   const resetToHome = useCallback(() => {
     if (!requestOverlayDismissForNavigation()) {
@@ -343,121 +335,101 @@ export function NavigationProvider({
       return;
     }
     HapticEngine.selection();
+    clearPendingDeepLink();
+    const homeHash = buildRouteHashUrl('dashboard');
+    snapshotRef.current = {
+      activeRoute: 'dashboard',
+      activeParams: {},
+      committedHash: homeHash,
+      deniedRouteNotice: null,
+      depth: 0,
+    };
     setDeniedRouteNotice(null);
     setHistory([]);
     setActiveRoute('dashboard');
     setActiveParams({});
-    historyDepthRef.current = 0;
     OmniRoute.navigate('dashboard');
-    if (typeof window !== 'undefined' && window.history?.replaceState) {
-      try {
-        window.history.replaceState(
-          { minadental: true, route: 'dashboard', params: {}, depth: 0 } satisfies HistoryRouteState,
-          '',
-          buildRouteHashUrl('dashboard')
-        );
-      } catch {
-        // ignore
-      }
-    }
+    safeReplaceHistory({ minadental: true, route: 'dashboard', params: {}, depth: 0 }, homeHash);
   }, []);
 
   const saveCurrentScroll = useCallback((scrollTop: number) => {
-    saveRouteScroll(activeRef.current, scrollTop);
+    saveRouteScroll(snapshotRef.current.activeRoute, scrollTop);
   }, []);
 
   const getSavedScroll = useCallback((route: AppRouteId) => {
     return route === 'dashboard' ? 0 : getRouteScroll(route);
   }, []);
 
-  // Unified Browser Back/Forward + Android Back + Hash Navigation listener
+  // Unified Browser Back/Forward + Android Back + Hash Navigation listener.
+  // Bound ONCE per mount (`[]`) — ZERO listener teardown race and ZERO arbitrary timers.
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    let lastReplacedHash: string | null = null;
-    let clearReplacedTimer: number | null = null;
-    const syncFromHistoryEvent = (ev?: PopStateEvent) => {
+
+    const handleBrowserNavigation = (eventType: 'popstate' | 'hashchange', ev?: PopStateEvent) => {
       if (overlayBackRef.current?.()) {
-        // Re-push current URL so closing an overlay doesn't leave the current page
-        try {
-          window.history.pushState(
-            {
-              minadental: true,
-              route: activeRef.current,
-              params: activeParams,
-              depth: historyDepthRef.current,
-            } satisfies HistoryRouteState,
-            '',
-            buildRouteHashUrl(activeRef.current, activeParams)
-          );
-        } catch {
-          // ignore
-        }
+        const cur = snapshotRef.current;
+        const safeParams = sanitizeHistoryParamsForRoute(cur.activeRoute, cur.activeParams);
+        safePushHistory(
+          { minadental: true, route: cur.activeRoute, params: safeParams, depth: cur.depth },
+          buildRouteHashUrl(cur.activeRoute, safeParams)
+        );
         return;
       }
 
-      const rawState = ev?.state as Partial<HistoryRouteState> | null | undefined;
-      const parsedFromUrl = parseRouteFromUrl(window.location.hash);
-
-      let nextRoute: AppRouteId = 'dashboard';
-      let nextParams: Omit<DeepLinkPayload, 'section'> = {};
-
-      if (rawState?.minadental && isValidAppRoute(rawState.route)) {
-        nextRoute = rawState.route;
-        nextParams = rawState.params ? { ...rawState.params } : {};
-        historyDepthRef.current = Math.max(0, Number(rawState.depth ?? 0));
-      } else if (parsedFromUrl) {
-        nextRoute = parsedFromUrl.route;
-        nextParams = parsedFromUrl.params;
-        historyDepthRef.current = Math.max(0, historyDepthRef.current - 1);
-      } else {
-        historyDepthRef.current = 0;
-      }
-
-      const safeRoute = canAccessRoute(userRole, nextRoute) ? nextRoute : 'dashboard';
-      const safeParams = safeRoute === nextRoute ? nextParams : {};
-      setDeniedRouteNotice(safeRoute !== nextRoute ? nextRoute : null);
-      if (Object.values(safeParams).some((v) => v !== undefined)) {
-        dispatchDeepLink({ section: safeRoute, ...safeParams });
-      }
-      const sanitizedHash = buildRouteHashUrl(safeRoute, safeParams);
-      if (window.location.hash !== sanitizedHash && window.history?.replaceState) {
-        try {
-          lastReplacedHash = sanitizedHash;
-          if (clearReplacedTimer !== null) window.clearTimeout(clearReplacedTimer);
-          clearReplacedTimer = window.setTimeout(() => { lastReplacedHash = null; }, 50);
-          const nextState: HistoryRouteState = {
-            minadental: true, route: safeRoute, params: safeParams, depth: historyDepthRef.current,
-          };
-          window.history.replaceState(nextState, '', sanitizedHash);
-        } catch { /* ignore sandboxed history */ }
-      }
-      setHistory((prev) => {
-        if (safeRoute === 'dashboard') return [];
-        const idx = prev.lastIndexOf(safeRoute);
-        return idx >= 0 ? prev.slice(0, idx) : prev.slice(0, -1);
+      const resolution = resolveHistoryNavigationEvent({
+        eventType,
+        userRole: userRoleRef.current,
+        current: snapshotRef.current,
+        rawHistoryState: eventType === 'popstate' ? ev?.state : undefined,
+        rawUrlHash: window.location.hash,
       });
-      setActiveRoute(safeRoute);
-      setActiveParams(safeParams);
-      OmniRoute.navigate(safeRoute as SectionId);
+
+      snapshotRef.current = resolution.snapshot;
+
+      if (resolution.shouldReplaceHistory) {
+        safeReplaceHistory(
+          {
+            minadental: true,
+            route: resolution.snapshot.activeRoute,
+            params: resolution.snapshot.activeParams,
+            depth: resolution.snapshot.depth,
+          },
+          resolution.snapshot.committedHash
+        );
+      }
+
+      if (resolution.wasUnauthorized) {
+        clearPendingDeepLink();
+      } else if (resolution.shouldDispatchDeepLink) {
+        dispatchDeepLink({
+          section: resolution.snapshot.activeRoute,
+          ...resolution.snapshot.activeParams,
+        });
+      }
+
+      setDeniedRouteNotice(resolution.snapshot.deniedRouteNotice);
+      if (!resolution.wasDuplicateEcho || resolution.wasUnauthorized) {
+        setHistory((prev) => {
+          if (resolution.snapshot.activeRoute === 'dashboard') return [];
+          const idx = prev.lastIndexOf(resolution.snapshot.activeRoute);
+          return idx >= 0 ? prev.slice(0, idx) : prev.slice(0, -1);
+        });
+        setActiveRoute(resolution.snapshot.activeRoute);
+        setActiveParams(resolution.snapshot.activeParams);
+        OmniRoute.navigate(resolution.snapshot.activeRoute as SectionId);
+      }
     };
 
-    const onPopState = (ev: PopStateEvent) => syncFromHistoryEvent(ev);
-    const onHashChange = () => {
-      if (lastReplacedHash !== null && window.location.hash === lastReplacedHash) {
-        lastReplacedHash = null;
-        return;
-      }
-      syncFromHistoryEvent();
-    };
+    const onPopState = (ev: PopStateEvent) => handleBrowserNavigation('popstate', ev);
+    const onHashChange = () => handleBrowserNavigation('hashchange');
 
     window.addEventListener('popstate', onPopState);
     window.addEventListener('hashchange', onHashChange);
     return () => {
-      if (clearReplacedTimer !== null) window.clearTimeout(clearReplacedTimer);
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('hashchange', onHashChange);
     };
-  }, [userRole, activeParams]);
+  }, []);
 
   const value = useMemo<NavigationContextValue>(
     () => ({
@@ -466,7 +438,7 @@ export function NavigationProvider({
       history,
       canGoBack: history.length > 0 || SUB_FLOW_ROUTES.has(activeRoute),
       deniedRouteNotice,
-      clearDeniedNotice: () => setDeniedRouteNotice(null),
+      clearDeniedNotice,
       navigate,
       goBack,
       resetToHome,
@@ -478,6 +450,7 @@ export function NavigationProvider({
       activeParams,
       history,
       deniedRouteNotice,
+      clearDeniedNotice,
       navigate,
       goBack,
       resetToHome,

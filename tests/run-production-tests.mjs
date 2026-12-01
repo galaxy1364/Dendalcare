@@ -34,6 +34,7 @@ try {
   const ge0036eMod = await server.ssrLoadModule('/tests/ge0036e-integrity-and-hygiene.test.ts');
   const ge0036f01Mod = await server.ssrLoadModule('/tests/ge0036f01-safety-and-contracts.test.ts');
   const ge0036f02Mod = await server.ssrLoadModule('/tests/ge0036f02-boundary-and-pilot.test.ts');
+  const ge0036f03Mod = await server.ssrLoadModule('/tests/ge0036f03-navigation-race-and-phi.test.ts');
 
   const v4Results = await v4Mod.runAllV4ProductionTests();
   const v5Results = await v5Mod.runAllV5ReliabilityTests();
@@ -60,6 +61,7 @@ try {
   const ge0036eResults = await ge0036eMod.runAllGe0036eIntegrityAndHygieneTests();
   const ge0036f01Results = await ge0036f01Mod.runAllGe0036f01SafetyAndContractTests();
   const ge0036f02Results = await ge0036f02Mod.runAllGe0036f02BoundaryAndPilotTests();
+  const ge0036f03Results = await ge0036f03Mod.runAllGe0036f03NavigationAndPrePushTests();
   const allResults = [
     ...v4Results,
     ...v5Results,
@@ -86,6 +88,7 @@ try {
     ...ge0036eResults,
     ...ge0036f01Results,
     ...ge0036f02Results,
+    ...ge0036f03Results,
   ];
 
   let passed = 0;

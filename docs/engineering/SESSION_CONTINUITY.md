@@ -102,4 +102,22 @@ Based on live 19-route Build `#408` geometry inspection (`390px`, `320px+200%`, 
   - **WebKit E2E:** `NOT RUN / BLOCKED IN SANDBOX` (requires GitHub Actions `ubuntu-24.04`).
   - **Physical Android Device Upgrade:** `NOT VERIFIED` (pending owner testing on physical device; Build `408` untouched).
 
+---
+
+## 8. `REG-PREPUSH-001` — Permanent Pre-Push Quality Gate & Release Recovery (`Continuity 066 — 2026-12-01`)
+
+- **Latest Published Stable Release Preserved:** **Build `409`** (`v4.18.0-b8b2941efd`, source `db80132a55dbcfb3277d7d944e0fa8dafe17bd8f`, workflow `46511194692` SUCCESS, APK SHA-256 `1dbcedd7bec6916943a885f43a145048d7d5eb329c8d2671ce9cc56f69171b98`, pinned cert `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`; physical install/data preservation `NOT INDEPENDENTLY VERIFIED`).
+- **Failed Remote HEAD Being Recovered:** `967bbaef8cd96e97a7c0eaae005747015e5f1c99` (`CI #179` / `Deploy #101` FAILED on V12 `deniedRouteNotice` popstate/hashchange race + WebKit crash; `main protected=false`).
+- **Completed Root-Cause Corrections (`REG-046` & `REG-047`):**
+  1. **Zero-Timer Navigation Engine (`src/navigation/navigationTransitionEngine.ts` + `NavigationStack.tsx`):** Eliminated the `50ms` `lastReplacedHash` timer hack and `[userRole, activeParams]` effect teardown race; bound `popstate`/`hashchange` once (`[]`) with synchronous refs; fixed unauthorized initial route handling; verified both event orders, duplicate events, Back/Forward, Android Back, StrictMode, and role revocation.
+  2. **Complete URL & `window.history.state` PHI Protection (`urlRouter.ts`, `volatileNavigationStore.ts`, `DeepLinkHandler.ts`, `src/main.tsx`):** Added strict per-route `subTab`/date/`recordId`/filter enum allowlists (`ROUTE_URL_PARAM_POLICY`), validated `window.history.state` on every ingress, moved transient `query` payloads strictly into scoped volatile RAM auto-purged on user/branch/tenant switch, logout, and `pagehide`.
+  3. **Canonical Fail-Closed Pre-Push Gate (`scripts/prepush-gate.mjs` / `npm run gate:prepush` + `.githooks/pre-push` + `.github/workflows/ci.yml`):** Enforces snapshot & lockfile SHA-256 invariance, hygiene, secret scan, version parity, fail-closed prod audit, typecheck, `11/11` catalog parity, deterministic double-build, asset graph, `68+` standalone, `212+` production-import, and `--workers=1 --retries=0` Chromium (`48+`) + WebKit (`48+`) acceptance.
+  4. **GitHub Branch Protection Policy (`docs/engineering/GITHUB_BRANCH_PROTECTION_POLICY.md`):** Owner-ready `main` protection payload & protected release environment rules (`candidate-signing`, `production-release`, `github-pages`).
+- **Honest Gate & Blocker Status (NO PUSH / NO MERGE / NO RELEASE / NO LIVE DB MUTATION):**
+  - Local sandbox lacks `.git` metadata and lacks `libgtk-4`/`libgstreamer` system packages for WebKit, so **WebKit E2E (`48` tests) = `BLOCKED IN SANDBOX`** (must pass on Ubuntu 24.04 CI / authorized isolated environment before Push/Merge approval).
+  - Live Supabase migrations (`20261204000000`, `20261205000000`) = `PREPARED / NOT APPLIED LIVE`.
+  - Physical Android device install/upgrade = `NOT VERIFIED`.
+  - GitHub `main` branch protection = `PENDING OWNER APPLICATION` (`protected=false`).
+
+
 

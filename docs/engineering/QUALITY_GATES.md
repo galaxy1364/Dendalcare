@@ -60,4 +60,20 @@ Executed against the actual production preview server using isolated synthetic c
 | **ENT-015** | Zero Feature Loss Registry | Historical `PR16`, `PR17`, and `PR18` audited in `FEATURE_RECOVERY_REGISTRY.md` with new limbless `Mina Living Tooth` superseding old limb requirements. |
 | **ENT-016** | Global Standards Compliance | Measurable engineering criteria aligned with Apple HIG / iOS 27, Material 3 Adaptive, Fluent, WCAG 2.2 AA, WAI-ARIA APG, DTCG, OWASP ASVS/MASVS, ISO 3950, and HL7 FHIR concepts without unsupported certification claims. |
 | **ENT-017** | 9-Viewport & Web Vitals Matrix | Verified across `320, 360, 390, 430, 600, 768, 1024, 1440, 1920` widths, RTL, Light/Dark, High-Contrast, Reduced Motion/Transparency, and `200%` text scale. |
-| **ENT-018** | Release Governance & Monotonic Identity | Preserve Build `401` baseline, `com.aistudio.auditpro.kxmfzq`, and pinned upload certificate `bc16ca1f...3bc71a`; no automatic push or unverified release claims. |
+| **ENT-018** | Release Governance & Monotonic Identity | Preserve Build `409` latest published stable (and Build `401`/`408` archives), `com.aistudio.auditpro.kxmfzq`, and pinned upload certificate `bc16ca1f...3bc71a`; no automatic push or unverified release claims. |
+
+---
+
+## 3. Permanent Local Pre-Push Quality Gate (`REG-PREPUSH-001` — Mandatory Before Every Push)
+
+Canonical fail-closed command: **`npm run gate:prepush`** (`scripts/prepush-gate.mjs`, wired into `.githooks/pre-push` and mirrored in `.github/workflows/ci.yml`).
+
+1. **Same-SHA Snapshot Invariance:** Captures pre-run and post-run source SHA-256 + `package-lock.json` SHA-256. Any source, config, or dependency edit invalidates prior approval and requires re-execution.
+2. **Minimum Non-Regressing Inventory:**
+   - **Standalone tests:** `>= 68` (`clinic-audit`, `v10-sw-navigation`, `ge0010-version-sync`) + `11` Module Catalog Validator (`validate_catalog.test.cjs`) — reported separately, NEVER conflated.
+   - **Production-Import tests:** `>= 207` baseline (`212` including `REG-PREPUSH-001` navigation race & PHI regression tests).
+   - **Chromium E2E:** `>= 44` baseline (`48` including `navigation-race-and-phi.spec.ts`), executed with **`--workers=1 --retries=0`**.
+   - **WebKit E2E:** `>= 44` baseline (`48` including `navigation-race-and-phi.spec.ts`), executed with **`--workers=1 --retries=0`**.
+3. **Zero-Tolerance Acceptance:** `0` failed tests, `0` unresolved flaky tests, `0` unexplained crashes, `0` unauthorized skips, `0` `|| true` or timeout-inflation bypasses. If sandbox OS lacks WebKit native libraries, `prepush-gate.mjs` fails closed with status **`BLOCKED`** (never `PASS`) until verified in Ubuntu 24.04 / CI.
+4. **Remote Boundary:** Local hooks are bypassable; owner-authorized GitHub Branch Protection + required PR review + required CI + protected release environments (`docs/engineering/GITHUB_BRANCH_PROTECTION_POLICY.md`) are mandatory.
+

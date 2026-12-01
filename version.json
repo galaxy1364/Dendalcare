@@ -6,15 +6,15 @@
   "releaseSequence": 310,
   "androidVersionCode": 310,
   "androidVersionName": "4.18.0",
-  "buildId": "v4.18.0-5e86e3b345",
-  "releaseId": "v4.18.0-5e86e3b345",
-  "contentDigest": "5e86e3b3456b62cb7cdfdb2ce247ce228ebaf7ebc793476f36019cd84ce0dd19",
+  "buildId": "v4.18.0-6ef6d6bcc2",
+  "releaseId": "v4.18.0-6ef6d6bcc2",
+  "contentDigest": "6ef6d6bcc2d11f8f87fdea6926c298c6dc6409fae3f93147650aae7b40e5cba4",
   "packageVersion": "4.18.0",
   "channel": "stable",
-  "publishedAt": "2026-11-30T22:23:45.333Z",
+  "publishedAt": "2026-12-01T09:54:48.315Z",
   "releaseNotes": "نسخه v4.18.0 (انتشار #224) — رفع دائمی خطای کش CDN و Service Worker در آپدیت خودکار، طراحی لبه به لبه (Edge-to-Edge)، لوگوی سه‌بعدی بدون کادر ۷-حالته، و یکپارچه‌سازی کامل انتشار وب و APK امضاشده (GE-0008)",
   "entryScripts": [
-    "./assets/index-DEGrXv9g.js"
+    "./assets/index-Da8o7xFC.js"
   ],
   "entryStyles": [
     "./assets/index-DDY55bKV.css"

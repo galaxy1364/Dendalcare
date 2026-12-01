@@ -51,3 +51,24 @@
   4. Added `--verify-pages-preflight` (`verifyCandidateNotSuperseded` + `waitForUniquePagesArtifact`) before Attempt 1 and before bounded Attempt 2 (`deploy_attempt_2` fails closed with no `continue-on-error`).
   5. Gated `COMPLETED` status (`--record-completion pages-release-completion.json`) strictly after live `--verify-remote` passes.
 - **Regression Gate:** `REG-003` (`V8-16`, `V8-17`, `V8-18`).
+
+### INC-004 — Pre-Push Typecheck Bypass: `TS2300` & `TS2322` Failure (CI `#178` / Deploy `#100`)
+- **Evidence:** Commit `fdc678134dc0edda6b018ba3f023c2684594b78b`, CI Run `46519681016` (FAILED), Deploy Run `46519680988` (FAILED).
+- **Exact Failure:** `TS2300` duplicate bindings and `TS2322` `EffectiveClinicRole` (`unauthorized`) role mismatch across `AppointmentForm.tsx`, `Appointments.tsx`, `Messages.tsx`, `Patients.tsx`, and `DashboardPage.tsx`.
+- **Root Cause:** Unverified changes were pushed directly to `main` (`protected=false`) without executing a fail-closed local pre-push typecheck & PR gate.
+- **Permanent Fix:** Structurally removed duplicate imports and preserved strict fail-closed `EffectiveClinicRole` typing without privilege-widening casts; instituted canonical fail-closed `npm run gate:prepush` (`REG-PREPUSH-001`) and owner-ready GitHub Branch Protection policy (`GITHUB_BRANCH_PROTECTION_POLICY.md`).
+- **Regression Gate:** `REG-046` (`REG-PREPUSH-001`).
+
+### INC-005 — `NavigationStack` `popstate`/`hashchange` Race & WebKit Instability (CI `#179` / Deploy `#101`)
+- **Evidence:** Commit `967bbaef8cd96e97a7c0eaae005747015e5f1c99`, CI Run `46529060892` (FAILED: `84 passed, 2 failed, 2 flaky`), Deploy Run `46529060975` (FAILED: `86 passed, 2 failed`; downstream signing/promotion/Pages jobs skipped). Last stable release remains **Build 409** (`v4.18.0-b8b2941efd`, source `db80132a55dbcfb3277d7d944e0fa8dafe17bd8f`, workflow `46511194692` SUCCESS, APK SHA-256 `1dbcedd7bec6916943a885f43a145048d7d5eb329c8d2671ce9cc56f69171b98`).
+- **Exact Failure:** `V12 membership-only auth fails closed when app_metadata exists without active clinic_membership` timed out waiting for `دسترسی نقش فعلی به بخش «finance» محدود شده است.` on both Chromium and WebKit (including retries), alongside a CI WebKit crash.
+- **Root Cause:**
+  1. `NavigationStack.tsx` bound `popstate`/`hashchange` inside `useEffect(..., [userRole, activeParams])` with a closure-local `50ms` `lastReplacedHash` timer guard. When `popstate` triggered `setActiveParams({})` (new object reference), React tore down and re-registered the effect — wiping `lastReplacedHash` before the browser's queued `hashchange` event fired, which then saw `#/` and executed `setDeniedRouteNotice(null)`.
+  2. Initial unauthorized routes (`#/finance` on boot) silently fell back to `dashboard` without setting `deniedRouteNotice`.
+  3. `navigate()` persisted raw `cleanParams` (including `query` PHI) into `window.history.state`.
+- **Permanent Fix:**
+  1. Extracted pure, deterministic, zero-timer `src/navigation/navigationTransitionEngine.ts` + single-mount `[]` listener + synchronous refs in `NavigationStack.tsx` so `deniedRouteNotice` survives unauthorized initial routes, both `popstate`/`hashchange` orders, duplicate events, Back/Forward, StrictMode, and role revocation until explicit dismissal or distinct authorized navigation.
+  2. Hardened `urlRouter.ts` (`ROUTE_URL_PARAM_POLICY` + `sanitizeHistoryRouteState()`), `volatileNavigationStore.ts`, `DeepLinkHandler.ts`, and `src/main.tsx` so zero PHI enters URL hashes or `window.history.state`.
+  3. Implemented canonical fail-closed `scripts/prepush-gate.mjs` (`npm run gate:prepush`), zero-retry `--workers=1 --retries=0` CI E2E, and targeted regression tests (`tests/ge0036f03-navigation-race-and-phi.test.ts` + `tests/e2e/navigation-race-and-phi.spec.ts`).
+- **Regression Gate:** `REG-046` (`REG-PREPUSH-001`) & `REG-047`.
+

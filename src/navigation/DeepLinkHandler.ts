@@ -1,5 +1,6 @@
 import type { SectionId } from '@/lib/sections';
 import type { AppRouteId } from '@/lib/navigationStack';
+import { getActiveClinicalDraftSessionScope } from '@/design-system/primitives/FormEngine';
 
 export interface DeepLinkPayload {
   section: AppRouteId;
@@ -34,8 +35,39 @@ const VALID_SECTIONS = new Set<AppRouteId>([
   'settings',
 ]);
 
-let pendingDeepLink: DeepLinkPayload | null = null;
+interface ScopedPendingDeepLink {
+  scopeKey: string;
+  payload: DeepLinkPayload;
+}
+
+let pendingDeepLink: ScopedPendingDeepLink | null = null;
 const deepLinkListeners = new Set<(payload: DeepLinkPayload) => void>();
+let deepLinkCleanupBound = false;
+
+function currentSessionScopeKey(): string {
+  const scope = getActiveClinicalDraftSessionScope();
+  return `t:${scope.tenantId}|b:${scope.branchId}|u:${scope.userId}`;
+}
+
+function bindDeepLinkSessionCleanup(): void {
+  if (deepLinkCleanupBound || typeof window === 'undefined') return;
+  deepLinkCleanupBound = true;
+  const clear = () => {
+    pendingDeepLink = null;
+  };
+  window.addEventListener('minadental-user-changed', clear);
+  window.addEventListener('minadental-branch-changed', clear);
+  window.addEventListener('minadental-tenant-changed', clear);
+  window.addEventListener('minadental-auth-changed', (ev: Event) => {
+    const detail = (ev as CustomEvent<{ status?: string }>).detail;
+    if (detail?.status && detail.status !== 'authenticated') {
+      clear();
+    }
+  });
+  window.addEventListener('pagehide', clear);
+}
+
+bindDeepLinkSessionCleanup();
 
 export function validateDeepLink(raw: Partial<DeepLinkPayload> | null | undefined): DeepLinkPayload | null {
   if (!raw || !raw.section || !VALID_SECTIONS.has(raw.section)) return null;
@@ -50,15 +82,18 @@ export function validateDeepLink(raw: Partial<DeepLinkPayload> | null | undefine
 }
 
 /**
- * Deterministic deep-link dispatcher (replaces brittle 45ms setTimeout race):
- * Stores the validated payload so newly mounted routes consume it immediately on mount,
- * and notifies active subscribers synchronously.
+ * Deterministic, session-scoped deep-link dispatcher:
+ * Stores the validated payload strictly bound to the active (tenant, branch, user) scope
+ * in volatile RAM so cross-tenant/user switches NEVER consume stale sensitive payloads.
  */
 export function dispatchDeepLink(raw: DeepLinkPayload): DeepLinkPayload | null {
   const validated = validateDeepLink(raw);
   if (!validated) return null;
 
-  pendingDeepLink = validated;
+  pendingDeepLink = {
+    scopeKey: currentSessionScopeKey(),
+    payload: validated,
+  };
   deepLinkListeners.forEach((cb) => cb(validated));
 
   if (typeof window !== 'undefined') {
@@ -68,15 +103,25 @@ export function dispatchDeepLink(raw: DeepLinkPayload): DeepLinkPayload | null {
 }
 
 export function peekPendingDeepLink(section: AppRouteId): DeepLinkPayload | null {
-  if (pendingDeepLink && pendingDeepLink.section === section) {
-    return pendingDeepLink;
+  if (!pendingDeepLink) return null;
+  if (pendingDeepLink.scopeKey !== currentSessionScopeKey()) {
+    pendingDeepLink = null;
+    return null;
+  }
+  if (pendingDeepLink.payload.section === section) {
+    return pendingDeepLink.payload;
   }
   return null;
 }
 
 export function consumePendingDeepLink(section: AppRouteId): DeepLinkPayload | null {
-  if (pendingDeepLink && pendingDeepLink.section === section) {
-    const val = pendingDeepLink;
+  if (!pendingDeepLink) return null;
+  if (pendingDeepLink.scopeKey !== currentSessionScopeKey()) {
+    pendingDeepLink = null;
+    return null;
+  }
+  if (pendingDeepLink.payload.section === section) {
+    const val = pendingDeepLink.payload;
     pendingDeepLink = null;
     return val;
   }
@@ -98,7 +143,7 @@ export function subscribeDeepLink(
 
   const listener = (payload: DeepLinkPayload) => {
     if (payload.section !== targetSection) return;
-    if (pendingDeepLink?.section === targetSection) {
+    if (pendingDeepLink?.payload.section === targetSection) {
       pendingDeepLink = null;
     }
     handler(payload);

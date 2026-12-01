@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# MinaDental — Local Pre-Push Quality Gate Hook (REG-PREPUSH-001)
+# Enable locally via: git config core.hooksPath .githooks
+#
+# IMPORTANT SECURITY BOUNDARY NOTE:
+# Local Git hooks are developer convenience ONLY and can be bypassed (`--no-verify`).
+# Authoritative enforcement MUST remain configured on GitHub via Branch Protection /
+# Repository Rulesets, required PR reviews, required CI status checks, and protected
+# release environments (see docs/engineering/GITHUB_BRANCH_PROTECTION_POLICY.md).
+
+echo "[MinaDental Pre-Push Hook] Executing canonical fail-closed gate (REG-PREPUSH-001)..."
+npm run gate:prepush

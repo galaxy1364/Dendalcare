@@ -46,15 +46,16 @@ Confirm identical Build Number (`releaseSequence` / `versionCode`) and coherent 
 
 ---
 
-## 5. Definition of Done (DoD) & Triple Verification (`REG-027`)
-A release or code change may be marked **`COMPLETED`** ONLY when `GATE A — Developer`, `GATE B — Clean Production`, and `GATE C — Real User` (see [`docs/engineering/QUALITY_GATES.md`](docs/engineering/QUALITY_GATES.md)) pass on the **identical final source snapshot** and ALL 8 release gates pass:
-1. Code & architecture approved (`GATE A` + `GATE B` + `GATE C` verified on identical snapshot)
-2. Typecheck (`npm run typecheck` with zero `TS2345`), unit/integration tests (`68/68` Standalone + `187/187` Production), asset verification (`npm run verify:assets`), and browser E2E (`44/44` Chromium) green
-3. New monotonic Build Number allocated above all 6 sources
+## 5. Definition of Done (DoD), Permanent Pre-Push Gate (`REG-PREPUSH-001`) & Triple Verification (`REG-027`)
+A release or code change may be marked **`COMPLETED`** ONLY when `npm run gate:prepush` (`REG-PREPUSH-001`), `GATE A — Developer`, `GATE B — Clean Production`, and `GATE C — Real User` (see [`docs/engineering/QUALITY_GATES.md`](docs/engineering/QUALITY_GATES.md)) pass on the **identical final source snapshot** and ALL 8 release gates pass:
+1. Code & architecture approved (`REG-PREPUSH-001` + `GATE A` + `GATE B` + `GATE C` verified on identical snapshot; independent ChatGPT technical review + explicit Owner authorization before Push)
+2. Typecheck (`npm run typecheck` with zero errors), `verify:hygiene`, `verify:catalog` (`11/11`), unit/integration tests (`68+` Standalone + `212+` Production), asset verification (`npm run verify:assets`), and zero-retry browser E2E (`48+` Chromium & `48+` WebKit with `--workers=1 --retries=0`) green
+3. New monotonic Build Number allocated strictly above Build `409` and all 6 authoritative sources
 4. Signed artifact built & verified with pinned official certificate (`bc16ca1f...`) + APK SHA-256
 5. Real in-place upgrade tested from prior installed version -> new build without uninstall
 6. Web/PWA and Android APK build identities synchronized (zero stale race)
 7. Installed version confirmed post-boot / post-install
 8. User clinical/financial records, drafts, and offline queues 100% preserved
 
-Any unverified gate (e.g., private keystore absent in sandbox, no physical device/ADB in sandbox, WebKit CI pending on `ubuntu-24.04`) MUST be reported explicitly as **`BLOCKED`** or **`NOT RUN`**.
+Any unverified gate (e.g., private keystore absent in sandbox, no physical device/ADB in sandbox, WebKit E2E blocked in local container lacking GTK-4/GStreamer, GitHub branch protection pending owner application per `docs/engineering/GITHUB_BRANCH_PROTECTION_POLICY.md`) MUST be reported explicitly as **`BLOCKED`** or **`NOT RUN`**.
+

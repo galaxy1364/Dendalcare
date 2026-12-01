@@ -39,6 +39,9 @@ jobs:
             exit 1
           fi
 
+      - name: Verify repository hygiene (no tracked browser caches)
+        run: npm run verify:hygiene
+
       - name: Verify Web <-> Android version parity
         run: npm run sync:version:check
 
@@ -47,6 +50,9 @@ jobs:
 
       - name: TypeScript typecheck
         run: npm run typecheck
+
+      - name: Verify Module Manifest & Capability Catalog Parity
+        run: npm run verify:catalog
 
       - name: Extract release sequence from version.json
         id: seq
@@ -73,5 +79,5 @@ jobs:
       - name: Install Playwright browsers (Chromium & WebKit on Ubuntu 24.04)
         run: npx playwright install --with-deps chromium webkit
 
-      - name: Run release gate E2E (Chromium + WebKit)
-        run: npm run test:e2e
+      - name: Run release gate E2E (Chromium + WebKit, zero retries for strict acceptance)
+        run: npm run test:e2e -- --workers=1 --retries=0

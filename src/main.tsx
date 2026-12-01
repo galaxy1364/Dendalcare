@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { appBootstrap, markModuleEvaluated, sanitizeLogMessage } from './app/bootstrapState';
 import { RootErrorBoundary } from './components/RootErrorBoundary';
+import { sanitizeHistoryRouteState } from './navigation/urlRouter';
 import './index.css';
 
 // V8.1 Boot Milestone 1: Entry module successfully evaluated
@@ -13,7 +14,11 @@ if (typeof window !== 'undefined') {
     const bootUrl = new URL(window.location.href);
     if (bootUrl.searchParams.has('_sw_reload')) {
       bootUrl.searchParams.delete('_sw_reload');
-      window.history.replaceState(window.history.state, '', bootUrl.toString());
+      window.history.replaceState(
+        sanitizeHistoryRouteState(window.history.state),
+        '',
+        bootUrl.toString()
+      );
     }
   } catch {
     // Best-effort URL cleanup
