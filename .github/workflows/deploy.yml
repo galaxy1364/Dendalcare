@@ -56,6 +56,9 @@ jobs:
             exit 1
           fi
 
+      - name: Verify repository hygiene (no tracked browser caches)
+        run: npm run verify:hygiene
+
       - name: Verify Web <-> Android version parity before build
         run: npm run sync:version:check
 
@@ -81,6 +84,9 @@ jobs:
 
       - name: Mandatory Pre-Deploy TypeScript Typecheck
         run: npm run typecheck
+
+      - name: Mandatory Pre-Deploy Module Manifest & Capability Catalog Parity
+        run: npm run verify:catalog
 
       - name: Mandatory Deterministic Double-Build & Signed Release Gate (CI Identity)
         id: build
@@ -121,8 +127,18 @@ jobs:
       - name: Install Playwright Browsers (Chromium & WebKit on Ubuntu 24.04)
         run: npx playwright install --with-deps chromium webkit
 
-      - name: Mandatory Pre-Deploy Real Browser E2E Verification
-        run: npm run test:e2e
+      - name: Mandatory Pre-Deploy Real Browser E2E Verification (workers=1 retries=0 fail-closed)
+        run: npm run test:e2e -- --workers=1 --retries=0
+
+      - name: Upload Playwright diagnostics (traces & HTML report) on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-playwright-diagnostics-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
 
       - name: Upload verified Web PWA dist bundle for synchronized deployment
         uses: actions/upload-artifact@v4

@@ -332,10 +332,45 @@ export async function runAllGe0036f03NavigationAndPrePushTests(): Promise<Ge0036
         const regSrc = fs.readFileSync(path.join(ROOT, 'docs/engineering/REGRESSION_REGISTRY.md'), 'utf8');
         assert(regSrc.includes('REG-001') && regSrc.includes('REG-045') && regSrc.includes('REG-046') && regSrc.includes('REG-047'), 'REGRESSION_REGISTRY.md must preserve REG-001..REG-045 and register REG-046 & REG-047');
         const incSrc = fs.readFileSync(path.join(ROOT, 'docs/engineering/RELEASE_INCIDENTS.md'), 'utf8');
-        assert(incSrc.includes('Build 409') && incSrc.includes('INC-004') && incSrc.includes('INC-005'), 'RELEASE_INCIDENTS.md must record Build 409, INC-004 (CI #178/Deploy #100), and INC-005 (CI #179/Deploy #101)');
+        assert(incSrc.includes('Build 409') && incSrc.includes('INC-004') && incSrc.includes('INC-005') && incSrc.includes('INC-006'), 'RELEASE_INCIDENTS.md must record Build 409, INC-004, INC-005, and INC-006');
+      }
+    )
+  );
+
+  // 6. Strict fail-closed CI/Deploy/Playwright synchronization + WebKit pagehide resource teardown invariants
+  results.push(
+    await runCase(
+      'REG-PREPUSH-001 #6 (INC-006): Synchronized zero-retry Playwright/CI/Deploy gates, bypass-free prepush-gate.mjs & WebKit pagehide resource teardown verified',
+      () => {
+        const pwCfg = fs.readFileSync(path.join(ROOT, 'playwright.config.ts'), 'utf8');
+        assert(pwCfg.includes('retries: 0') && pwCfg.includes('workers: 1'), 'playwright.config.ts must enforce workers: 1 and retries: 0 unconditionally');
+        assert(!pwCfg.includes('process.env.CI ? 1'), 'playwright.config.ts MUST NOT enable retries in CI');
+
+        const ciYml = fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+        const deployYml = fs.readFileSync(path.join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
+        for (const [name, yml] of [['ci.yml', ciYml], ['deploy.yml', deployYml]] as const) {
+          assert(yml.includes('npm run verify:hygiene'), `${name} must run verify:hygiene`);
+          assert(yml.includes('npm run verify:catalog'), `${name} must run verify:catalog`);
+          assert(yml.includes('ci-release-gate.mjs --compare'), `${name} must enforce deterministic double-build comparison`);
+          assert(yml.includes('--workers=1 --retries=0'), `${name} must run Playwright with --workers=1 --retries=0`);
+        }
+
+        const gateSrc = fs.readFileSync(path.join(ROOT, 'scripts/prepush-gate.mjs'), 'utf8');
+        assert(!gateSrc.includes('--allow-sandbox-blocked-report'), 'prepush-gate.mjs MUST NOT expose report-only bypass flags');
+        assert(gateSrc.includes('writeRawLog') && gateSrc.includes('MIN_INVENTORY'), 'prepush-gate.mjs must persist full raw logs and enforce minimum inventory counts fail-closed');
+
+        const dataVaultSrc = fs.readFileSync(path.join(ROOT, 'src/lib/dataVault.ts'), 'utf8');
+        const cloudSyncSrc = fs.readFileSync(path.join(ROOT, 'src/lib/cloudSyncEngine.ts'), 'utf8');
+        const draftVaultSrc = fs.readFileSync(path.join(ROOT, 'src/services/security/clinicalDraftVault.ts'), 'utf8');
+        const coordSrc = fs.readFileSync(path.join(ROOT, 'src/services/updates/coordinator.ts'), 'utf8');
+        assert(dataVaultSrc.includes('closeVaultDbConnection') && dataVaultSrc.includes("'pagehide'"), 'dataVault.ts must pool IndexedDB connection and close on pagehide');
+        assert(cloudSyncSrc.includes('teardownGlobalCloudSync') && cloudSyncSrc.includes("getRuntimeAuthStatus() === 'authenticated'"), 'cloudSyncEngine.ts must gate remote realtime behind auth and tear down on pagehide');
+        assert(draftVaultSrc.includes('closeVaultBroadcastChannel') && draftVaultSrc.includes("'pagehide'"), 'clinicalDraftVault.ts must close BroadcastChannel on pagehide');
+        assert(coordSrc.includes('this.broadcastChannel.close()'), 'UpdateCoordinator must close BroadcastChannel on pagehide');
       }
     )
   );
 
   return results;
 }
+

@@ -301,16 +301,46 @@ test.describe('GE-0035 Global Premium Adaptive Shell — Deterministic Real-Brow
   test('9-Viewport Matrix (320px..1920px): Zero horizontal overflow & permanent PriorityAction across all breakpoints', async ({
     page,
   }) => {
+    const pageErrors: string[] = [];
+    let crashedAtViewport: string | null = null;
+    let activeViewport = 'init';
+    page.on('pageerror', (err) => pageErrors.push(`[${activeViewport}] ${String(err)}`));
+    page.on('crash', () => {
+      crashedAtViewport = activeViewport;
+    });
+
+    const viewportTelemetry: Array<{
+      name: string;
+      overflowX: number;
+      domNodes: number;
+      usedJsHeapMb: number | null;
+    }> = [];
+
     for (const vp of MATRIX_VIEWPORTS) {
+      activeViewport = vp.name;
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/', { waitUntil: 'networkidle' });
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
       await waitForAppReady(page);
 
-      const overflowX = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-      );
-      expect(overflowX, `Horizontal overflow at ${vp.name}`).toBeLessThanOrEqual(1);
+      const snapshot = await page.evaluate(() => {
+        const perfMem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
+        return {
+          overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          domNodes: document.getElementsByTagName('*').length,
+          usedJsHeapMb: perfMem ? Math.round((perfMem.usedJSHeapSize / (1024 * 1024)) * 10) / 10 : null,
+        };
+      });
+      viewportTelemetry.push({ name: vp.name, ...snapshot });
+
+      expect(
+        crashedAtViewport,
+        `Browser page crashed at viewport ${crashedAtViewport}; telemetry=${JSON.stringify(viewportTelemetry)}`
+      ).toBeNull();
+      expect(snapshot.overflowX, `Horizontal overflow at ${vp.name}`).toBeLessThanOrEqual(1);
       await expect(page.getByTestId('dashboard_priority_action')).toBeVisible();
     }
+
+    expect(viewportTelemetry.length).toBe(9);
+    expect(pageErrors, `Page errors during 9-viewport matrix: ${pageErrors.join(' | ')}`).toEqual([]);
   });
 });

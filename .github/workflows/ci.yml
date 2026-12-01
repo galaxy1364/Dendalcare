@@ -60,7 +60,7 @@ jobs:
           SEQ=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/version.json", "utf8")).releaseSequence || 309)')
           echo "value=$SEQ" >> "$GITHUB_OUTPUT"
 
-      - name: Production build (CI verification identity)
+      - name: Deterministic double-build & CI identity parity check
         env:
           MINA_RELEASE_SEQUENCE: ${{ steps.seq.outputs.value }}
           MINA_RELEASE_CHANNEL: 'staging'
@@ -68,6 +68,11 @@ jobs:
         run: |
           npm run sync:version
           npm run build
+          rm -rf dist-check-a
+          cp -r dist dist-check-a
+          npm run build
+          node scripts/ci-release-gate.mjs --compare dist-check-a dist
+          rm -rf dist-check-a
           node scripts/ci-release-gate.mjs --verify-local dist --require-ci-origin --verify-parity
 
       - name: Verify inline JS syntax, subpath asset graph, 404.html & font magic bytes
@@ -79,5 +84,15 @@ jobs:
       - name: Install Playwright browsers (Chromium & WebKit on Ubuntu 24.04)
         run: npx playwright install --with-deps chromium webkit
 
-      - name: Run release gate E2E (Chromium + WebKit, zero retries for strict acceptance)
+      - name: Run release gate E2E (Chromium + WebKit, workers=1 retries=0 strict acceptance)
         run: npm run test:e2e -- --workers=1 --retries=0
+
+      - name: Upload Playwright diagnostics (traces & HTML report) on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-playwright-diagnostics-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

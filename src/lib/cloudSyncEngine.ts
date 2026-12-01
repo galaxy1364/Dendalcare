@@ -5,6 +5,7 @@ import {
   ACTIVE_TENANT_ID,
   generateSaltHex,
   getActiveBranchId,
+  getRuntimeAuthStatus,
   hashSecretSync,
   hashSecretWithSalt,
   verifySaltedSecret,
@@ -361,9 +362,51 @@ export type SyncBroadcastPayload = {
 
 let globalChannel: ReturnType<typeof supabase.channel> | null = null;
 let localBus: BroadcastChannel | null = null;
+let syncLifecycleBound = false;
+
+export function teardownGlobalCloudSync(): void {
+  if (localBus) {
+    try {
+      localBus.onmessage = null;
+      localBus.close();
+    } catch {
+      // ignore
+    }
+    localBus = null;
+  }
+  if (globalChannel) {
+    try {
+      void supabase.removeChannel(globalChannel);
+    } catch {
+      // ignore
+    }
+    globalChannel = null;
+  }
+}
+
+function bindSyncLifecycleCleanup(): void {
+  if (syncLifecycleBound || typeof window === 'undefined') return;
+  syncLifecycleBound = true;
+  window.addEventListener('pagehide', teardownGlobalCloudSync);
+  window.addEventListener('minadental-auth-changed', (ev: Event) => {
+    const detail = (ev as CustomEvent<{ status?: string }>).detail;
+    if (detail?.status && detail.status !== 'authenticated') {
+      if (globalChannel) {
+        try {
+          void supabase.removeChannel(globalChannel);
+        } catch {
+          // ignore
+        }
+        globalChannel = null;
+      }
+    }
+  });
+}
 
 function ensureSyncChannels() {
   if (typeof window === 'undefined') return;
+  bindSyncLifecycleCleanup();
+
   if (!localBus && 'BroadcastChannel' in window) {
     try {
       localBus = new BroadcastChannel('minadental_realtime_bus_v4');
@@ -377,7 +420,8 @@ function ensureSyncChannels() {
     }
   }
 
-  if (!globalChannel) {
+  // Only open remote Supabase Realtime presence/broadcast WebSocket when server auth is active
+  if (!globalChannel && getRuntimeAuthStatus() === 'authenticated') {
     try {
       const currentUser = getActiveClinicUser();
       globalChannel = supabase.channel('minadental_global_sync_v4', {

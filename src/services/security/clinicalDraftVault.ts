@@ -528,7 +528,24 @@ function applyCrossTabPurgeSignal(msg: VaultBroadcastMessage): void {
   }
 }
 
+let vaultBroadcastPageHideBound = false;
+
+function closeVaultBroadcastChannel(): void {
+  if (!vaultBroadcastChannel) return;
+  try {
+    vaultBroadcastChannel.onmessage = null;
+    vaultBroadcastChannel.close();
+  } catch {
+    // ignore close errors
+  }
+  vaultBroadcastChannel = null;
+}
+
 function ensureVaultBroadcastChannel(): void {
+  if (!vaultBroadcastPageHideBound && typeof window !== 'undefined') {
+    vaultBroadcastPageHideBound = true;
+    window.addEventListener('pagehide', closeVaultBroadcastChannel);
+  }
   if (vaultBroadcastChannel) return;
   try {
     if (typeof BroadcastChannel !== 'function') return;

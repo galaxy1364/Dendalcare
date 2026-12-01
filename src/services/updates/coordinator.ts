@@ -1381,6 +1381,27 @@ export class UpdateCoordinator {
         this.activeAbortController?.abort();
         this.activeAbortController = null;
         this.broadcastBusyState('TAB_CLOSING');
+        if (this.pollTimer) {
+          clearTimeout(this.pollTimer);
+          this.pollTimer = null;
+        }
+        if (this.deferTimer) {
+          clearTimeout(this.deferTimer);
+          this.deferTimer = null;
+        }
+        if (this.heartbeatTimer) {
+          clearInterval(this.heartbeatTimer);
+          this.heartbeatTimer = null;
+        }
+        if (this.broadcastChannel) {
+          try {
+            this.broadcastChannel.onmessage = null;
+            this.broadcastChannel.close();
+          } catch {
+            // ignore close failures
+          }
+          this.broadcastChannel = null;
+        }
       };
       this.boundNativeResumeHandler = () => {
         if (this.isOnline()) {
@@ -1389,9 +1410,14 @@ export class UpdateCoordinator {
         }
       };
       this.boundPageShowHandler = (ev: PageTransitionEvent) => {
-        if (ev.persisted && this.isOnline()) {
-          void this.tryResumeDeferredActivation();
-          void this.checkForUpdates('visibility');
+        if (ev.persisted) {
+          if (this.started && !this.pollTimer) {
+            this.scheduleNextPoll();
+          }
+          if (this.isOnline()) {
+            void this.tryResumeDeferredActivation();
+            void this.checkForUpdates('visibility');
+          }
         }
       };
 

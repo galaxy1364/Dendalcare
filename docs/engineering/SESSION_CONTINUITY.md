@@ -119,5 +119,18 @@ Based on live 19-route Build `#408` geometry inspection (`390px`, `320px+200%`, 
   - Physical Android device install/upgrade = `NOT VERIFIED`.
   - GitHub `main` branch protection = `PENDING OWNER APPLICATION` (`protected=false`).
 
+---
+
+## 9. `P0 STRICT RELEASE RECOVERY` — `INC-006` Resolution (`Continuity 067 — 2026-12-01`)
+
+- **Inspected Rejected HEAD:** `6e6fb900fb3872088f92a722a073309f3b23d76f` (`CI #180` = `93/96` E2E, 3 failed; `Deploy #102` = `94/96` E2E, 2 failed).
+- **Preserved Stable Baseline:** **Build `409`** (`v4.18.0-b8b2941efd`, `db80132a55dbcfb3277d7d944e0fa8dafe17bd8f`, official signing cert `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`).
+- **Completed Structural Fixes:**
+  1. **TASK 01 — Navigation Integrity:** Fixed `navigationTransitionEngine.ts` unauthorized duplicate-echo handling (preserving `deniedRouteNotice='finance'` across paired `hashchange` to `#/`), synced `OmniRoute` on initial redirect, scoped overlay Back interception strictly to `popstate` (covering both `overlayStack` and `AppProviders`), and expanded `tests/e2e/navigation-race-and-phi.spec.ts` to 5 real-browser tests covering explicit restricted `assistant` boot, live membership-only auth hydration revocation on `#/finance`, overlay Back, PHI scrubbing, Appointments V1/V2 pilot, and 320px narrow geometry.
+  2. **TASK 02 — WebKit Stability:** Eliminated `dataVault.ts` `IDBDatabase` connection leak (`90+` unclosed handles across 9 reloads -> 1 pooled connection closed on `pagehide`), gated `cloudSyncEngine.ts` remote Realtime behind `authenticated` status with `pagehide` teardown, closed `clinicalDraftVault.ts` & `UpdateCoordinator` `BroadcastChannel`/timers on `pagehide`, rAF-coalesced `QBankTile` `ResizeObserver`, and added full `crash`/`pageerror`/DOM/memory telemetry across all 9 viewports in `tests/e2e/ge0035-adaptive-shell.spec.ts`.
+  3. **TASK 03 — Synchronized Fail-Closed Gates:** Enforced `workers: 1, retries: 0` globally in `playwright.config.ts`, synchronized `ci.yml`, `deploy.yml`, and bypass-free `scripts/prepush-gate.mjs` (complete raw logs per step, fail-closed minimum inventory enforcement `11/68/212+/48+/48+`, non-zero exit code on any failure or blocked browser, pre/post SHA-256 snapshot invariance).
+- **Release Governance:** **NO PUSH, NO MERGE, NO RELEASE, NO LIVE DB MUTATION.** Pending independent ChatGPT audit and Ubuntu 24.04 WebKit E2E (`49/49` with `workers=1, retries=0`).
+
+
 
 

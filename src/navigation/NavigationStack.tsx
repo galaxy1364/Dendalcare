@@ -164,13 +164,14 @@ export function NavigationProvider({
   userRoleRef.current = userRole;
   overlayBackRef.current = onBeforeOverlayBack;
 
-  // Hydrate initial sanitized URL, history.state, and optional deep-link on mount (StrictMode-safe)
+  // Hydrate initial sanitized URL, history.state, OmniRoute, and optional deep-link on mount (StrictMode-safe)
   useEffect(() => {
     const snap = snapshotRef.current;
     if (initialResolution.shouldDispatchDeepLink && Object.values(snap.activeParams).some((v) => v !== undefined)) {
       dispatchDeepLink({ section: snap.activeRoute, ...snap.activeParams });
     }
     if (initialResolution.shouldReplaceHistory) {
+      OmniRoute.navigate(snap.activeRoute as SectionId);
       safeReplaceHistory(
         {
           minadental: true,
@@ -366,7 +367,7 @@ export function NavigationProvider({
     if (typeof window === 'undefined') return;
 
     const handleBrowserNavigation = (eventType: 'popstate' | 'hashchange', ev?: PopStateEvent) => {
-      if (overlayBackRef.current?.()) {
+      if (eventType === 'popstate' && (dismissTopOverlayOnSystemBack() || overlayBackRef.current?.())) {
         const cur = snapshotRef.current;
         const safeParams = sanitizeHistoryParamsForRoute(cur.activeRoute, cur.activeParams);
         safePushHistory(

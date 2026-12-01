@@ -124,7 +124,9 @@ export function QBankTile({
   useEffect(() => {
     const el = cardRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const update = () => {
+    let rafId: number | null = null;
+    const measure = () => {
+      rafId = null;
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
         const w = Math.round(rect.width);
@@ -132,10 +134,17 @@ export function QBankTile({
         setBoxSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
       }
     };
-    update();
-    const ro = new ResizeObserver(update);
+    const scheduleMeasure = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(measure);
+    };
+    measure();
+    const ro = new ResizeObserver(scheduleMeasure);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, []);
 
   const effectiveDark = darkColor || color;

@@ -426,11 +426,40 @@ export function computeIntegrityChecksum(input: string): string {
   return 'CHK-' + (hash >>> 0).toString(16).toUpperCase().padStart(8, '0');
 }
 
+let cachedVaultDb: IDBDatabase | null = null;
+let cachedVaultDbPromise: Promise<IDBDatabase | null> | null = null;
+let vaultPageHideBound = false;
+
+export function closeVaultDbConnection(): void {
+  if (cachedVaultDb) {
+    try {
+      cachedVaultDb.close();
+    } catch {
+      // ignore close failures
+    }
+    cachedVaultDb = null;
+  }
+  cachedVaultDbPromise = null;
+}
+
+function bindVaultPageHideCleanup(): void {
+  if (vaultPageHideBound || typeof window === 'undefined') return;
+  vaultPageHideBound = true;
+  window.addEventListener('pagehide', closeVaultDbConnection);
+}
+
 function openVaultDb(): Promise<IDBDatabase | null> {
   if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
     return Promise.resolve(null);
   }
-  return new Promise((resolve) => {
+  bindVaultPageHideCleanup();
+  if (cachedVaultDb) {
+    return Promise.resolve(cachedVaultDb);
+  }
+  if (cachedVaultDbPromise) {
+    return cachedVaultDbPromise;
+  }
+  cachedVaultDbPromise = new Promise((resolve) => {
     try {
       const req = indexedDB.open(IDB_NAME, IDB_VERSION);
       req.onupgradeneeded = () => {
@@ -449,12 +478,34 @@ function openVaultDb(): Promise<IDBDatabase | null> {
           store.createIndex('table', 'table', { unique: false });
         }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        const db = req.result;
+        cachedVaultDb = db;
+        db.onversionchange = () => {
+          closeVaultDbConnection();
+        };
+        db.onclose = () => {
+          if (cachedVaultDb === db) {
+            cachedVaultDb = null;
+            cachedVaultDbPromise = null;
+          }
+        };
+        resolve(db);
+      };
+      req.onerror = () => {
+        cachedVaultDbPromise = null;
+        resolve(null);
+      };
+      req.onblocked = () => {
+        cachedVaultDbPromise = null;
+        resolve(null);
+      };
     } catch {
+      cachedVaultDbPromise = null;
       resolve(null);
     }
   });
+  return cachedVaultDbPromise;
 }
 
 /** Mirror a Supabase table into IndexedDB scoped strictly by tenant/branch/user and encrypted for sensitive tables */
