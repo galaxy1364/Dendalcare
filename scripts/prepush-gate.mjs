@@ -46,9 +46,17 @@ const SKIP_DIRS = new Set([
   '.git',
   'build',
   '.gradle',
+  '.build-outputs',
+  'artifacts-ge0029',
   'test-results',
   'playwright-report',
   '.cache',
+]);
+
+const GENERATED_ROOT_MIRRORS = new Set([
+  'version.json',
+  'sw.js',
+  'manifest.json',
 ]);
 
 function sha256File(filePath) {
@@ -58,12 +66,13 @@ function sha256File(filePath) {
 function computeSourceSnapshotFingerprint() {
   const hash = crypto.createHash('sha256');
   const files = [];
+  const fileHashes = new Map();
   function walk(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (SKIP_DIRS.has(entry.name)) continue;
       const full = path.join(dir, entry.name);
       const rel = path.relative(ROOT, full);
-      if (rel === 'app/src/main/assets/www' || rel === 'version.json') continue;
+      if (rel === 'app/src/main/assets/www' || GENERATED_ROOT_MIRRORS.has(rel)) continue;
       if (entry.isDirectory()) {
         walk(full);
       } else if (entry.isFile()) {
@@ -74,11 +83,14 @@ function computeSourceSnapshotFingerprint() {
   walk(ROOT);
   files.sort();
   for (const rel of files) {
+    const content = fs.readFileSync(path.join(ROOT, rel));
+    const fileSha = crypto.createHash('sha256').update(content).digest('hex');
+    fileHashes.set(rel, fileSha);
     hash.update(`${rel}\0`);
-    hash.update(fs.readFileSync(path.join(ROOT, rel)));
+    hash.update(content);
     hash.update('\0');
   }
-  return { fileCount: files.length, sha256: hash.digest('hex') };
+  return { fileCount: files.length, sha256: hash.digest('hex'), fileHashes };
 }
 
 function ensureRawLogDir() {
@@ -423,6 +435,20 @@ function main() {
   // [15] Pre/post source snapshot fingerprint consistency (FAIL-CLOSED)
   const snapshotAfter = computeSourceSnapshotFingerprint();
   const snapshotStable = snapshotBefore.sha256 === snapshotAfter.sha256;
+  const driftedFiles = [];
+  if (!snapshotStable) {
+    const allPaths = new Set([
+      ...snapshotBefore.fileHashes.keys(),
+      ...snapshotAfter.fileHashes.keys(),
+    ]);
+    for (const rel of Array.from(allPaths).sort()) {
+      const b = snapshotBefore.fileHashes.get(rel);
+      const a = snapshotAfter.fileHashes.get(rel);
+      if (b !== a) {
+        driftedFiles.push(`${rel} (before=${b ?? 'ABSENT'}, after=${a ?? 'ABSENT'})`);
+      }
+    }
+  }
   steps.push({
     id: '15',
     label: 'Same-SHA source snapshot invariance check',
@@ -430,10 +456,16 @@ function main() {
     status: snapshotStable ? 'PASS' : 'FAIL',
     exitCode: snapshotStable ? 0 : 1,
     durationMs: 0,
+    driftedFiles,
     rawLogPath: writeRawLog(
       '15',
       'compare pre/post source sha256',
-      `before=${snapshotBefore.sha256} (${snapshotBefore.fileCount} files)\nafter=${snapshotAfter.sha256} (${snapshotAfter.fileCount} files)\nstable=${snapshotStable}`,
+      [
+        `before=${snapshotBefore.sha256} (${snapshotBefore.fileCount} files)`,
+        `after=${snapshotAfter.sha256} (${snapshotAfter.fileCount} files)`,
+        `stable=${snapshotStable}`,
+        ...(driftedFiles.length > 0 ? ['driftedFiles:', ...driftedFiles] : []),
+      ].join('\n'),
       '',
       snapshotStable ? 0 : 1
     ),
@@ -472,8 +504,8 @@ function writeReport(steps, snapshotBefore, snapshotAfter, lockfileSha256, gitHe
     nodeVersion: process.version,
     gitHead,
     lockfileSha256,
-    sourceSnapshotBefore: snapshotBefore,
-    sourceSnapshotAfter: snapshotAfter,
+    sourceSnapshotBefore: { fileCount: snapshotBefore.fileCount, sha256: snapshotBefore.sha256 },
+    sourceSnapshotAfter: { fileCount: snapshotAfter.fileCount, sha256: snapshotAfter.sha256 },
     sourceSnapshotStable: snapshotBefore.sha256 === snapshotAfter.sha256,
     inventory,
     rawLogDir: RAW_LOG_DIR,
