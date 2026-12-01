@@ -1,5 +1,11 @@
 import { getOfflineQueue } from '@/lib/offlineQueue';
 import { sanitizeLogMessage } from '@/app/bootstrapState';
+import {
+  createSafeBroadcastChannel,
+  hasWindowAddEventListener,
+  hasWindowRemoveEventListener,
+  safeDispatchWindowEvent,
+} from '@/platform/browserCapabilities';
 import type {
   AuthoritativeReleaseManifest,
   CandidateReleaseRecord,
@@ -559,13 +565,7 @@ export class UpdateCoordinator {
         `Verified runtime=${handshake.runtimeBuildId} worker=${handshake.workerBuildId ?? 'none'}`
       );
 
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('minadental-release-upgraded', {
-            detail: this.getSnapshot().installed,
-          })
-        );
-      }
+      safeDispatchWindowEvent('minadental-release-upgraded', this.getSnapshot().installed);
       this.config.onBootVerifiedInstalled?.(this.getSnapshot());
       return this.getSnapshot();
     }
@@ -1297,9 +1297,9 @@ export class UpdateCoordinator {
     if (this.started) return () => this.stop();
     this.started = true;
 
-    if (typeof BroadcastChannel !== 'undefined') {
+    this.broadcastChannel = createSafeBroadcastChannel(BROADCAST_CHANNEL_NAME);
+    if (this.broadcastChannel) {
       try {
-        this.broadcastChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
         this.broadcastChannel.onmessage = (ev: MessageEvent<BroadcastMessage>) => {
           const msg = ev.data;
           if (!msg || msg.tabId === this.tabId) return;
@@ -1421,15 +1421,19 @@ export class UpdateCoordinator {
         }
       };
 
-      document.addEventListener('visibilitychange', this.boundVisibilityHandler);
-      window.addEventListener('focus', this.boundFocusHandler);
-      window.addEventListener('online', this.boundOnlineHandler);
-      window.addEventListener('offline', this.boundOfflineHandler);
-      window.addEventListener('minadental:sw-update-available', this.boundSwUpdateHandler);
-      window.addEventListener('minadental-offline-queue-changed', this.boundStorageQueueHandler);
-      window.addEventListener('pagehide', this.boundPageHideHandler);
-      window.addEventListener('minadental:native-resume', this.boundNativeResumeHandler);
-      window.addEventListener('pageshow', this.boundPageShowHandler as EventListener);
+      if (typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', this.boundVisibilityHandler);
+      }
+      if (hasWindowAddEventListener()) {
+        window.addEventListener('focus', this.boundFocusHandler);
+        window.addEventListener('online', this.boundOnlineHandler);
+        window.addEventListener('offline', this.boundOfflineHandler);
+        window.addEventListener('minadental:sw-update-available', this.boundSwUpdateHandler);
+        window.addEventListener('minadental-offline-queue-changed', this.boundStorageQueueHandler);
+        window.addEventListener('pagehide', this.boundPageHideHandler);
+        window.addEventListener('minadental:native-resume', this.boundNativeResumeHandler);
+        window.addEventListener('pageshow', this.boundPageShowHandler as EventListener);
+      }
     }
 
     // Post-boot verification first, then startup discovery check
@@ -1459,10 +1463,10 @@ export class UpdateCoordinator {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
-    if (typeof document !== 'undefined' && this.boundVisibilityHandler) {
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function' && this.boundVisibilityHandler) {
       document.removeEventListener('visibilitychange', this.boundVisibilityHandler);
     }
-    if (typeof window !== 'undefined') {
+    if (hasWindowRemoveEventListener()) {
       if (this.boundFocusHandler) window.removeEventListener('focus', this.boundFocusHandler);
       if (this.boundOnlineHandler) window.removeEventListener('online', this.boundOnlineHandler);
       if (this.boundOfflineHandler) window.removeEventListener('offline', this.boundOfflineHandler);

@@ -23,6 +23,11 @@ import {
   SUPABASE_PROJECT_REF,
   type TableName,
 } from '@/lib/supabaseCore';
+import {
+  hasIndexedDbCapability,
+  safeAddWindowListener,
+  safeDispatchWindowEvent,
+} from '@/platform/browserCapabilities';
 
 export const ALL_CLINIC_TABLES: TableName[] = [
   'patients',
@@ -443,13 +448,14 @@ export function closeVaultDbConnection(): void {
 }
 
 function bindVaultPageHideCleanup(): void {
-  if (vaultPageHideBound || typeof window === 'undefined') return;
-  vaultPageHideBound = true;
-  window.addEventListener('pagehide', closeVaultDbConnection);
+  if (vaultPageHideBound) return;
+  if (safeAddWindowListener('pagehide', closeVaultDbConnection)) {
+    vaultPageHideBound = true;
+  }
 }
 
 function openVaultDb(): Promise<IDBDatabase | null> {
-  if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
+  if (!hasIndexedDbCapability()) {
     return Promise.resolve(null);
   }
   bindVaultPageHideCleanup();
@@ -710,7 +716,7 @@ export async function archiveDeletedRecord(
   }
 
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('minadental-vault-updated', { detail: entry }));
+    safeDispatchWindowEvent('minadental-vault-updated', entry);
   }
 
   return entry;
@@ -808,7 +814,7 @@ export async function restoreArchivedRecord(
     }
 
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('minadental-vault-updated', { detail: updated }));
+      safeDispatchWindowEvent('minadental-vault-updated', updated);
     }
 
     return {

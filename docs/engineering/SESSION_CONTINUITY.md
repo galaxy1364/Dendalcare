@@ -131,6 +131,19 @@ Based on live 19-route Build `#408` geometry inspection (`390px`, `320px+200%`, 
   3. **TASK 03 — Synchronized Fail-Closed Gates:** Enforced `workers: 1, retries: 0` globally in `playwright.config.ts`, synchronized `ci.yml`, `deploy.yml`, and bypass-free `scripts/prepush-gate.mjs` (complete raw logs per step, fail-closed minimum inventory enforcement `11/68/212+/48+/48+`, non-zero exit code on any failure or blocked browser, pre/post SHA-256 snapshot invariance).
 - **Release Governance:** **NO PUSH, NO MERGE, NO RELEASE, NO LIVE DB MUTATION.** Pending independent ChatGPT audit and Ubuntu 24.04 WebKit E2E (`49/49` with `workers=1, retries=0`).
 
+---
+
+## 10. `P0 INCIDENT RECOVERY 004` — `INC-007` Resolution (`Continuity 068 — 2026-12-01`)
+
+- **Inspected Rejected HEAD:** `7bdd052c2bd00aeaab880bfc90acc1de6062eb48` (`CI #181` run `46701365258` FAILED, `Deploy #103` run `46701365213` FAILED on `TypeError: window.addEventListener is not a function`).
+- **Preserved Stable Baseline:** **Build `409`** (`v4.18.0-b8b2941efd`, `db80132a55dbcfb3277d7d944e0fa8dafe17bd8f`, official signing cert `bc16ca1f6842f61a428cc0d7076630244d8589a2d7af4b2427c6dc624e3bc71a`).
+- **Completed Structural Fixes:**
+  1. **TASK 01 — Capability-Based Runtime Detection (`src/platform/browserCapabilities.ts`):** Audited and hardened `clinicalDraftVault.ts`, `authService.ts`, `dataVault.ts`, `cloudSyncEngine.ts`, `volatileNavigationStore.ts`, `DeepLinkHandler.ts`, `NavigationStack.tsx`, and `services/updates/coordinator.ts` so `window`, `addEventListener`, `removeEventListener`, `dispatchEvent`, `localStorage`, `BroadcastChannel`, `indexedDB`, and `caches` are always capability-checked without weakening vault security, cross-tab revocation, or pending-purge sentinels.
+  2. **TASK 02 — Fail-Closed Asynchronous Purge Integrity:** Replaced bare fire-and-forget `void purgeAllProtectedClinicalDrafts(...)` in `authService.ts` with `trackSecurityCriticalPurge(...)`, exposing `getLastSecurityPurgeStatus()` and `getPendingSecurityPurgePromise()`, emitting `minadental-security-purge-failed` on failure/rejection, wrapping `purgeAllProtectedClinicalDrafts` in fail-closed sentinel + `VAULT_PURGE_FAILED` recovery, and never reporting false cleanup success.
+  3. **TASK 03 — Permanent Regression Suite (`tests/p0-incident004-runtime-capability-and-purge.test.ts`):** Added `INC004-01..08` (raising production-import suite from `213` to `221` tests) covering missing `window`, exact partial-`window` CI `#181` crash chain, unavailable/throwing `BroadcastChannel`, auth/branch switching, rejected async purge & IDB failure, cross-tab revocation, authorized draft preservation/recovery, and global fixture cleanup.
+- **Release Governance:** **NO PUSH, NO MERGE, NO RELEASE, NO LIVE DB MUTATION.** WebKit E2E (`49` tests) remains `BLOCKED IN SANDBOX` (missing OS `libgtk-4`/`libgstreamer` packages -> fail-closed gate exit `2`) and requires Ubuntu 24.04 CI + independent ChatGPT audit before approval.
+
+
 
 
 

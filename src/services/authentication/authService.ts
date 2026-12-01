@@ -9,6 +9,7 @@ import {
   setClinicalDraftRuntimeSessionId,
 } from '@/services/security/clinicalDraftScope';
 import { purgeAllProtectedClinicalDrafts } from '@/services/security/clinicalDraftVault';
+import { safeDispatchWindowEvent, safeGetLocalStorage } from '@/platform/browserCapabilities';
 
 export type ClinicBranch = {
   id: string;
@@ -26,6 +27,108 @@ export const ACTIVE_TENANT_ID = 'minadental_clinic';
 let verifiedSessionTenantId: string | null = null;
 let verifiedSessionAuthStatus: AuthStatus = 'unauthenticated';
 let verifiedSessionServerRole: string | null = null;
+let lastKnownActiveBranchId: string | null = null;
+
+export interface SecurityPurgeAuditStatus {
+  status: 'idle' | 'pending' | 'completed' | 'failed';
+  ok: boolean;
+  reason: string | null;
+  error: string | null;
+  timestamp: string | null;
+}
+
+let lastSecurityPurgeStatus: SecurityPurgeAuditStatus = {
+  status: 'idle',
+  ok: true,
+  reason: null,
+  error: null,
+  timestamp: null,
+};
+let pendingSecurityPurgePromise: Promise<boolean> | null = null;
+let customDraftPurgeExecutor: ((reason: string) => Promise<boolean>) | null = null;
+
+export function getLastSecurityPurgeStatus(): SecurityPurgeAuditStatus {
+  return { ...lastSecurityPurgeStatus };
+}
+
+export function getPendingSecurityPurgePromise(): Promise<boolean> | null {
+  return pendingSecurityPurgePromise;
+}
+
+/** Test-only hook for deterministic fault injection of rejected async purge operations */
+export function setSecurityPurgeExecutorForTest(fn: ((reason: string) => Promise<boolean>) | null): void {
+  customDraftPurgeExecutor = fn;
+}
+
+export function resetSecurityPurgeAuditForTest(): void {
+  lastSecurityPurgeStatus = { status: 'idle', ok: true, reason: null, error: null, timestamp: null };
+  pendingSecurityPurgePromise = null;
+  customDraftPurgeExecutor = null;
+  lastKnownActiveBranchId = null;
+}
+
+function trackSecurityCriticalPurge(reason: string): Promise<boolean> {
+  const startedAt = new Date().toISOString();
+  lastSecurityPurgeStatus = {
+    status: 'pending',
+    ok: false,
+    reason,
+    error: null,
+    timestamp: startedAt,
+  };
+
+  let rawPromise: Promise<boolean>;
+  try {
+    rawPromise = customDraftPurgeExecutor
+      ? customDraftPurgeExecutor(reason)
+      : purgeAllProtectedClinicalDrafts(reason);
+  } catch (syncErr) {
+    rawPromise = Promise.reject(syncErr);
+  }
+
+  const tracked = Promise.resolve(rawPromise).then(
+    (ok) => {
+      if (ok === true) {
+        lastSecurityPurgeStatus = {
+          status: 'completed',
+          ok: true,
+          reason,
+          error: null,
+          timestamp: new Date().toISOString(),
+        };
+        return true;
+      }
+      const errMsg = `Security purge '${reason}' did not complete cleanly (returned false).`;
+      lastSecurityPurgeStatus = {
+        status: 'failed',
+        ok: false,
+        reason,
+        error: errMsg,
+        timestamp: new Date().toISOString(),
+      };
+      safeDispatchWindowEvent('minadental-security-purge-failed', { ...lastSecurityPurgeStatus });
+      return false;
+    },
+    (err) => {
+      const errMsg = err instanceof Error ? err.message : String(err || 'unknown_purge_rejection');
+      lastSecurityPurgeStatus = {
+        status: 'failed',
+        ok: false,
+        reason,
+        error: errMsg,
+        timestamp: new Date().toISOString(),
+      };
+      if (typeof console !== 'undefined' && typeof console.error === 'function') {
+        console.error(`[MinaDental Security Purge Failed] reason=${reason} error=${errMsg}`);
+      }
+      safeDispatchWindowEvent('minadental-security-purge-failed', { ...lastSecurityPurgeStatus });
+      return false;
+    }
+  );
+
+  pendingSecurityPurgePromise = tracked;
+  return tracked;
+}
 
 export function getActiveTenantId(): string {
   return verifiedSessionTenantId || ACTIVE_TENANT_ID;
@@ -68,15 +171,15 @@ export function setRuntimeAuthSnapshot(params: {
 
   if (nextStatus === 'unauthorized' || (prevStatus === 'authenticated' && nextStatus !== 'authenticated')) {
     clearAllVolatileClinicalDrafts();
-    void purgeAllProtectedClinicalDrafts(`auth_${nextStatus}`);
+    void trackSecurityCriticalPurge(`auth_${nextStatus}`);
   }
 
-  if (changed && typeof window !== 'undefined') {
-    window.dispatchEvent(
-      new CustomEvent('minadental-auth-changed', {
-        detail: { status: nextStatus, serverVerifiedRole: nextRole, tenantId: nextTenant },
-      })
-    );
+  if (changed) {
+    safeDispatchWindowEvent('minadental-auth-changed', {
+      status: nextStatus,
+      serverVerifiedRole: nextRole,
+      tenantId: nextTenant,
+    });
   }
 }
 
@@ -106,36 +209,53 @@ export function isBranchAuthorizedForSession(
 }
 
 export function getActiveBranchId(): string {
-  if (typeof window === 'undefined') return 'main';
-  try {
-    const saved = window.localStorage.getItem(ACTIVE_BRANCH_KEY);
-    if (saved && CLINIC_BRANCHES.some((b) => b.id === saved)) return saved;
-  } catch {
-    // ignore
+  const ls = safeGetLocalStorage();
+  if (ls) {
+    try {
+      const saved = ls.getItem(ACTIVE_BRANCH_KEY);
+      if (saved && CLINIC_BRANCHES.some((b) => b.id === saved)) {
+        lastKnownActiveBranchId = saved;
+        return saved;
+      }
+    } catch {
+      // fall back to in-memory branch id
+    }
+  }
+  if (lastKnownActiveBranchId && CLINIC_BRANCHES.some((b) => b.id === lastKnownActiveBranchId)) {
+    return lastKnownActiveBranchId;
   }
   return 'main';
 }
 
 export function setActiveBranchId(branchId: string): string {
   const valid = CLINIC_BRANCHES.some((b) => b.id === branchId) ? branchId : 'main';
-  if (typeof window !== 'undefined') {
+  const ls = safeGetLocalStorage();
+  let prev: string | null = lastKnownActiveBranchId;
+  if (ls) {
     try {
-      const prev = window.localStorage.getItem(ACTIVE_BRANCH_KEY);
-      window.localStorage.setItem(ACTIVE_BRANCH_KEY, valid);
-      if (prev && prev !== valid) {
-        disconnectAllRealtimeChannels();
-        purgeClinicalLocalStorageCaches({ branchId: prev });
-        clearAllSessionVaultKeys();
-        clearAllVolatileClinicalDrafts();
-        overlayStack.forceDismissAllForSessionReset();
-        void clearVaultMirrorsForScope({ branchId: prev });
-        void purgeAllProtectedClinicalDrafts('branch_switched');
-      }
-      window.dispatchEvent(new CustomEvent('minadental-branch-changed', { detail: valid }));
+      const stored = ls.getItem(ACTIVE_BRANCH_KEY);
+      if (stored) prev = stored;
+      ls.setItem(ACTIVE_BRANCH_KEY, valid);
     } catch {
-      // ignore
+      // Storage persistence unavailable; still enforce in-memory branch & security purge below
     }
   }
+  lastKnownActiveBranchId = valid;
+
+  if (prev && prev !== valid) {
+    disconnectAllRealtimeChannels();
+    purgeClinicalLocalStorageCaches({ branchId: prev });
+    clearAllSessionVaultKeys();
+    clearAllVolatileClinicalDrafts();
+    overlayStack.forceDismissAllForSessionReset();
+    void Promise.resolve(clearVaultMirrorsForScope({ branchId: prev })).catch((err) => {
+      if (typeof console !== 'undefined' && typeof console.error === 'function') {
+        console.error('[MinaDental Branch Mirror Purge Failed]', err instanceof Error ? err.message : String(err));
+      }
+    });
+    void trackSecurityCriticalPurge('branch_switched');
+  }
+  safeDispatchWindowEvent('minadental-branch-changed', valid);
   return valid;
 }
 
@@ -542,9 +662,11 @@ export async function signOutSupabaseSession(): Promise<void> {
   clearAllSessionVaultKeys();
   clearAllVolatileClinicalDrafts();
   overlayStack.forceDismissAllForSessionReset();
-  await purgeAllProtectedClinicalDrafts('sign_out');
-  void clearVaultMirrorsForScope();
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('minadental-user-changed', { detail: { signedOut: true } }));
-  }
+  await trackSecurityCriticalPurge('sign_out');
+  await Promise.resolve(clearVaultMirrorsForScope()).catch((err) => {
+    if (typeof console !== 'undefined' && typeof console.error === 'function') {
+      console.error('[MinaDental Sign-Out Mirror Purge Failed]', err instanceof Error ? err.message : String(err));
+    }
+  });
+  safeDispatchWindowEvent('minadental-user-changed', { signedOut: true });
 }

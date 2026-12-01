@@ -1,6 +1,7 @@
 import type { AppRouteId } from '@/lib/navigationStack';
 import { getActiveClinicalDraftSessionScope } from '@/design-system/primitives/FormEngine';
 import { clearPendingDeepLink } from '@/navigation/DeepLinkHandler';
+import { safeAddWindowListener } from '@/platform/browserCapabilities';
 
 /**
  * REG-PREPUSH-001 / GE-0028:
@@ -34,19 +35,22 @@ export function clearAllVolatileNavigationState(): void {
 }
 
 export function bindVolatileNavigationLifecycleCleanup(): void {
-  if (routeCacheCleanupBound || typeof window === 'undefined') return;
-  routeCacheCleanupBound = true;
+  if (routeCacheCleanupBound) return;
   const purge = () => clearAllVolatileNavigationState();
-  window.addEventListener('minadental-user-changed', purge);
-  window.addEventListener('minadental-branch-changed', purge);
-  window.addEventListener('minadental-tenant-changed', purge);
-  window.addEventListener('minadental-auth-changed', (ev: Event) => {
-    const detail = (ev as CustomEvent<{ status?: string }>).detail;
-    if (detail?.status && detail.status !== 'authenticated') {
-      purge();
-    }
-  });
-  window.addEventListener('pagehide', purge);
+  const attached =
+    safeAddWindowListener('minadental-user-changed', purge) &&
+    safeAddWindowListener('minadental-branch-changed', purge) &&
+    safeAddWindowListener('minadental-tenant-changed', purge) &&
+    safeAddWindowListener('minadental-auth-changed', (ev: Event) => {
+      const detail = (ev as CustomEvent<{ status?: string }>).detail;
+      if (detail?.status && detail.status !== 'authenticated') {
+        purge();
+      }
+    }) &&
+    safeAddWindowListener('pagehide', purge);
+  if (attached) {
+    routeCacheCleanupBound = true;
+  }
 }
 
 bindVolatileNavigationLifecycleCleanup();

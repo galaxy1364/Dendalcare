@@ -1,0 +1,1 @@
+import{Nt as e,Pt as t}from"./index-BdpAmkH1.js";function n(t){e(t)}function r(e,n){return t(e,e=>{n({...e,section:e.section})})}export{r as n,n as t};

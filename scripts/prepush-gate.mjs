@@ -122,12 +122,16 @@ function parseCatalogSummary(output) {
 }
 
 function parseNpmTestSummary(output) {
+  const tapPassMatch = /^# pass\s+(\d+)/m.exec(output);
+  const tapFailMatch = /^# fail\s+(\d+)/m.exec(output);
+  const tapSkipMatch = /^# skipped\s+(\d+)/m.exec(output);
   const standaloneMatch = /Standalone.*?\b(\d+)\s+passed,\s+(\d+)\s+failed/i.exec(output)
     || /V4\+V5\+V7\+V8\+V9[^\n]*?:\s*(\d+)\s+passed,\s*(\d+)\s+failed/i.exec(output);
   const prodMatch = /Production-Import Tests[^\n]*?:\s*(\d+)\s+passed,\s*(\d+)\s+failed/i.exec(output);
   return {
-    standalonePassed: Number(standaloneMatch?.[1] ?? 0),
-    standaloneFailed: Number(standaloneMatch?.[2] ?? 0),
+    standalonePassed: Number(tapPassMatch?.[1] ?? standaloneMatch?.[1] ?? 0),
+    standaloneFailed: Number(tapFailMatch?.[1] ?? standaloneMatch?.[2] ?? 0),
+    standaloneSkipped: Number(tapSkipMatch?.[1] ?? 0),
     productionPassed: Number(prodMatch?.[1] ?? 0),
     productionFailed: Number(prodMatch?.[2] ?? 0),
   };
@@ -349,6 +353,7 @@ function main() {
     unitStep.exitCode === 0 &&
     (unitCounts.standalonePassed < MIN_INVENTORY.standalone ||
       unitCounts.standaloneFailed > 0 ||
+      unitCounts.standaloneSkipped > 0 ||
       unitCounts.productionPassed < MIN_INVENTORY.production ||
       unitCounts.productionFailed > 0)
   ) {

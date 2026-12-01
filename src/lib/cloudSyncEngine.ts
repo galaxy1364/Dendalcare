@@ -11,6 +11,12 @@ import {
   verifySaltedSecret,
 } from '@/services/authentication/authService';
 import { purgeClinicalLocalStorageCaches } from '@/services/supabase/scopedCache';
+import {
+  createSafeBroadcastChannel,
+  safeAddWindowListener,
+  safeDispatchWindowEvent,
+  safeRemoveWindowListener,
+} from '@/platform/browserCapabilities';
 
 export type ClinicUserRole = 'manager' | 'dentist' | 'secretary' | 'assistant';
 
@@ -311,7 +317,7 @@ export function setActiveClinicUserId(id: string): ClinicUserAccount {
       purgeClinicalLocalStorageCaches({ userId: prevId });
     }
     localStorage.setItem(ACTIVE_USER_STORAGE_KEY, found.id);
-    window.dispatchEvent(new CustomEvent('minadental-user-changed', { detail: found }));
+    safeDispatchWindowEvent('minadental-user-changed', found);
   } catch {
     // ignore
   }
@@ -385,10 +391,8 @@ export function teardownGlobalCloudSync(): void {
 }
 
 function bindSyncLifecycleCleanup(): void {
-  if (syncLifecycleBound || typeof window === 'undefined') return;
-  syncLifecycleBound = true;
-  window.addEventListener('pagehide', teardownGlobalCloudSync);
-  window.addEventListener('minadental-auth-changed', (ev: Event) => {
+  if (syncLifecycleBound) return;
+  const onAuthChanged = (ev: Event) => {
     const detail = (ev as CustomEvent<{ status?: string }>).detail;
     if (detail?.status && detail.status !== 'authenticated') {
       if (globalChannel) {
@@ -400,23 +404,34 @@ function bindSyncLifecycleCleanup(): void {
         globalChannel = null;
       }
     }
-  });
+  };
+  const boundPageHide = safeAddWindowListener('pagehide', teardownGlobalCloudSync);
+  const boundAuth = safeAddWindowListener('minadental-auth-changed', onAuthChanged);
+  if (boundPageHide && boundAuth) {
+    syncLifecycleBound = true;
+  }
 }
 
 function ensureSyncChannels() {
-  if (typeof window === 'undefined') return;
   bindSyncLifecycleCleanup();
 
-  if (!localBus && 'BroadcastChannel' in window) {
-    try {
-      localBus = new BroadcastChannel('minadental_realtime_bus_v4');
-      localBus.onmessage = (ev) => {
-        if (ev.data) {
-          window.dispatchEvent(new CustomEvent('minadental-sync-event', { detail: ev.data }));
+  if (!localBus) {
+    const bus = createSafeBroadcastChannel('minadental_realtime_bus_v4');
+    if (bus) {
+      try {
+        bus.onmessage = (ev) => {
+          if (ev.data) {
+            safeDispatchWindowEvent('minadental-sync-event', ev.data);
+          }
+        };
+        localBus = bus;
+      } catch {
+        try {
+          bus.close();
+        } catch {
+          // ignore
         }
-      };
-    } catch {
-      // ignore
+      }
     }
   }
 
@@ -434,7 +449,7 @@ function ensureSyncChannels() {
       globalChannel
         .on('broadcast', { event: 'clinic_sync' }, ({ payload }) => {
           if (payload) {
-            window.dispatchEvent(new CustomEvent('minadental-sync-event', { detail: payload }));
+            safeDispatchWindowEvent('minadental-sync-event', payload);
           }
         })
         .subscribe(async (status) => {
@@ -675,13 +690,9 @@ export function initCloudSyncChannel(callbacks: {
     }
   };
 
-  if (typeof window !== 'undefined') {
-    window.addEventListener('minadental-sync-event', handleSync);
-  }
+  safeAddWindowListener('minadental-sync-event', handleSync);
 
   return () => {
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('minadental-sync-event', handleSync);
-    }
+    safeRemoveWindowListener('minadental-sync-event', handleSync);
   };
 }

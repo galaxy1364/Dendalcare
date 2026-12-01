@@ -53,6 +53,10 @@ import {
   dismissTopOverlayOnSystemBack,
   requestOverlayDismissForNavigation,
 } from '@/platform/overlayStack';
+import {
+  hasWindowAddEventListener,
+  hasWindowRemoveEventListener,
+} from '@/platform/browserCapabilities';
 
 export {
   clearAllRouteDrafts,
@@ -424,11 +428,15 @@ export function NavigationProvider({
     const onPopState = (ev: PopStateEvent) => handleBrowserNavigation('popstate', ev);
     const onHashChange = () => handleBrowserNavigation('hashchange');
 
-    window.addEventListener('popstate', onPopState);
-    window.addEventListener('hashchange', onHashChange);
+    if (hasWindowAddEventListener()) {
+      window.addEventListener('popstate', onPopState);
+      window.addEventListener('hashchange', onHashChange);
+    }
     return () => {
-      window.removeEventListener('popstate', onPopState);
-      window.removeEventListener('hashchange', onHashChange);
+      if (hasWindowRemoveEventListener()) {
+        window.removeEventListener('popstate', onPopState);
+        window.removeEventListener('hashchange', onHashChange);
+      }
     };
   }, []);
 

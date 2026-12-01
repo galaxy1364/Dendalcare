@@ -1,6 +1,7 @@
 import type { SectionId } from '@/lib/sections';
 import type { AppRouteId } from '@/lib/navigationStack';
 import { getActiveClinicalDraftSessionScope } from '@/design-system/primitives/FormEngine';
+import { safeAddWindowListener, safeDispatchWindowEvent } from '@/platform/browserCapabilities';
 
 export interface DeepLinkPayload {
   section: AppRouteId;
@@ -50,21 +51,24 @@ function currentSessionScopeKey(): string {
 }
 
 function bindDeepLinkSessionCleanup(): void {
-  if (deepLinkCleanupBound || typeof window === 'undefined') return;
-  deepLinkCleanupBound = true;
+  if (deepLinkCleanupBound) return;
   const clear = () => {
     pendingDeepLink = null;
   };
-  window.addEventListener('minadental-user-changed', clear);
-  window.addEventListener('minadental-branch-changed', clear);
-  window.addEventListener('minadental-tenant-changed', clear);
-  window.addEventListener('minadental-auth-changed', (ev: Event) => {
-    const detail = (ev as CustomEvent<{ status?: string }>).detail;
-    if (detail?.status && detail.status !== 'authenticated') {
-      clear();
-    }
-  });
-  window.addEventListener('pagehide', clear);
+  const attached =
+    safeAddWindowListener('minadental-user-changed', clear) &&
+    safeAddWindowListener('minadental-branch-changed', clear) &&
+    safeAddWindowListener('minadental-tenant-changed', clear) &&
+    safeAddWindowListener('minadental-auth-changed', (ev: Event) => {
+      const detail = (ev as CustomEvent<{ status?: string }>).detail;
+      if (detail?.status && detail.status !== 'authenticated') {
+        clear();
+      }
+    }) &&
+    safeAddWindowListener('pagehide', clear);
+  if (attached) {
+    deepLinkCleanupBound = true;
+  }
 }
 
 bindDeepLinkSessionCleanup();
@@ -96,9 +100,7 @@ export function dispatchDeepLink(raw: DeepLinkPayload): DeepLinkPayload | null {
   };
   deepLinkListeners.forEach((cb) => cb(validated));
 
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent<DeepLinkPayload>(GLOBAL_FOCUS_EVENT, { detail: validated }));
-  }
+  safeDispatchWindowEvent(GLOBAL_FOCUS_EVENT, validated);
   return validated;
 }
 

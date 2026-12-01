@@ -33,6 +33,13 @@ import {
   type ClinicalDraftKeyInput,
   type ClinicalDraftScope,
 } from '@/services/security/clinicalDraftScope';
+import {
+  createSafeBroadcastChannel,
+  hasCacheStorageCapability,
+  hasIndexedDbCapability,
+  safeAddWindowListener,
+  safeDispatchWindowEvent,
+} from '@/platform/browserCapabilities';
 
 export const CLINICAL_DRAFT_VAULT_VERSION = 1 as const;
 export const DEFAULT_PROTECTED_DRAFT_TTL_MS = 15 * 60 * 1000;
@@ -250,7 +257,7 @@ function raceWithCacheStorageTimeout<T>(
 
 async function readPendingPurgeCacheStorage(): Promise<PendingPurgeSentinelCheckResult> {
   try {
-    if (typeof caches === 'undefined' || typeof caches.open !== 'function') {
+    if (!hasCacheStorageCapability()) {
       return { state: 'ABSENT' };
     }
     const result = await raceWithCacheStorageTimeout<PendingPurgeSentinelCheckResult>(
@@ -282,11 +289,7 @@ async function writePendingPurgeCacheStorage(
   expectedGen: number
 ): Promise<boolean> {
   try {
-    if (
-      typeof caches === 'undefined' ||
-      typeof caches.open !== 'function' ||
-      typeof Response === 'undefined'
-    ) {
+    if (!hasCacheStorageCapability() || typeof Response === 'undefined') {
       return false;
     }
     const result = await raceWithCacheStorageTimeout<boolean>(
@@ -315,7 +318,7 @@ async function clearPendingPurgeCacheStorage(
   clearStartedAt: number
 ): Promise<void> {
   try {
-    if (typeof caches === 'undefined' || typeof caches.open !== 'function') return;
+    if (!hasCacheStorageCapability()) return;
     const isSuperseded = () =>
       cacheStorageSentinelMutationGen !== expectedGen ||
       (expectedPurgeCounter !== undefined && purgeEpochCounter !== expectedPurgeCounter) ||
@@ -515,17 +518,7 @@ function applyCrossTabPurgeSignal(msg: VaultBroadcastMessage): void {
     purgeIncompleteBlocked = false;
   }
 
-  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-    try {
-      const ev =
-        typeof CustomEvent === 'function'
-          ? new CustomEvent('minadental-draft-vault-purged', { detail: msg })
-          : ({ type: 'minadental-draft-vault-purged', detail: msg } as unknown as Event);
-      window.dispatchEvent(ev);
-    } catch {
-      // ignore synthetic dispatch issues
-    }
-  }
+  safeDispatchWindowEvent('minadental-draft-vault-purged', msg);
 }
 
 let vaultBroadcastPageHideBound = false;
@@ -542,14 +535,16 @@ function closeVaultBroadcastChannel(): void {
 }
 
 function ensureVaultBroadcastChannel(): void {
-  if (!vaultBroadcastPageHideBound && typeof window !== 'undefined') {
+  if (!vaultBroadcastPageHideBound && safeAddWindowListener('pagehide', closeVaultBroadcastChannel)) {
     vaultBroadcastPageHideBound = true;
-    window.addEventListener('pagehide', closeVaultBroadcastChannel);
   }
   if (vaultBroadcastChannel) return;
+  const ch = createSafeBroadcastChannel(CLINICAL_DRAFT_BROADCAST_CHANNEL_NAME);
+  if (!ch) {
+    vaultBroadcastChannel = null;
+    return;
+  }
   try {
-    if (typeof BroadcastChannel !== 'function') return;
-    const ch = new BroadcastChannel(CLINICAL_DRAFT_BROADCAST_CHANNEL_NAME);
     ch.onmessage = (event: MessageEvent<VaultBroadcastMessage>) => {
       if (event?.data && typeof event.data === 'object') {
         applyCrossTabPurgeSignal(event.data);
@@ -557,6 +552,11 @@ function ensureVaultBroadcastChannel(): void {
     };
     vaultBroadcastChannel = ch;
   } catch {
+    try {
+      ch.close();
+    } catch {
+      // ignore
+    }
     vaultBroadcastChannel = null;
   }
 }
@@ -675,7 +675,7 @@ function base64ToBytes(b64: string): Uint8Array {
 }
 
 function isIndexedDbSupported(): boolean {
-  return typeof indexedDB !== 'undefined' && indexedDB !== null && typeof indexedDB.open === 'function';
+  return hasIndexedDbCapability();
 }
 
 function openDraftVaultDb(): Promise<IDBDatabase | null> {
@@ -1549,60 +1549,92 @@ export async function purgeAllProtectedClinicalDrafts(reason = 'security_purge')
   memoryKeyRecord = null;
   cachedEpoch = isWebCryptoUsable() ? generateRandomHex(16) : `${Date.now()}_${purgeEpochCounter}`;
 
-  // Immediately propagate purge fence to ALL sibling tabs before awaiting async IndexedDB cleanup
-  broadcastVaultEvent({
-    type: 'VAULT_PURGE_START',
-    revokedEpoch: previousEpoch || undefined,
-    revokedSessionId,
-    reason,
-  });
-
-  const pendingWrites = Array.from(inFlightWriteTasks);
-  if (pendingWrites.length > 0) {
-    await Promise.allSettled(pendingWrites);
-  }
-
-  memoryEncryptedStore.clear();
-  memoryKeyRecord = null;
-
-  const purgeResult = await idbClearAllStores();
-  if (!purgeResult.ok) {
-    purgeIncompleteBlocked = true;
-    const sentinelWrite = await writePendingPurgeSentinel(previousEpoch || undefined);
+  try {
+    // Immediately propagate purge fence to ALL sibling tabs before awaiting async IndexedDB cleanup
     broadcastVaultEvent({
-      type: 'VAULT_PURGE_FAILED',
+      type: 'VAULT_PURGE_START',
       revokedEpoch: previousEpoch || undefined,
       revokedSessionId,
       reason,
     });
-    if (!sentinelWrite.persisted) {
+
+    const pendingWrites = Array.from(inFlightWriteTasks);
+    if (pendingWrites.length > 0) {
+      await Promise.allSettled(pendingWrites);
+    }
+
+    memoryEncryptedStore.clear();
+    memoryKeyRecord = null;
+
+    const purgeResult = await idbClearAllStores();
+    if (!purgeResult.ok) {
+      purgeIncompleteBlocked = true;
+      const sentinelWrite = await writePendingPurgeSentinel(previousEpoch || undefined);
+      broadcastVaultEvent({
+        type: 'VAULT_PURGE_FAILED',
+        revokedEpoch: previousEpoch || undefined,
+        revokedSessionId,
+        reason,
+      });
+      if (!sentinelWrite.persisted) {
+        recordDraftVaultError(
+          'PURGE_SENTINEL_STORAGE_FAILED',
+          `پاکسازی IndexedDB (${purgeResult.error || 'unknown'}) و ثبت نشانگر پایدار (LocalStorage/Cookie/Cache) همزمان شکست خوردند؛ بازیابی نشست لغوشده به‌صورت Fail-Closed مسدود ماند.`
+        );
+      } else {
+        recordDraftVaultError(
+          'INDEXEDDB_PURGE_FAILED',
+          `پاکسازی امن IndexedDB با خطا مواجه شد (${purgeResult.error || 'unknown'})؛ بازیابی داده‌های باقیمانده مسدود شد.`
+        );
+      }
+      return false;
+    }
+
+    // If a newer purge started while this IndexedDB clear was in flight, never clear the newer purge's fence.
+    if (purgeEpochCounter !== myPurgeCounter) {
+      return false;
+    }
+
+    purgeIncompleteBlocked = false;
+    await clearPendingPurgeSentinel(myPurgeCounter);
+    broadcastVaultEvent({
+      type: 'VAULT_PURGE_COMPLETE',
+      revokedEpoch: previousEpoch || undefined,
+      revokedSessionId,
+      reason,
+    });
+    return true;
+  } catch (err) {
+    // Fail-closed: an unexpected purge exception MUST NEVER report success or leave recovery unblocked.
+    purgeIncompleteBlocked = true;
+    const errMsg = err instanceof Error ? err.message : String(err || 'unexpected_purge_exception');
+    try {
+      const sentinelWrite = await writePendingPurgeSentinel(previousEpoch || undefined);
+      broadcastVaultEvent({
+        type: 'VAULT_PURGE_FAILED',
+        revokedEpoch: previousEpoch || undefined,
+        revokedSessionId,
+        reason,
+      });
+      if (!sentinelWrite.persisted) {
+        recordDraftVaultError(
+          'PURGE_SENTINEL_STORAGE_FAILED',
+          `خطای غیرمنتظره در پاکسازی امن پیش‌نویس‌ها (${errMsg}) و شکست ثبت نشانگر پایدار؛ بازیابی مسدود ماند.`
+        );
+      } else {
+        recordDraftVaultError(
+          'INDEXEDDB_PURGE_FAILED',
+          `خطای غیرمنتظره در پاکسازی امن پیش‌نویس‌ها (${errMsg})؛ بازیابی داده‌های باقیمانده مسدود شد.`
+        );
+      }
+    } catch {
       recordDraftVaultError(
         'PURGE_SENTINEL_STORAGE_FAILED',
-        `پاکسازی IndexedDB (${purgeResult.error || 'unknown'}) و ثبت نشانگر پایدار (LocalStorage/Cookie/Cache) همزمان شکست خوردند؛ بازیابی نشست لغوشده به‌صورت Fail-Closed مسدود ماند.`
-      );
-    } else {
-      recordDraftVaultError(
-        'INDEXEDDB_PURGE_FAILED',
-        `پاکسازی امن IndexedDB با خطا مواجه شد (${purgeResult.error || 'unknown'})؛ بازیابی داده‌های باقیمانده مسدود شد.`
+        `خطای بحرانی در پاکسازی امن پیش‌نویس‌ها (${errMsg})؛ بازیابی مسدود ماند.`
       );
     }
     return false;
   }
-
-  // If a newer purge started while this IndexedDB clear was in flight, never clear the newer purge's fence.
-  if (purgeEpochCounter !== myPurgeCounter) {
-    return false;
-  }
-
-  purgeIncompleteBlocked = false;
-  await clearPendingPurgeSentinel(myPurgeCounter);
-  broadcastVaultEvent({
-    type: 'VAULT_PURGE_COMPLETE',
-    revokedEpoch: previousEpoch || undefined,
-    revokedSessionId,
-    reason,
-  });
-  return true;
 }
 
 export async function purgeAuthenticatedDraftsIfSessionExpired(): Promise<boolean> {
@@ -1676,24 +1708,30 @@ export async function inspectEncryptedDraftVaultForAudit(): Promise<{
 
 let vaultLifecycleBound = false;
 function bindVaultLifecycleListeners(): void {
-  if (vaultLifecycleBound || typeof window === 'undefined') return;
-  vaultLifecycleBound = true;
+  if (vaultLifecycleBound) return;
   ensureVaultBroadcastChannel();
-  window.addEventListener('minadental-user-changed', () => {
-    void purgeAllProtectedClinicalDrafts('user_changed_event');
-  });
-  window.addEventListener('minadental-branch-changed', () => {
-    void purgeAllProtectedClinicalDrafts('branch_changed_event');
-  });
-  window.addEventListener('storage', (event: StorageEvent) => {
-    if (event.key === CLINICAL_DRAFT_PENDING_PURGE_SENTINEL_KEY && event.newValue) {
+  const onUserChanged = () => {
+    void purgeAllProtectedClinicalDrafts('user_changed_event').catch(() => false);
+  };
+  const onBranchChanged = () => {
+    void purgeAllProtectedClinicalDrafts('branch_changed_event').catch(() => false);
+  };
+  const onStorage = (event: Event) => {
+    const storageEvent = event as StorageEvent;
+    if (storageEvent.key === CLINICAL_DRAFT_PENDING_PURGE_SENTINEL_KEY && storageEvent.newValue) {
       applyCrossTabPurgeSignal({
         type: 'VAULT_PURGE_FAILED',
         senderId: 'storage_event',
         ts: Date.now(),
       });
     }
-  });
+  };
+  const boundUser = safeAddWindowListener('minadental-user-changed', onUserChanged);
+  const boundBranch = safeAddWindowListener('minadental-branch-changed', onBranchChanged);
+  const boundStorage = safeAddWindowListener('storage', onStorage);
+  if (boundUser && boundBranch && boundStorage) {
+    vaultLifecycleBound = true;
+  }
 }
 
 bindVaultLifecycleListeners();
